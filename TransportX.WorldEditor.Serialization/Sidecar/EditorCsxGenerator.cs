@@ -1,6 +1,11 @@
 using System;
 using System.Text;
+using TransportX.Scripting;
+using TransportX.Scripting.Worlds;
 using TransportX.WorldEditor.Core.Models;
+using TransportX.WorldEditor.Serialization.Csx;
+using CommonCommands = TransportX.Scripting.Commands;
+using ScriptingCommands = TransportX.Scripting.Worlds.Commands;
 
 namespace TransportX.WorldEditor.Serialization.Sidecar;
 
@@ -61,25 +66,25 @@ public static class EditorCsxGenerator
         }
 
         sb.AppendLine();
-        sb.AppendLine("ScriptWorld World => null!;");
+        sb.AppendLine($"{nameof(ScriptWorld)} {CsxApiSymbols.World} => null!;");
         sb.AppendLine();
-        sb.AppendLine("Avatar Avatar => null!;");
-        sb.AppendLine("Background Background => null!;");
-        sb.AppendLine("Camera Camera => null!;");
-        sb.AppendLine("Chunks Chunks => null!;");
-        sb.AppendLine("Components Components => null!;");
-        sb.AppendLine("CrossSections CrossSections => null!;");
-        sb.AppendLine("Debug Debug => null!;");
-        sb.AppendLine("DirectionalLight DirectionalLight => null!;");
-        sb.AppendLine("WorldEnvironment Environment => null!;");
-        sb.AppendLine("Input Input => null!;");
-        sb.AppendLine("Models Models => null!;");
-        sb.AppendLine("Network Network => null!;");
-        sb.AppendLine("TransportX.Scripting.Commands.Signals Signals => null!;");
-        sb.AppendLine("Sounds Sounds => null!;");
-        sb.AppendLine("Triggers Triggers => null!;");
+        sb.AppendLine($"{nameof(ScriptingCommands.Avatar)} {CsxApiSymbols.Avatar} => null!;");
+        sb.AppendLine($"{nameof(ScriptingCommands.Background)} {CsxApiSymbols.Background} => null!;");
+        sb.AppendLine($"{nameof(ScriptingCommands.Camera)} {CsxApiSymbols.Camera} => null!;");
+        sb.AppendLine($"{nameof(ScriptingCommands.Chunks)} {CsxApiSymbols.Chunks} => null!;");
+        sb.AppendLine($"{nameof(ScriptingCommands.Components)} {CsxApiSymbols.Components} => null!;");
+        sb.AppendLine($"{nameof(ScriptingCommands.CrossSections)} {CsxApiSymbols.CrossSections} => null!;");
+        sb.AppendLine($"{nameof(ScriptingCommands.Debug)} {CsxApiSymbols.Debug} => null!;");
+        sb.AppendLine($"{nameof(ScriptingCommands.DirectionalLight)} {CsxApiSymbols.DirectionalLight} => null!;");
+        sb.AppendLine($"{nameof(ScriptingCommands.WorldEnvironment)} {CsxApiSymbols.Environment} => null!;");
+        sb.AppendLine($"{nameof(ScriptingCommands.Input)} {CsxApiSymbols.Input} => null!;");
+        sb.AppendLine($"{nameof(ScriptingCommands.Models)} {CsxApiSymbols.Models} => null!;");
+        sb.AppendLine($"{nameof(ScriptingCommands.Network)} {CsxApiSymbols.Network} => null!;");
+        sb.AppendLine($"{typeof(CommonCommands.Signals).FullName} {CsxApiSymbols.Signals} => null!;");
+        sb.AppendLine($"{nameof(ScriptingCommands.Sounds)} {CsxApiSymbols.Sounds} => null!;");
+        sb.AppendLine($"{nameof(ScriptingCommands.Triggers)} {CsxApiSymbols.Triggers} => null!;");
         sb.AppendLine();
-        sb.AppendLine("public T Component<T>() where T : class, IWorldInstantiable<T>, IComponentCommand => throw new InvalidOperationException();");
+        sb.AppendLine($"public T {CsxApiSymbols.Component}<T>() where T : class, {nameof(IWorldInstantiable<>)}<T>, {nameof(IComponentCommand)} => throw new InvalidOperationException();");
 
         return sb.ToString();
     }

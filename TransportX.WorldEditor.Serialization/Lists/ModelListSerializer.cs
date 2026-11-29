@@ -51,7 +51,7 @@ public static partial class ModelListSerializer
             }
 
             string key = columns[0];
-            string? modelPath = string.IsNullOrEmpty(columns[1]) || columns[1].Equals("NONE", StringComparison.OrdinalIgnoreCase)
+            string? modelPath = string.IsNullOrEmpty(columns[1]) || columns[1].Equals(ModelListTokens.NoneModelPath, StringComparison.OrdinalIgnoreCase)
                 ? null
                 : columns[1];
 
@@ -61,18 +61,18 @@ public static partial class ModelListSerializer
                 string commandListText = columns[2].ToLowerInvariant();
                 if (!string.IsNullOrWhiteSpace(commandListText))
                 {
-                    if (!commandListText.StartsWith('$'))
+                    if (!commandListText.StartsWith(ModelListTokens.DirectivePrefix))
                     {
                         diagnostics.Add(new ParseDiagnostic(
                             DiagnosticSeverity.Error,
                             filePath,
                             lineNumber,
                             1,
-                            $"コマンド '{columns[2]}' は無効です。冒頭に '$' がありません。"));
+                            $"コマンド '{columns[2]}' は無効です。冒頭に '{ModelListTokens.DirectivePrefix}' がありません。"));
                     }
                     else
                     {
-                        string[] commandParts = commandListText.Split('$');
+                        string[] commandParts = commandListText.Split(ModelListTokens.DirectivePrefix);
                         bool makeLeftHanded = true;
                         ModelColliderSpec? parsedCollider = null;
 
@@ -84,11 +84,11 @@ public static partial class ModelListSerializer
                                 continue;
                             }
 
-                            if (funcName == "lh")
+                            if (string.Equals(funcName, ModelListTokens.LeftHanded, StringComparison.OrdinalIgnoreCase))
                             {
                                 if (args.Count != 0)
                                 {
-                                    diagnostics.Add(new ParseDiagnostic(DiagnosticSeverity.Error, filePath, lineNumber, 1, "$LH に引数を渡すことはできません。"));
+                                    diagnostics.Add(new ParseDiagnostic(DiagnosticSeverity.Error, filePath, lineNumber, 1, $"{ModelListTokens.LeftHandedDirective} に引数を渡すことはできません。"));
                                     continue;
                                 }
 
@@ -130,7 +130,7 @@ public static partial class ModelListSerializer
         StringBuilder sb = new StringBuilder();
         foreach (ModelListEntry entry in document.Entries)
         {
-            string modelPathText = string.IsNullOrWhiteSpace(entry.ModelPath) ? "NONE" : entry.ModelPath;
+            string modelPathText = string.IsNullOrWhiteSpace(entry.ModelPath) ? ModelListTokens.NoneModelPath : entry.ModelPath;
             string commandsText = FormatColliderCommands(entry.Collider);
             sb.Append(entry.Key).Append('\t').Append(modelPathText).Append('\t').Append(commandsText).Append('\n');
         }
@@ -209,28 +209,21 @@ public static partial class ModelListSerializer
 
     private static string FormatColliderCommands(ModelColliderSpec spec)
     {
-        StringBuilder sb = new StringBuilder();
+        StringBuilder sb = new();
         if (!spec.MakeLeftHanded)
         {
-            sb.Append("$LH");
+            sb.Append(ModelListTokens.LeftHandedDirective);
         }
+
+        sb.Append(ModelListTokens.FormatDirective(spec.Kind));
 
         switch (spec.Kind)
         {
             case ModelColliderKind.NonCollision:
-                sb.Append("$NonCollision");
                 break;
 
             case ModelColliderKind.BoundingBox:
-                sb.Append("$BoundingBox");
-                if (spec.Material is not null)
-                {
-                    sb.Append('(').Append(FormatMaterialArgs(spec.Material)).Append(')');
-                }
-                break;
-
             case ModelColliderKind.ConvexHull:
-                sb.Append("$ConvexHull");
                 if (spec.Material is not null)
                 {
                     sb.Append('(').Append(FormatMaterialArgs(spec.Material)).Append(')');
@@ -239,12 +232,11 @@ public static partial class ModelListSerializer
 
             case ModelColliderKind.ClosedModel:
             case ModelColliderKind.OpenModel:
-                sb.Append(spec.Kind == ModelColliderKind.ClosedModel ? "$ClosedModel" : "$OpenModel");
                 AppendMeshColliderArgs(sb, spec.CollisionModelPath, spec.Material);
                 break;
 
             case ModelColliderKind.Box:
-                sb.Append("$Box(")
+                sb.Append('(')
                     .Append(FormatNumber(spec.SizeX)).Append(", ")
                     .Append(FormatNumber(spec.SizeY)).Append(", ")
                     .Append(FormatNumber(spec.SizeZ));
@@ -253,7 +245,7 @@ public static partial class ModelListSerializer
                 break;
 
             case ModelColliderKind.Cylinder:
-                sb.Append("$Cylinder(")
+                sb.Append('(')
                     .Append(FormatNumber(spec.SizeX)).Append(", ")
                     .Append(FormatNumber(spec.SizeY));
                 AppendOptionalPoseAndMaterialArgs(sb, spec);
@@ -261,7 +253,7 @@ public static partial class ModelListSerializer
                 break;
 
             case ModelColliderKind.Sphere:
-                sb.Append("$Sphere(")
+                sb.Append('(')
                     .Append(FormatNumber(spec.SizeX));
                 AppendOptionalPoseAndMaterialArgs(sb, spec);
                 sb.Append(')');
@@ -503,71 +495,74 @@ public static partial class ModelListSerializer
         int lineNumber,
         IList<ParseDiagnostic> diagnostics)
     {
-        switch (funcName)
+        if (ModelListTokens.TryParseColliderKind(funcName, out ModelColliderKind kind))
         {
-            case "noncollision":
-                if (args.Count == 0)
-                {
-                    return ModelColliderSpec.NonCollision(makeLeftHanded);
-                }
-                break;
+            switch (kind)
+            {
+                case ModelColliderKind.NonCollision:
+                    if (args.Count == 0)
+                    {
+                        return ModelColliderSpec.NonCollision(makeLeftHanded);
+                    }
+                    break;
 
-            case "boundingbox":
-                if (args.Count == 0)
-                {
-                    return ModelColliderSpec.BoundingBox(null, makeLeftHanded);
-                }
+                case ModelColliderKind.BoundingBox:
+                    if (args.Count == 0)
+                    {
+                        return ModelColliderSpec.BoundingBox(null, makeLeftHanded);
+                    }
 
-                if (args.Count == 4 && TryReadMaterial(args, 0, out ColliderMaterialParams bbMat))
-                {
-                    return ModelColliderSpec.BoundingBox(bbMat, makeLeftHanded);
-                }
-                break;
+                    if (args.Count == 4 && TryReadMaterial(args, 0, out ColliderMaterialParams bbMat))
+                    {
+                        return ModelColliderSpec.BoundingBox(bbMat, makeLeftHanded);
+                    }
+                    break;
 
-            case "convexhull":
-                if (args.Count == 0)
-                {
-                    return ModelColliderSpec.ConvexHull(null, makeLeftHanded);
-                }
+                case ModelColliderKind.ConvexHull:
+                    if (args.Count == 0)
+                    {
+                        return ModelColliderSpec.ConvexHull(null, makeLeftHanded);
+                    }
 
-                if (args.Count == 4 && TryReadMaterial(args, 0, out ColliderMaterialParams chMat))
-                {
-                    return ModelColliderSpec.ConvexHull(chMat, makeLeftHanded);
-                }
-                break;
+                    if (args.Count == 4 && TryReadMaterial(args, 0, out ColliderMaterialParams chMat))
+                    {
+                        return ModelColliderSpec.ConvexHull(chMat, makeLeftHanded);
+                    }
+                    break;
 
-            case "closedmodel":
-            case "openmodel":
-                bool isOpen = funcName == "openmodel";
-                if (args.Count == 0)
-                {
-                    return ModelColliderSpec.MeshCollider(isOpen, null, null, makeLeftHanded);
-                }
+                case ModelColliderKind.ClosedModel:
+                case ModelColliderKind.OpenModel:
+                    bool isOpen = kind == ModelColliderKind.OpenModel;
+                    if (args.Count == 0)
+                    {
+                        return ModelColliderSpec.MeshCollider(isOpen, null, null, makeLeftHanded);
+                    }
 
-                if (args.Count == 1 && args[0] is string pathOnly)
-                {
-                    return ModelColliderSpec.MeshCollider(isOpen, pathOnly, null, makeLeftHanded);
-                }
+                    if (args.Count == 1 && args[0] is string pathOnly)
+                    {
+                        return ModelColliderSpec.MeshCollider(isOpen, pathOnly, null, makeLeftHanded);
+                    }
 
-                if (args.Count == 4 && TryReadMaterial(args, 0, out ColliderMaterialParams meshMatOnly))
-                {
-                    return ModelColliderSpec.MeshCollider(isOpen, null, meshMatOnly, makeLeftHanded);
-                }
+                    if (args.Count == 4 && TryReadMaterial(args, 0, out ColliderMaterialParams meshMatOnly))
+                    {
+                        return ModelColliderSpec.MeshCollider(isOpen, null, meshMatOnly, makeLeftHanded);
+                    }
 
-                if (args.Count == 5 && args[0] is string meshPath && TryReadMaterial(args, 1, out ColliderMaterialParams meshMat))
-                {
-                    return ModelColliderSpec.MeshCollider(isOpen, meshPath, meshMat, makeLeftHanded);
-                }
-                break;
+                    if (args.Count == 5 && args[0] is string meshPath && TryReadMaterial(args, 1, out ColliderMaterialParams meshMat))
+                    {
+                        return ModelColliderSpec.MeshCollider(isOpen, meshPath, meshMat, makeLeftHanded);
+                    }
+                    break;
 
-            case "box":
-                return ParsePrimitiveCollider(ModelColliderKind.Box, 3, args, makeLeftHanded, filePath, lineNumber, diagnostics);
+                case ModelColliderKind.Box:
+                    return ParsePrimitiveCollider(ModelColliderKind.Box, 3, args, makeLeftHanded, filePath, lineNumber, diagnostics);
 
-            case "cylinder":
-                return ParsePrimitiveCollider(ModelColliderKind.Cylinder, 2, args, makeLeftHanded, filePath, lineNumber, diagnostics);
+                case ModelColliderKind.Cylinder:
+                    return ParsePrimitiveCollider(ModelColliderKind.Cylinder, 2, args, makeLeftHanded, filePath, lineNumber, diagnostics);
 
-            case "sphere":
-                return ParsePrimitiveCollider(ModelColliderKind.Sphere, 1, args, makeLeftHanded, filePath, lineNumber, diagnostics);
+                case ModelColliderKind.Sphere:
+                    return ParsePrimitiveCollider(ModelColliderKind.Sphere, 1, args, makeLeftHanded, filePath, lineNumber, diagnostics);
+            }
         }
 
         diagnostics.Add(new ParseDiagnostic(

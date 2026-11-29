@@ -1323,10 +1323,10 @@ public static class WorldProjectStorage
             return true;
         }
 
-        return content.Contains("Models.LoadList", StringComparison.Ordinal)
-            || content.Contains("CrossSections.LoadList", StringComparison.Ordinal)
-            || content.Contains("Network.LaneLayouts.Load", StringComparison.Ordinal)
-            || content.Contains("Network.LaneTraffic.", StringComparison.Ordinal);
+        return content.Contains(CsxApiSymbols.ModelsLoadListCall, StringComparison.Ordinal)
+            || content.Contains(CsxApiSymbols.CrossSectionsLoadListCall, StringComparison.Ordinal)
+            || content.Contains(CsxApiSymbols.NetworkLaneLayoutsLoadCall, StringComparison.Ordinal)
+            || content.Contains($"{CsxApiSymbols.NetworkLaneTrafficPath}.", StringComparison.Ordinal);
     }
 
     private static bool IsSplineTemplateScript(string normalizedLoad, string content)
@@ -1336,8 +1336,8 @@ public static class WorldProjectStorage
             return true;
         }
 
-        return content.Contains("Network.Templates.CreateSpline", StringComparison.Ordinal)
-            && !content.Contains("Network.Templates.CreateJunction", StringComparison.Ordinal);
+        return content.Contains(CsxApiSymbols.NetworkTemplatesCreateSplineCall, StringComparison.Ordinal)
+            && !content.Contains(CsxApiSymbols.NetworkTemplatesCreateJunctionCall, StringComparison.Ordinal);
     }
 
     private static bool IsJunctionTemplateScript(string normalizedLoad, string content)
@@ -1347,7 +1347,7 @@ public static class WorldProjectStorage
             return true;
         }
 
-        return content.Contains("Network.Templates.CreateJunction", StringComparison.Ordinal)
-            && !content.Contains("Network.Templates.CreateSpline", StringComparison.Ordinal);
+        return content.Contains(CsxApiSymbols.NetworkTemplatesCreateJunctionCall, StringComparison.Ordinal)
+            && !content.Contains(CsxApiSymbols.NetworkTemplatesCreateSplineCall, StringComparison.Ordinal);
     }
 }

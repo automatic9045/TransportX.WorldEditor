@@ -60,29 +60,6 @@ public static class CSharpSyntaxHighlightClassifier
         SyntaxKind.UsingKeyword,
     };
 
-    private static readonly HashSet<string> KnownScriptGlobals = new(StringComparer.Ordinal)
-    {
-        "Chunks",
-        "Network",
-        "Component",
-        "Models",
-        "Sounds",
-        "CrossSections",
-        "Camera",
-        "Avatar",
-        "Environment",
-        "DirectionalLight",
-        "Background",
-        "Triggers",
-        "Debug",
-        "tSpline",
-        "tJunction",
-        "fSpline",
-        "fJunction",
-        "spline",
-        "junction",
-    };
-
     /// <summary>
     /// Classifies <paramref name="code"/> using Roslyn's script parser and returns sorted,
     /// non-overlapping highlight spans.
@@ -199,10 +176,10 @@ public static class CSharpSyntaxHighlightClassifier
             return CSharpHighlightKind.Method;
         }
 
-        if (KnownScriptGlobals.Contains(token.ValueText)
+        if (CsxApiSymbols.HighlightScriptGlobals.Contains(token.ValueText)
             || token.ValueText.StartsWith("f_", StringComparison.Ordinal)
-            || token.ValueText.StartsWith("tPath", StringComparison.Ordinal)
-            || token.ValueText.StartsWith("tCurve", StringComparison.Ordinal))
+            || token.ValueText.StartsWith(CsxApiSymbols.PathVarPrefix, StringComparison.Ordinal)
+            || token.ValueText.StartsWith(CsxApiSymbols.CurveVarPrefix, StringComparison.Ordinal))
         {
             return CSharpHighlightKind.ScriptGlobal;
         }
