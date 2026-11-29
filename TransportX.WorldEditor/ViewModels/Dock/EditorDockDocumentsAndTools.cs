@@ -1257,7 +1257,6 @@ public enum AssetBrowserItemKind
     CrossSectionList,
     Environment,
     LaneLayout,
-    CrossSection,
     SplineTemplate,
     JunctionTemplate,
 }
@@ -1311,7 +1310,6 @@ public sealed class AssetBrowserToolViewModel : Tool, IDisposable
     public ReactiveCommand<Unit> CreateSoundListCommand { get; }
     public ReactiveCommand<Unit> CreateCrossSectionListCommand { get; }
     public ReactiveCommand<Unit> CreateLaneLayoutCommand { get; }
-    public ReactiveCommand<Unit> CreateCrossSectionCommand { get; }
 
     public AssetBrowserToolViewModel(
         WorldWorkspaceService workspace,
@@ -1358,7 +1356,6 @@ public sealed class AssetBrowserToolViewModel : Tool, IDisposable
         CreateSoundListCommand = new ReactiveCommand<Unit>(_ => CreateNewSoundList()).AddTo(Disposables);
         CreateCrossSectionListCommand = new ReactiveCommand<Unit>(_ => CreateNewCrossSectionList()).AddTo(Disposables);
         CreateLaneLayoutCommand = new ReactiveCommand<Unit>(_ => CreateNewLaneLayout()).AddTo(Disposables);
-        CreateCrossSectionCommand = new ReactiveCommand<Unit>(_ => CreateNewCrossSection()).AddTo(Disposables);
 
         SelectedItem.Subscribe(entry => CanDeleteSelected.Value = entry is not null && CanDeleteEntry(entry)).AddTo(Disposables);
         SelectedTabIndex.Subscribe(_ =>
@@ -1387,7 +1384,6 @@ public sealed class AssetBrowserToolViewModel : Tool, IDisposable
             AssetBrowserItemKind.SoundList => true,
             AssetBrowserItemKind.CrossSectionList => true,
             AssetBrowserItemKind.LaneLayout => true,
-            AssetBrowserItemKind.CrossSection => true,
             AssetBrowserItemKind.SplineTemplate => true,
             AssetBrowserItemKind.JunctionTemplate => true,
             _ => false,
@@ -1408,7 +1404,6 @@ public sealed class AssetBrowserToolViewModel : Tool, IDisposable
             AssetBrowserItemKind.SoundList => Workspace.RemoveSoundList(entry.RelativePath),
             AssetBrowserItemKind.CrossSectionList => Workspace.RemoveCrossSectionList(entry.RelativePath),
             AssetBrowserItemKind.LaneLayout => Workspace.RemoveLaneLayout(entry.Key),
-            AssetBrowserItemKind.CrossSection => Workspace.RemoveCrossSection(entry.Key),
             AssetBrowserItemKind.SplineTemplate => Workspace.RemoveSplineTemplate(entry.Key),
             AssetBrowserItemKind.JunctionTemplate => Workspace.RemoveJunctionTemplate(entry.Key),
             _ => false,
@@ -1732,28 +1727,6 @@ public sealed class AssetBrowserToolViewModel : Tool, IDisposable
         {
             NewResourceKey.Value = string.Empty;
             OpenCallback(new AssetBrowserEntry(AssetBrowserItemKind.LaneLayout, key, relPath, false));
-        }
-    }
-
-    private void CreateNewCrossSection()
-    {
-        WorldProject? project = Workspace.CurrentProject.Value;
-        if (project is null)
-        {
-            return;
-        }
-
-        string key = NewResourceKey.Value.Trim();
-        if (string.IsNullOrEmpty(key))
-        {
-            key = UniqueKeyUtilities.GenerateNumberedKey("RoadSection", project.CrossSections.Keys, startIndex: project.CrossSections.Count + 1);
-        }
-
-        string relPath = $"CrossSections/{key}.xml";
-        if (Workspace.AddNewCrossSection(key, relPath))
-        {
-            NewResourceKey.Value = string.Empty;
-            OpenCallback(new AssetBrowserEntry(AssetBrowserItemKind.CrossSection, key, relPath, false));
         }
     }
 

@@ -696,11 +696,6 @@ public sealed class MainWindowViewModel : IDisposable
                     $"Doc_LaneLayout_{entry.Key}",
                     () => new LaneLayoutEditorDocumentViewModel(Workspace, entry.Key));
 
-            case AssetBrowserItemKind.CrossSection:
-                return DockFactory.OpenOrActivateDocument(
-                    $"Doc_CrossSection_{entry.Key}",
-                    () => new CrossSectionEditorDocumentViewModel(Workspace, DialogService, entry.Key));
-
             case AssetBrowserItemKind.SplineTemplate:
                 return DockFactory.OpenOrActivateDocument(
                     $"Doc_SplineTemplate_{entry.Key}",
@@ -729,7 +724,6 @@ public sealed class MainWindowViewModel : IDisposable
             AssetBrowserItemKind.CrossSectionList => $"Doc_CrossSections_{normalizedRel}",
             AssetBrowserItemKind.Environment => $"Doc_Env_{normalizedRel}",
             AssetBrowserItemKind.LaneLayout => $"Doc_LaneLayout_{entry.Key}",
-            AssetBrowserItemKind.CrossSection => $"Doc_CrossSection_{entry.Key}",
             AssetBrowserItemKind.SplineTemplate => $"Doc_SplineTemplate_{entry.Key}",
             AssetBrowserItemKind.JunctionTemplate => $"Doc_JunctionTemplate_{entry.Key}",
             _ => null,

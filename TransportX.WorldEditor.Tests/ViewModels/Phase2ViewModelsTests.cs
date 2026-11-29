@@ -225,8 +225,11 @@ public sealed class Phase2ViewModelsTests
             using MainWindowViewModel shell = new MainWindowViewModel();
             WorldProject project = shell.CreateAndActivateWorld(tempDir, "Author", "CrossSec", "CrossSec", "");
 
-            shell.AssetBrowserTool.NewResourceKey.Value = "StandardRoad";
-            shell.AssetBrowserTool.CreateCrossSectionCommand.Execute(Unit.Default);
+            AssetBrowserEntry? csListEntry = shell.AssetBrowserTool.Items.FirstOrDefault(i => i.Kind == AssetBrowserItemKind.CrossSectionList);
+            Assert.NotNull(csListEntry);
+            CrossSectionListEditorDocumentViewModel csListVm = Assert.IsType<CrossSectionListEditorDocumentViewModel>(shell.OpenAsset(csListEntry!));
+            csListVm.AddEntryCommand.Execute(Unit.Default);
+            csListVm.EntryKey.Value = "StandardRoad";
             Assert.True(project.CrossSections.ContainsKey("StandardRoad"));
 
             CrossSectionEditorDocumentViewModel? csVm = shell.OpenCrossSectionEditor("StandardRoad");
