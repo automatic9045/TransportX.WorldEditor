@@ -316,20 +316,6 @@ public sealed class SplineTemplateEditorDocumentViewModel : EditorDocumentBase
         return project.SplineTemplates.TryGetValue(TemplateKey, out SplineTemplateDocument? doc) ? doc : null;
     }
 
-    private static void SyncStringCollection(ObservableCollection<string> target, List<string> next)
-    {
-        if (target.SequenceEqual(next, StringComparer.Ordinal))
-        {
-            return;
-        }
-
-        target.Clear();
-        foreach (string item in next)
-        {
-            target.Add(item);
-        }
-    }
-
     private void SyncFromModel()
     {
         IsSyncing = true;
@@ -378,9 +364,9 @@ public sealed class SplineTemplateEditorDocumentViewModel : EditorDocumentBase
 
             List<string> nextModelKeys = project.CollectModelKeys();
 
-            SyncStringCollection(AvailableLaneLayoutKeys, nextLaneKeys);
-            SyncStringCollection(AvailableCrossSectionKeys, nextCsKeys);
-            SyncStringCollection(AvailableModelKeys, nextModelKeys);
+            ObservableCollectionSync.SyncStrings(AvailableLaneLayoutKeys, nextLaneKeys);
+            ObservableCollectionSync.SyncStrings(AvailableCrossSectionKeys, nextCsKeys);
+            ObservableCollectionSync.SyncStrings(AvailableModelKeys, nextModelKeys);
 
             if (string.IsNullOrEmpty(ModelKeyToAdd.Value) && 0 < AvailableModelKeys.Count)
             {

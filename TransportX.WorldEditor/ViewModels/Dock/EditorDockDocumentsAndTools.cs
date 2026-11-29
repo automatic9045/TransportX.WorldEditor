@@ -431,20 +431,6 @@ public sealed class ViewportDocumentViewModel : EditorDocumentBase
         }
     }
 
-    private static void SyncStringCollection(ObservableCollection<string> target, IList<string> next)
-    {
-        if (target.SequenceEqual(next, StringComparer.Ordinal))
-        {
-            return;
-        }
-
-        target.Clear();
-        foreach (string item in next)
-        {
-            target.Add(item);
-        }
-    }
-
     private void RebuildCatalogKeys()
     {
         WorldProject? project = Workspace.CurrentProject.Value;
@@ -464,9 +450,9 @@ public sealed class ViewportDocumentViewModel : EditorDocumentBase
             out List<string> nextTemplateKeys,
             out List<string> nextJunctionKeys);
 
-        SyncStringCollection(AvailableModelKeys, nextModelKeys);
-        SyncStringCollection(AvailableSplineTemplateKeys, nextTemplateKeys);
-        SyncStringCollection(AvailableJunctionTemplateKeys, nextJunctionKeys);
+        ObservableCollectionSync.SyncStrings(AvailableModelKeys, nextModelKeys);
+        ObservableCollectionSync.SyncStrings(AvailableSplineTemplateKeys, nextTemplateKeys);
+        ObservableCollectionSync.SyncStrings(AvailableJunctionTemplateKeys, nextJunctionKeys);
 
         if (string.IsNullOrWhiteSpace(Workspace.PlacementModelKey.Value) && 0 < AvailableModelKeys.Count)
         {
@@ -2497,20 +2483,6 @@ public sealed class InspectorToolViewModel : Tool, IDisposable
         }
     }
 
-    private static void SyncStringCollection(ObservableCollection<string> target, IList<string> next)
-    {
-        if (target.SequenceEqual(next, StringComparer.Ordinal))
-        {
-            return;
-        }
-
-        target.Clear();
-        foreach (string item in next)
-        {
-            target.Add(item);
-        }
-    }
-
     private void Rebuild()
     {
         IsSyncingProp = true;
@@ -2577,10 +2549,10 @@ public sealed class InspectorToolViewModel : Tool, IDisposable
 
             List<string> nextCrossSections = project.CollectCrossSectionKeys();
 
-            SyncStringCollection(AvailableModelKeys, nextModelKeys);
-            SyncStringCollection(AvailableSplineTemplateKeys, nextTemplateKeys);
-            SyncStringCollection(AvailableJunctionTemplateKeys, nextJunctionTemplateKeys);
-            SyncStringCollection(AvailableCrossSectionKeys, nextCrossSections);
+            ObservableCollectionSync.SyncStrings(AvailableModelKeys, nextModelKeys);
+            ObservableCollectionSync.SyncStrings(AvailableSplineTemplateKeys, nextTemplateKeys);
+            ObservableCollectionSync.SyncStrings(AvailableJunctionTemplateKeys, nextJunctionTemplateKeys);
+            ObservableCollectionSync.SyncStrings(AvailableCrossSectionKeys, nextCrossSections);
 
             if (string.IsNullOrWhiteSpace(NewCurveExtrusionSectionKey.Value) && 0 < AvailableCrossSectionKeys.Count)
             {
@@ -2877,7 +2849,7 @@ public sealed class InspectorToolViewModel : Tool, IDisposable
                 project,
                 spline,
                 jtKey);
-            SyncStringCollection(CompatibleChainJunctionPorts, compatiblePorts.ToList());
+            ObservableCollectionSync.SyncStrings(CompatibleChainJunctionPorts, compatiblePorts.ToList());
             if (!CompatibleChainJunctionPorts.Contains(SelectedChainJunctionPortKey.Value))
             {
                 SelectedChainJunctionPortKey.Value = 0 < CompatibleChainJunctionPorts.Count
@@ -2983,7 +2955,7 @@ public sealed class InspectorToolViewModel : Tool, IDisposable
             List<string> portKeys = templateDoc is not null
                 ? templateDoc.Ports.Select(p => p.Key).ToList()
                 : new List<string>();
-            SyncStringCollection(AvailableJunctionPortKeys, portKeys);
+            ObservableCollectionSync.SyncStrings(AvailableJunctionPortKeys, portKeys);
             if (!AvailableJunctionPortKeys.Contains(SelectedJunctionPortKey.Value))
             {
                 SelectedJunctionPortKey.Value = 0 < AvailableJunctionPortKeys.Count ? AvailableJunctionPortKeys[0] : string.Empty;
@@ -3002,7 +2974,7 @@ public sealed class InspectorToolViewModel : Tool, IDisposable
             List<string> pathKeys = templateDoc is not null
                 ? templateDoc.Paths.Select(p => p.Key).ToList()
                 : new List<string>();
-            SyncStringCollection(JunctionPathKeys, pathKeys);
+            ObservableCollectionSync.SyncStrings(JunctionPathKeys, pathKeys);
             if (!JunctionPathKeys.Contains(SelectedJunctionPathKey.Value))
             {
                 SelectedJunctionPathKey.Value = 0 < JunctionPathKeys.Count ? JunctionPathKeys[0] : string.Empty;
@@ -3013,7 +2985,7 @@ public sealed class InspectorToolViewModel : Tool, IDisposable
             List<string> curveKeys = templateDoc is not null
                 ? templateDoc.Curves.Select(c => c.Key).ToList()
                 : new List<string>();
-            SyncStringCollection(JunctionCurveKeys, curveKeys);
+            ObservableCollectionSync.SyncStrings(JunctionCurveKeys, curveKeys);
             if (!JunctionCurveKeys.Contains(SelectedJunctionCurveKey.Value))
             {
                 SelectedJunctionCurveKey.Value = 0 < JunctionCurveKeys.Count ? JunctionCurveKeys[0] : string.Empty;
@@ -3096,7 +3068,7 @@ public sealed class InspectorToolViewModel : Tool, IDisposable
                 project,
                 junction,
                 portKey);
-            SyncStringCollection(CompatibleSplineTemplatesForJunctionPort, splineTemplates.ToList());
+            ObservableCollectionSync.SyncStrings(CompatibleSplineTemplatesForJunctionPort, splineTemplates.ToList());
             if (!CompatibleSplineTemplatesForJunctionPort.Contains(SelectedChainSplineTemplateKey.Value))
             {
                 SelectedChainSplineTemplateKey.Value = 0 < CompatibleSplineTemplatesForJunctionPort.Count
@@ -3150,7 +3122,7 @@ public sealed class InspectorToolViewModel : Tool, IDisposable
                 junction,
                 srcPort,
                 dstTpl);
-            SyncStringCollection(CompatibleJunctionPortsForJunctionChain, targetPorts.ToList());
+            ObservableCollectionSync.SyncStrings(CompatibleJunctionPortsForJunctionChain, targetPorts.ToList());
             if (!CompatibleJunctionPortsForJunctionChain.Contains(SelectedJunctionChainTargetPortKey.Value))
             {
                 SelectedJunctionChainTargetPortKey.Value = 0 < CompatibleJunctionPortsForJunctionChain.Count

@@ -424,20 +424,6 @@ public sealed class TimelineToolViewModel : Tool, IDisposable
         }).AddTo(Disposables);
     }
 
-    private static void SyncStringCollection(ObservableCollection<string> target, IList<string> next)
-    {
-        if (target.SequenceEqual(next, StringComparer.Ordinal))
-        {
-            return;
-        }
-
-        target.Clear();
-        foreach (string item in next)
-        {
-            target.Add(item);
-        }
-    }
-
     private static void SyncTimelineBlocks(ObservableCollection<SplineTimelineBlockItem> target, IList<SplineTimelineBlockItem> next)
     {
         if (target.SequenceEqual(next))
@@ -497,10 +483,10 @@ public sealed class TimelineToolViewModel : Tool, IDisposable
                 : $"{spline.Key} [{spline.Id}] (Tpl:{spline.TemplateKey ?? "なし"}, L={totalLength:0.##}m)";
 
             List<string> nextCsKeys = project.CollectCrossSectionKeys();
-            SyncStringCollection(AvailableCrossSectionKeys, nextCsKeys);
+            ObservableCollectionSync.SyncStrings(AvailableCrossSectionKeys, nextCsKeys);
 
             List<string> nextModelKeys = project.CollectModelKeys();
-            SyncStringCollection(AvailableModelKeys, nextModelKeys);
+            ObservableCollectionSync.SyncStrings(AvailableModelKeys, nextModelKeys);
 
             if (string.IsNullOrEmpty(PropModelKeyToAdd.Value) && 0 < AvailableModelKeys.Count)
             {
@@ -522,7 +508,7 @@ public sealed class TimelineToolViewModel : Tool, IDisposable
                 anchorMap[info.AnchorId] = info.ResolvedS;
             }
 
-            SyncStringCollection(AvailableAnchorNames, nextAnchorNames);
+            ObservableCollectionSync.SyncStrings(AvailableAnchorNames, nextAnchorNames);
             List<SplineTimelineBlockItem> nextBlocks = new();
 
             // Track 1: Curves
@@ -847,7 +833,7 @@ public sealed class TimelineToolViewModel : Tool, IDisposable
             nextChoices.Add(dist.AnchorId);
         }
 
-        SyncStringCollection(anchorChoices, nextChoices);
+        ObservableCollectionSync.SyncStrings(anchorChoices, nextChoices);
 
         if (isFrom)
         {
@@ -1660,7 +1646,7 @@ public sealed class TimelineToolViewModel : Tool, IDisposable
             nextKeys.Add(currentKey);
         }
 
-        SyncStringCollection(AvailableSkipKeys, nextKeys);
+        ObservableCollectionSync.SyncStrings(AvailableSkipKeys, nextKeys);
     }
 
     private List<string> CollectCandidateSkipKeys(SplinePlacementNode spline, bool isProp)

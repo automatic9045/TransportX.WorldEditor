@@ -1158,20 +1158,6 @@ public sealed class CrossSectionEditorDocumentViewModel : EditorDocumentBase
         return true;
     }
 
-    private static void SyncStringCollection(ObservableCollection<string> target, List<string> next)
-    {
-        if (target.SequenceEqual(next, StringComparer.Ordinal))
-        {
-            return;
-        }
-
-        target.Clear();
-        foreach (string item in next)
-        {
-            target.Add(item);
-        }
-    }
-
     private void SyncFromModel()
     {
         CrossSectionVertexModel? prevVertex = SelectedVertex.Value?.Model;
@@ -1215,9 +1201,9 @@ public sealed class CrossSectionEditorDocumentViewModel : EditorDocumentBase
         IsSyncing = true;
         try
         {
-            SyncStringCollection(AvailableVertexKeys, nextVertexKeys);
-            SyncStringCollection(AvailableMaterialNames, nextMaterialNames);
-            SyncStringCollection(AvailableColliderMaterialOptions, nextColliderOptions);
+            ObservableCollectionSync.SyncStrings(AvailableVertexKeys, nextVertexKeys);
+            ObservableCollectionSync.SyncStrings(AvailableMaterialNames, nextMaterialNames);
+            ObservableCollectionSync.SyncStrings(AvailableColliderMaterialOptions, nextColliderOptions);
 
             if (doc is null)
             {

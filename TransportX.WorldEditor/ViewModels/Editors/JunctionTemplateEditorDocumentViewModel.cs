@@ -834,10 +834,10 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
                 .Select(static p => p.PortKey)
                 .ToList();
 
-            SyncStringCollection(AvailableLaneLayoutKeys, layoutKeys);
-            SyncStringCollection(AvailableCrossSectionKeys, csKeys);
-            SyncStringCollection(AvailableModelKeys, modelKeys);
-            SyncStringCollection(AvailablePortKeys, portKeys);
+            ObservableCollectionSync.SyncStrings(AvailableLaneLayoutKeys, layoutKeys);
+            ObservableCollectionSync.SyncStrings(AvailableCrossSectionKeys, csKeys);
+            ObservableCollectionSync.SyncStrings(AvailableModelKeys, modelKeys);
+            ObservableCollectionSync.SyncStrings(AvailablePortKeys, portKeys);
 
             Ports.Clear();
             for (int i = 0; i < doc.Ports.Count; i++)
@@ -985,7 +985,7 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
                 PathWidths.Clear();
                 PathProps.Clear();
                 PathExtrusions.Clear();
-                SyncStringCollection(AvailablePathAnchorOptions, new List<string> { AbsoluteAnchorOption });
+                ObservableCollectionSync.SyncStrings(AvailablePathAnchorOptions, new List<string> { AbsoluteAnchorOption });
                 SyncPathSegmentInspector();
                 SyncPathWidthInspector();
                 SyncPathPropInspector();
@@ -1012,7 +1012,7 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
                 }
             }
 
-            SyncStringCollection(AvailablePathAnchorOptions, anchorOpts);
+            ObservableCollectionSync.SyncStrings(AvailablePathAnchorOptions, anchorOpts);
 
             PathSegments.Clear();
             for (int i = 0; i < path.Segments.Count; i++)
@@ -1214,7 +1214,7 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
                 CurveSegments.Clear();
                 CurveProps.Clear();
                 CurveExtrusions.Clear();
-                SyncStringCollection(AvailableCurveAnchorOptions, new List<string> { AbsoluteAnchorOption });
+                ObservableCollectionSync.SyncStrings(AvailableCurveAnchorOptions, new List<string> { AbsoluteAnchorOption });
                 SyncCurveSegmentInspector();
                 SyncCurvePropInspector();
                 SyncCurveExtrusionInspector();
@@ -1246,7 +1246,7 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
                 }
             }
 
-            SyncStringCollection(AvailableCurveAnchorOptions, anchorOpts);
+            ObservableCollectionSync.SyncStrings(AvailableCurveAnchorOptions, anchorOpts);
 
             CurveSegments.Clear();
             for (int i = 0; i < curve.Segments.Count; i++)
@@ -2861,49 +2861,5 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
     private static string GenerateUniqueKey(string prefix, IEnumerable<string> existing)
     {
         return UniqueKeyUtilities.GenerateNumberedKey(prefix, existing);
-    }
-
-    private static void SyncStringCollection(ObservableCollection<string> target, List<string> next)
-    {
-        if (target.SequenceEqual(next, StringComparer.Ordinal))
-        {
-            return;
-        }
-
-        for (int i = target.Count - 1; 0 <= i; i--)
-        {
-            if (!next.Contains(target[i], StringComparer.Ordinal))
-            {
-                target.RemoveAt(i);
-            }
-        }
-
-        for (int i = 0; i < next.Count; i++)
-        {
-            string desired = next[i];
-            int currentIdx = -1;
-            for (int j = i; j < target.Count; j++)
-            {
-                if (string.Equals(target[j], desired, StringComparison.Ordinal))
-                {
-                    currentIdx = j;
-                    break;
-                }
-            }
-
-            if (currentIdx == i)
-            {
-                continue;
-            }
-
-            if (0 <= currentIdx)
-            {
-                target.Move(currentIdx, i);
-            }
-            else
-            {
-                target.Insert(i, desired);
-            }
-        }
     }
 }
