@@ -129,8 +129,6 @@ public sealed class SplineTemplateEditorDocumentViewModel : EditorDocumentBase
     public BindableReactiveProperty<SplineTemplatePropRow?> SelectedProp { get; }
     public BindableReactiveProperty<bool> HasSelectedProp { get; }
     public BindableReactiveProperty<string> PropKey { get; }
-    public BindableReactiveProperty<string> PropModelKeysText { get; }
-    public BindableReactiveProperty<string> ModelKeyToAdd { get; }
     public PropModelKeysEditorViewModel PropModelsEditor { get; }
     public BindableReactiveProperty<decimal?> PropPosX { get; }
     public BindableReactiveProperty<decimal?> PropPosY { get; }
@@ -151,7 +149,6 @@ public sealed class SplineTemplateEditorDocumentViewModel : EditorDocumentBase
     public ReactiveCommand<Unit> RemovePropCommand { get; }
     public ReactiveCommand<Unit> MovePropUpCommand { get; }
     public ReactiveCommand<Unit> MovePropDownCommand { get; }
-    public ReactiveCommand<Unit> AddModelKeyToPropCommand { get; }
     public ReactiveCommand<Unit> Reset3DPreviewCameraCommand { get; }
     public ReactiveCommand<Unit> SetStraightPreviewCommand { get; }
     public ReactiveCommand<Unit> SetCurvedPreviewCommand { get; }
@@ -195,9 +192,15 @@ public sealed class SplineTemplateEditorDocumentViewModel : EditorDocumentBase
         SelectedProp = new BindableReactiveProperty<SplineTemplatePropRow?>(null).AddTo(Disposables);
         HasSelectedProp = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
         PropKey = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
-        PropModelKeysText = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
-        ModelKeyToAdd = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
-        PropModelsEditor = new PropModelKeysEditorViewModel(AvailableModelKeys, PropModelKeysText, ModelKeyToAdd).AddTo(Disposables);
+        PropModelsEditor = new PropModelKeysEditorViewModel(
+            AvailableModelKeys,
+            _ =>
+            {
+                if (!IsSyncing)
+                {
+                    CommitSelectedProp();
+                }
+            }).AddTo(Disposables);
         PropPosX = new BindableReactiveProperty<decimal?>(0m).AddTo(Disposables);
         PropPosY = new BindableReactiveProperty<decimal?>(0m).AddTo(Disposables);
         PropPosZ = new BindableReactiveProperty<decimal?>(0m).AddTo(Disposables);
@@ -217,7 +220,6 @@ public sealed class SplineTemplateEditorDocumentViewModel : EditorDocumentBase
         RemovePropCommand = new ReactiveCommand<Unit>(_ => RemoveSelectedProp()).AddTo(Disposables);
         MovePropUpCommand = new ReactiveCommand<Unit>(_ => MoveSelectedProp(-1)).AddTo(Disposables);
         MovePropDownCommand = new ReactiveCommand<Unit>(_ => MoveSelectedProp(1)).AddTo(Disposables);
-        AddModelKeyToPropCommand = new ReactiveCommand<Unit>(_ => AppendModelKeyToProp()).AddTo(Disposables);
         Reset3DPreviewCameraCommand = new ReactiveCommand<Unit>(_ => Reset3DCameraRequested?.Invoke()).AddTo(Disposables);
         SetStraightPreviewCommand = new ReactiveCommand<Unit>(_ => UseCurvedPreview.Value = false).AddTo(Disposables);
         SetCurvedPreviewCommand = new ReactiveCommand<Unit>(_ => UseCurvedPreview.Value = true).AddTo(Disposables);
@@ -252,7 +254,6 @@ public sealed class SplineTemplateEditorDocumentViewModel : EditorDocumentBase
 
         SelectedProp.Subscribe(_ => SyncPropInspector()).AddTo(Disposables);
         HookPropCommit(PropKey);
-        HookPropCommit(PropModelKeysText);
         HookPropCommit(PropPosX);
         HookPropCommit(PropPosY);
         HookPropCommit(PropPosZ);
@@ -367,11 +368,6 @@ public sealed class SplineTemplateEditorDocumentViewModel : EditorDocumentBase
             ObservableCollectionSync.SyncStrings(AvailableLaneLayoutKeys, nextLaneKeys);
             ObservableCollectionSync.SyncStrings(AvailableCrossSectionKeys, nextCsKeys);
             ObservableCollectionSync.SyncStrings(AvailableModelKeys, nextModelKeys);
-
-            if (string.IsNullOrEmpty(ModelKeyToAdd.Value) && 0 < AvailableModelKeys.Count)
-            {
-                ModelKeyToAdd.Value = AvailableModelKeys[0];
-            }
 
             bool isProtected = project.IsProtected(doc.RelativePath);
             RelativePath.Value = doc.RelativePath;
@@ -506,7 +502,7 @@ public sealed class SplineTemplateEditorDocumentViewModel : EditorDocumentBase
             if (row is null)
             {
                 PropKey.Value = string.Empty;
-                PropModelKeysText.Value = string.Empty;
+                PropModelsEditor.SetKeys(Array.Empty<string>());
                 PropPosX.Value = 0m;
                 PropPosY.Value = 0m;
                 PropPosZ.Value = 0m;
@@ -521,7 +517,7 @@ public sealed class SplineTemplateEditorDocumentViewModel : EditorDocumentBase
 
             SplineTemplatePropRule m = row.Model;
             PropKey.Value = m.Key ?? string.Empty;
-            PropModelKeysText.Value = PropModelKeysTextHelper.Format(m.ModelKeys);
+            PropModelsEditor.SetKeys(m.ModelKeys);
             PropPosX.Value = (decimal)m.Pose.X;
             PropPosY.Value = (decimal)m.Pose.Y;
             PropPosZ.Value = (decimal)m.Pose.Z;
@@ -793,17 +789,6 @@ public sealed class SplineTemplateEditorDocumentViewModel : EditorDocumentBase
         }
     }
 
-    private void AppendModelKeyToProp()
-    {
-        string toAdd = ModelKeyToAdd.Value.Trim();
-        if (string.IsNullOrEmpty(toAdd) || SelectedProp.Value is null)
-        {
-            return;
-        }
-
-        PropModelKeysText.Value = PropModelKeysTextHelper.Append(PropModelKeysText.Value, toAdd);
-    }
-
     private void CommitSelectedProp()
     {
         SplineTemplatePropRow? row = SelectedProp.Value;
@@ -828,7 +813,7 @@ public sealed class SplineTemplateEditorDocumentViewModel : EditorDocumentBase
             Interval = double.Max(0.0, (double)(PropInterval.Value ?? 0m)),
         };
 
-        updated.ModelKeys.AddRange(PropModelKeysTextHelper.Parse(PropModelKeysText.Value));
+        updated.ModelKeys.AddRange(PropModelsEditor.ModelKeys);
 
         IsCommitting = true;
         try

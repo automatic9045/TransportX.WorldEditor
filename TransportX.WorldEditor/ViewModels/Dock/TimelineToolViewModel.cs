@@ -119,8 +119,6 @@ public sealed class TimelineToolViewModel : Tool, IDisposable
 
     // Instance Prop properties
     public BindableReactiveProperty<string> PropRuleKey { get; }
-    public BindableReactiveProperty<string> PropModelKeysText { get; }
-    public BindableReactiveProperty<string> PropModelKeyToAdd { get; }
     public PropModelKeysEditorViewModel PropModelsEditor { get; }
     public BindableReactiveProperty<decimal?> PropPosX { get; }
     public BindableReactiveProperty<decimal?> PropPosY { get; }
@@ -177,7 +175,6 @@ public sealed class TimelineToolViewModel : Tool, IDisposable
     public ReactiveCommand<Unit> RemoveSelectedItemCommand { get; }
     public ReactiveCommand<Unit> MoveSelectedUpCommand { get; }
     public ReactiveCommand<Unit> MoveSelectedDownCommand { get; }
-    public ReactiveCommand<Unit> AppendModelKeyToPropCommand { get; }
 
     public TimelineToolViewModel()
         : this(null)
@@ -232,9 +229,15 @@ public sealed class TimelineToolViewModel : Tool, IDisposable
         CantAnchorId = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
 
         PropRuleKey = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
-        PropModelKeysText = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
-        PropModelKeyToAdd = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
-        PropModelsEditor = new PropModelKeysEditorViewModel(AvailableModelKeys, PropModelKeysText, PropModelKeyToAdd).AddTo(Disposables);
+        PropModelsEditor = new PropModelKeysEditorViewModel(
+            AvailableModelKeys,
+            _ =>
+            {
+                if (!IsSyncing)
+                {
+                    CommitSelectedAnchoredRule();
+                }
+            }).AddTo(Disposables);
         PropPosX = new BindableReactiveProperty<decimal?>(0m).AddTo(Disposables);
         PropPosY = new BindableReactiveProperty<decimal?>(0m).AddTo(Disposables);
         PropPosZ = new BindableReactiveProperty<decimal?>(0m).AddTo(Disposables);
@@ -287,7 +290,6 @@ public sealed class TimelineToolViewModel : Tool, IDisposable
         RemoveSelectedItemCommand = new ReactiveCommand<Unit>(_ => RemoveSelectedItem()).AddTo(Disposables);
         MoveSelectedUpCommand = new ReactiveCommand<Unit>(_ => MoveSelectedItem(-1)).AddTo(Disposables);
         MoveSelectedDownCommand = new ReactiveCommand<Unit>(_ => MoveSelectedItem(1)).AddTo(Disposables);
-        AppendModelKeyToPropCommand = new ReactiveCommand<Unit>(_ => AppendModelKeyToProp()).AddTo(Disposables);
 
         SelectedBlock.Skip(1).Subscribe(block =>
         {
@@ -314,7 +316,6 @@ public sealed class TimelineToolViewModel : Tool, IDisposable
         HookCommit(CantAnchorId, CommitCantSegment);
 
         HookCommit(PropRuleKey, CommitSelectedAnchoredRule);
-        HookCommit(PropModelKeysText, CommitSelectedAnchoredRule);
         HookCommit(PropPosX, CommitSelectedAnchoredRule);
         HookCommit(PropPosY, CommitSelectedAnchoredRule);
         HookCommit(PropPosZ, CommitSelectedAnchoredRule);
@@ -487,11 +488,6 @@ public sealed class TimelineToolViewModel : Tool, IDisposable
 
             List<string> nextModelKeys = project.CollectModelKeys();
             ObservableCollectionSync.SyncStrings(AvailableModelKeys, nextModelKeys);
-
-            if (string.IsNullOrEmpty(PropModelKeyToAdd.Value) && 0 < AvailableModelKeys.Count)
-            {
-                PropModelKeyToAdd.Value = AvailableModelKeys[0];
-            }
 
             IReadOnlyList<ResolvedAnchorInfo> resolvedAnchors = SplineAnchorUtilities.CollectSplineAnchors(spline);
             AvailableAnchors.Clear();
@@ -768,7 +764,7 @@ public sealed class TimelineToolViewModel : Tool, IDisposable
                 {
                     SplineInstancePropRule prop = spline.Props[idx];
                     PropRuleKey.Value = prop.Key ?? string.Empty;
-                    PropModelKeysText.Value = PropModelKeysTextHelper.Format(prop.ModelKeys);
+                    PropModelsEditor.SetKeys(prop.ModelKeys);
                     PropPosX.Value = (decimal)prop.Pose.X;
                     PropPosY.Value = (decimal)prop.Pose.Y;
                     PropPosZ.Value = (decimal)prop.Pose.Z;
@@ -1191,7 +1187,7 @@ public sealed class TimelineToolViewModel : Tool, IDisposable
                     Interval = double.Max(0.0, (double)(PropInterval.Value ?? 0m)),
                     Count = PropCount.Value.HasValue ? int.Max(1, (int)PropCount.Value.Value) : int.MaxValue,
                 };
-                updated.ModelKeys.AddRange(PropModelKeysTextHelper.Parse(PropModelKeysText.Value));
+                updated.ModelKeys.AddRange(PropModelsEditor.ModelKeys);
 
                 draft.Props[idx] = updated;
                 mergeKey = $"Timeline.{current.Id}.Prop.{idx}";
@@ -1520,17 +1516,6 @@ public sealed class TimelineToolViewModel : Tool, IDisposable
 
         SelectedItemIndex.Value = target;
         Workspace.ReplaceSplineSnapshot(current.Id, draft, $"{track.Value} セグメントの順序を変更");
-    }
-
-    private void AppendModelKeyToProp()
-    {
-        string key = PropModelKeyToAdd.Value.Trim();
-        if (string.IsNullOrEmpty(key) || !IsPropSelected.Value)
-        {
-            return;
-        }
-
-        PropModelKeysText.Value = PropModelKeysTextHelper.Append(PropModelKeysText.Value, key);
     }
 
     private static int ExpandAnchorBeforeRemoval(

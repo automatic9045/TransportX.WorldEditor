@@ -166,8 +166,6 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
     public ObservableCollection<JunctionRulePropRow> PathProps { get; } = new();
     public BindableReactiveProperty<JunctionRulePropRow?> SelectedPathProp { get; }
     public BindableReactiveProperty<bool> HasSelectedPathProp { get; }
-    public BindableReactiveProperty<string> PathPropModelKeysText { get; }
-    public BindableReactiveProperty<string> PathPropModelToAdd { get; }
     public PropModelKeysEditorViewModel PathPropModelsEditor { get; }
     public BindableReactiveProperty<decimal?> PathPropPosX { get; }
     public BindableReactiveProperty<decimal?> PathPropPosY { get; }
@@ -228,8 +226,6 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
     public ObservableCollection<JunctionRulePropRow> CurveProps { get; } = new();
     public BindableReactiveProperty<JunctionRulePropRow?> SelectedCurveProp { get; }
     public BindableReactiveProperty<bool> HasSelectedCurveProp { get; }
-    public BindableReactiveProperty<string> CurvePropModelKeysText { get; }
-    public BindableReactiveProperty<string> CurvePropModelToAdd { get; }
     public PropModelKeysEditorViewModel CurvePropModelsEditor { get; }
     public BindableReactiveProperty<decimal?> CurvePropPosX { get; }
     public BindableReactiveProperty<decimal?> CurvePropPosY { get; }
@@ -288,7 +284,6 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
     public ReactiveCommand<Unit> RemovePathPropCommand { get; }
     public ReactiveCommand<Unit> MovePathPropUpCommand { get; }
     public ReactiveCommand<Unit> MovePathPropDownCommand { get; }
-    public ReactiveCommand<Unit> AppendPathPropModelCommand { get; }
     public ReactiveCommand<Unit> AddPathExtrusionCommand { get; }
     public ReactiveCommand<Unit> RemovePathExtrusionCommand { get; }
     public ReactiveCommand<Unit> MovePathExtrusionUpCommand { get; }
@@ -302,7 +297,6 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
     public ReactiveCommand<Unit> RemoveCurvePropCommand { get; }
     public ReactiveCommand<Unit> MoveCurvePropUpCommand { get; }
     public ReactiveCommand<Unit> MoveCurvePropDownCommand { get; }
-    public ReactiveCommand<Unit> AppendCurvePropModelCommand { get; }
     public ReactiveCommand<Unit> AddCurveExtrusionCommand { get; }
     public ReactiveCommand<Unit> RemoveCurveExtrusionCommand { get; }
     public ReactiveCommand<Unit> MoveCurveExtrusionUpCommand { get; }
@@ -396,9 +390,15 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
 
         SelectedPathProp = new BindableReactiveProperty<JunctionRulePropRow?>(null).AddTo(Disposables);
         HasSelectedPathProp = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
-        PathPropModelKeysText = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
-        PathPropModelToAdd = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
-        PathPropModelsEditor = new PropModelKeysEditorViewModel(AvailableModelKeys, PathPropModelKeysText, PathPropModelToAdd).AddTo(Disposables);
+        PathPropModelsEditor = new PropModelKeysEditorViewModel(
+            AvailableModelKeys,
+            _ =>
+            {
+                if (!IsSyncing)
+                {
+                    CommitSelectedPathProp();
+                }
+            }).AddTo(Disposables);
         PathPropPosX = new BindableReactiveProperty<decimal?>(0m).AddTo(Disposables);
         PathPropPosY = new BindableReactiveProperty<decimal?>(0m).AddTo(Disposables);
         PathPropPosZ = new BindableReactiveProperty<decimal?>(0m).AddTo(Disposables);
@@ -453,9 +453,15 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
 
         SelectedCurveProp = new BindableReactiveProperty<JunctionRulePropRow?>(null).AddTo(Disposables);
         HasSelectedCurveProp = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
-        CurvePropModelKeysText = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
-        CurvePropModelToAdd = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
-        CurvePropModelsEditor = new PropModelKeysEditorViewModel(AvailableModelKeys, CurvePropModelKeysText, CurvePropModelToAdd).AddTo(Disposables);
+        CurvePropModelsEditor = new PropModelKeysEditorViewModel(
+            AvailableModelKeys,
+            _ =>
+            {
+                if (!IsSyncing)
+                {
+                    CommitSelectedCurveProp();
+                }
+            }).AddTo(Disposables);
         CurvePropPosX = new BindableReactiveProperty<decimal?>(0m).AddTo(Disposables);
         CurvePropPosY = new BindableReactiveProperty<decimal?>(0m).AddTo(Disposables);
         CurvePropPosZ = new BindableReactiveProperty<decimal?>(0m).AddTo(Disposables);
@@ -509,7 +515,6 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
         RemovePathPropCommand = new ReactiveCommand<Unit>(_ => RemoveSelectedPathProp()).AddTo(Disposables);
         MovePathPropUpCommand = new ReactiveCommand<Unit>(_ => MoveSelectedPathProp(-1)).AddTo(Disposables);
         MovePathPropDownCommand = new ReactiveCommand<Unit>(_ => MoveSelectedPathProp(1)).AddTo(Disposables);
-        AppendPathPropModelCommand = new ReactiveCommand<Unit>(_ => AppendModelToRule(PathPropModelKeysText, PathPropModelToAdd)).AddTo(Disposables);
         AddPathExtrusionCommand = new ReactiveCommand<Unit>(_ => AddPathExtrusion()).AddTo(Disposables);
         RemovePathExtrusionCommand = new ReactiveCommand<Unit>(_ => RemoveSelectedPathExtrusion()).AddTo(Disposables);
         MovePathExtrusionUpCommand = new ReactiveCommand<Unit>(_ => MoveSelectedPathExtrusion(-1)).AddTo(Disposables);
@@ -523,7 +528,6 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
         RemoveCurvePropCommand = new ReactiveCommand<Unit>(_ => RemoveSelectedCurveProp()).AddTo(Disposables);
         MoveCurvePropUpCommand = new ReactiveCommand<Unit>(_ => MoveSelectedCurveProp(-1)).AddTo(Disposables);
         MoveCurvePropDownCommand = new ReactiveCommand<Unit>(_ => MoveSelectedCurveProp(1)).AddTo(Disposables);
-        AppendCurvePropModelCommand = new ReactiveCommand<Unit>(_ => AppendModelToRule(CurvePropModelKeysText, CurvePropModelToAdd)).AddTo(Disposables);
         AddCurveExtrusionCommand = new ReactiveCommand<Unit>(_ => AddCurveExtrusion()).AddTo(Disposables);
         RemoveCurveExtrusionCommand = new ReactiveCommand<Unit>(_ => RemoveSelectedCurveExtrusion()).AddTo(Disposables);
         MoveCurveExtrusionUpCommand = new ReactiveCommand<Unit>(_ => MoveSelectedCurveExtrusion(-1)).AddTo(Disposables);
@@ -583,7 +587,6 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
         HookCommit(WidthAnchorId, CommitSelectedPathWidth);
 
         SelectedPathProp.Subscribe(_ => { if (!IsUpdatingLists) SyncPathPropInspector(); }).AddTo(Disposables);
-        HookCommit(PathPropModelKeysText, CommitSelectedPathProp);
         HookCommit(PathPropPosX, CommitSelectedPathProp);
         HookCommit(PathPropPosY, CommitSelectedPathProp);
         HookCommit(PathPropPosZ, CommitSelectedPathProp);
@@ -632,7 +635,6 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
         HookCommit(CurveSegAnchorId, CommitSelectedCurveSegment);
 
         SelectedCurveProp.Subscribe(_ => { if (!IsUpdatingLists) SyncCurvePropInspector(); }).AddTo(Disposables);
-        HookCommit(CurvePropModelKeysText, CommitSelectedCurveProp);
         HookCommit(CurvePropPosX, CommitSelectedCurveProp);
         HookCommit(CurvePropPosY, CommitSelectedCurveProp);
         HookCommit(CurvePropPosZ, CommitSelectedCurveProp);
@@ -1137,12 +1139,13 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
             if (path is null || row is null || row.Index < 0 || path.Props.Count <= row.Index)
             {
                 HasSelectedPathProp.Value = false;
+                PathPropModelsEditor.SetKeys(Array.Empty<string>());
                 return;
             }
 
             HasSelectedPathProp.Value = true;
             CurvePropPlacementRule pr = path.Props[row.Index];
-            PathPropModelKeysText.Value = PropModelKeysTextHelper.Format(pr.ModelKeys);
+            PathPropModelsEditor.SetKeys(pr.ModelKeys);
             PathPropPosX.Value = (decimal)pr.Pose.X;
             PathPropPosY.Value = (decimal)pr.Pose.Y;
             PathPropPosZ.Value = (decimal)pr.Pose.Z;
@@ -1330,12 +1333,13 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
             if (curve is null || row is null || row.Index < 0 || curve.Props.Count <= row.Index)
             {
                 HasSelectedCurveProp.Value = false;
+                CurvePropModelsEditor.SetKeys(Array.Empty<string>());
                 return;
             }
 
             HasSelectedCurveProp.Value = true;
             CurvePropPlacementRule pr = curve.Props[row.Index];
-            CurvePropModelKeysText.Value = PropModelKeysTextHelper.Format(pr.ModelKeys);
+            CurvePropModelsEditor.SetKeys(pr.ModelKeys);
             CurvePropPosX.Value = (decimal)pr.Pose.X;
             CurvePropPosY.Value = (decimal)pr.Pose.Y;
             CurvePropPosZ.Value = (decimal)pr.Pose.Z;
@@ -1954,7 +1958,7 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
         }
 
         CurvePropPlacementRule updated = BuildPropRuleFromInputs(
-            PathPropModelKeysText.Value,
+            PathPropModelsEditor.ModelKeys,
             PathPropPosX.Value,
             PathPropPosY.Value,
             PathPropPosZ.Value,
@@ -2417,7 +2421,7 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
         }
 
         CurvePropPlacementRule updated = BuildPropRuleFromInputs(
-            CurvePropModelKeysText.Value,
+            CurvePropModelsEditor.ModelKeys,
             CurvePropPosX.Value,
             CurvePropPosY.Value,
             CurvePropPosZ.Value,
@@ -2765,7 +2769,7 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
     }
 
     private static CurvePropPlacementRule BuildPropRuleFromInputs(
-        string modelKeysText,
+        IReadOnlyList<string> modelKeys,
         decimal? x,
         decimal? y,
         decimal? z,
@@ -2792,7 +2796,7 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
             Interval = double.Max(0.0, (double)(interval ?? 1m)),
             Count = count.HasValue && 0m < count.Value ? (int)count.Value : int.MaxValue,
         };
-        rule.ModelKeys.AddRange(PropModelKeysTextHelper.Parse(modelKeysText));
+        rule.ModelKeys.AddRange(modelKeys);
 
         return rule;
     }
@@ -2817,17 +2821,6 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
             From = BuildAnchoredDistance(fromAnchor, fromOffset),
             To = hasTo ? BuildAnchoredDistance(toAnchor, toOffset) : null,
         };
-    }
-
-    private static void AppendModelToRule(BindableReactiveProperty<string> targetText, BindableReactiveProperty<string> keyToAdd)
-    {
-        string addition = keyToAdd.Value.Trim();
-        if (string.IsNullOrEmpty(addition))
-        {
-            return;
-        }
-
-        targetText.Value = PropModelKeysTextHelper.Append(targetText.Value, addition);
     }
 
     private static double? ResolveAnchorS(

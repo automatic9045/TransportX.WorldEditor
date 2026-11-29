@@ -1427,9 +1427,9 @@ public sealed class Phase6VerificationAndIntegrationTests
             Assert.Equal("ExtB", doc.Paths[0].Extrusions[1].Key);
 
             vm.AddPathPropCommand.Execute(Unit.Default);
-            vm.PathPropModelKeysText.Value = "PropFirst";
+            vm.PathPropModelsEditor.ReplaceKeys(["PropFirst"]);
             vm.AddPathPropCommand.Execute(Unit.Default);
-            vm.PathPropModelKeysText.Value = "PropSecond";
+            vm.PathPropModelsEditor.ReplaceKeys(["PropSecond"]);
             vm.SelectedPathProp.Value = vm.PathProps[1];
             vm.MovePathPropUpCommand.Execute(Unit.Default);
             Assert.Equal("PropSecond", doc.Paths[0].Props[0].ModelKeys[0]);
@@ -1446,9 +1446,9 @@ public sealed class Phase6VerificationAndIntegrationTests
             Assert.Equal("CurveExt2", doc.Curves[0].Extrusions[0].Key);
 
             vm.AddCurvePropCommand.Execute(Unit.Default);
-            vm.CurvePropModelKeysText.Value = "CurveProp1";
+            vm.CurvePropModelsEditor.ReplaceKeys(["CurveProp1"]);
             vm.AddCurvePropCommand.Execute(Unit.Default);
-            vm.CurvePropModelKeysText.Value = "CurveProp2";
+            vm.CurvePropModelsEditor.ReplaceKeys(["CurveProp2"]);
             vm.SelectedCurveProp.Value = vm.CurveProps[1];
             vm.MoveCurvePropUpCommand.Execute(Unit.Default);
             Assert.Equal("CurveProp2", doc.Curves[0].Props[0].ModelKeys[0]);

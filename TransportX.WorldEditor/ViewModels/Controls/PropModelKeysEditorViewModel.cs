@@ -4,7 +4,6 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Linq;
 using R3;
-using TransportX.WorldEditor.Core.Validation;
 
 namespace TransportX.WorldEditor.ViewModels.Controls;
 
@@ -73,7 +72,7 @@ public sealed class PropModelSlotRow : IDisposable
 
 /// <summary>
 /// Reusable ViewModel backing the structured slot list editor for <c>PutProp</c> model sequences.
-/// Synchronizes two-way with a backing comma-separated <see cref="ModelKeysText"/> property.
+/// Operates directly on a list of model keys and notifies the owner via a commit callback.
 /// </summary>
 public sealed class PropModelKeysEditorViewModel : IDisposable
 {
@@ -81,31 +80,30 @@ public sealed class PropModelKeysEditorViewModel : IDisposable
 
     private readonly CompositeDisposable Disposables = new();
     private readonly List<string> CurrentKeys = new();
-    private readonly INotifyCollectionChanged? ObservableAvailableModels;
-    private bool IsUpdatingText;
+    private readonly Action<IReadOnlyList<string>> OnCommitKeys;
+    private readonly INotifyCollectionChanged ObservableAvailableModels;
     private bool IsDisposed;
 
     public ObservableCollection<string> AvailableModelKeys { get; }
-    public BindableReactiveProperty<string> ModelKeysText { get; }
     public BindableReactiveProperty<string> ModelKeyToAdd { get; }
     public ObservableCollection<PropModelSlotRow> Slots { get; } = new();
     public BindableReactiveProperty<bool> HasSlots { get; }
+    public IReadOnlyList<string> ModelKeys => CurrentKeys;
 
     public ReactiveCommand<Unit> AppendSelectedModelCommand { get; }
     public ReactiveCommand<Unit> AppendEmptyModelCommand { get; }
 
     public PropModelKeysEditorViewModel(
         ObservableCollection<string> availableModelKeys,
-        BindableReactiveProperty<string> modelKeysText,
-        BindableReactiveProperty<string> modelKeyToAdd)
+        Action<IReadOnlyList<string>> onCommitKeys)
     {
         ArgumentNullException.ThrowIfNull(availableModelKeys);
-        ArgumentNullException.ThrowIfNull(modelKeysText);
-        ArgumentNullException.ThrowIfNull(modelKeyToAdd);
+        ArgumentNullException.ThrowIfNull(onCommitKeys);
 
         AvailableModelKeys = availableModelKeys;
-        ModelKeysText = modelKeysText;
-        ModelKeyToAdd = modelKeyToAdd;
+        OnCommitKeys = onCommitKeys;
+        ModelKeyToAdd = new BindableReactiveProperty<string>(
+            0 < availableModelKeys.Count ? availableModelKeys[0] : string.Empty).AddTo(Disposables);
         HasSlots = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
 
         AppendSelectedModelCommand = new ReactiveCommand<Unit>(_ => AppendSelectedModel()).AddTo(Disposables);
@@ -113,36 +111,47 @@ public sealed class PropModelKeysEditorViewModel : IDisposable
 
         ObservableAvailableModels = availableModelKeys;
         ObservableAvailableModels.CollectionChanged += OnAvailableModelsCollectionChanged;
-
-        ModelKeysText.Subscribe(_ =>
-        {
-            if (!IsUpdatingText)
-            {
-                SyncFromText();
-            }
-        }).AddTo(Disposables);
-
-        SyncFromText();
     }
 
-    private void OnAvailableModelsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    /// <summary>
+    /// Updates the displayed slot list from the backing model without invoking the commit callback.
+    /// </summary>
+    public void SetKeys(IReadOnlyList<string> keys)
     {
-        if (!IsDisposed)
-        {
-            RebuildSlotRows();
-        }
-    }
+        ArgumentNullException.ThrowIfNull(keys);
 
-    private void SyncFromText()
-    {
-        List<string> parsed = PropModelKeysTextHelper.Parse(ModelKeysText.Value);
-        if (parsed.SequenceEqual(CurrentKeys, StringComparer.Ordinal))
+        if (keys.SequenceEqual(CurrentKeys, StringComparer.Ordinal))
         {
             return;
         }
 
         CurrentKeys.Clear();
-        CurrentKeys.AddRange(parsed);
+        CurrentKeys.AddRange(keys);
+        RebuildSlotRows();
+    }
+
+    /// <summary>
+    /// Replaces the slot list as an explicit edit and invokes the commit callback.
+    /// </summary>
+    public void ReplaceKeys(IReadOnlyList<string> keys)
+    {
+        ArgumentNullException.ThrowIfNull(keys);
+        List<string> next = [.. keys];
+        ApplyNextKeys(next);
+    }
+
+    private void OnAvailableModelsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (IsDisposed)
+        {
+            return;
+        }
+
+        if (string.IsNullOrEmpty(ModelKeyToAdd.Value) && 0 < AvailableModelKeys.Count)
+        {
+            ModelKeyToAdd.Value = AvailableModelKeys[0];
+        }
+
         RebuildSlotRows();
     }
 
@@ -213,16 +222,7 @@ public sealed class PropModelKeysEditorViewModel : IDisposable
         CurrentKeys.Clear();
         CurrentKeys.AddRange(next);
         RebuildSlotRows();
-
-        IsUpdatingText = true;
-        try
-        {
-            ModelKeysText.Value = PropModelKeysTextHelper.Format(CurrentKeys);
-        }
-        finally
-        {
-            IsUpdatingText = false;
-        }
+        OnCommitKeys(CurrentKeys);
     }
 
     private void RebuildSlotRows()

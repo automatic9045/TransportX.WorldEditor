@@ -244,7 +244,7 @@ public sealed class Phase4SplineAndNetworkTests
             docVm.AddPropCommand.Execute(Unit.Default);
             Assert.Single(project.SplineTemplates["ArterialSpline"].Props);
             docVm.PropKey.Value = "Gantry";
-            docVm.PropModelKeysText.Value = "PoleA, PoleB";
+            docVm.PropModelsEditor.ReplaceKeys(["PoleA", "PoleB"]);
             docVm.PropInterval.Value = 40m;
             docVm.UserCode.Value = "// custom template note";
 
@@ -954,13 +954,6 @@ public sealed class Phase4SplineAndNetworkTests
     [Fact]
     public void SplineTimeline_PropCountDefaultsToUnlimited_SkipKeysPopulateDropdown_AndEmptyModelKeysPreserved()
     {
-        Assert.Empty(PropModelKeysTextHelper.Parse(string.Empty));
-        Assert.Equal(["PoleA"], PropModelKeysTextHelper.Parse("PoleA"));
-        Assert.Equal(["PoleA", ""], PropModelKeysTextHelper.Parse("PoleA, "));
-        Assert.Equal(["", "PoleA"], PropModelKeysTextHelper.Parse(", PoleA"));
-        Assert.Equal(["PoleA", "", "PoleB"], PropModelKeysTextHelper.Parse("PoleA, , PoleB"));
-        Assert.Equal("PoleA, , PoleB", PropModelKeysTextHelper.Append("PoleA, ", "PoleB"));
-
         string tempDir = CreateTempDirectory();
         try
         {
@@ -988,8 +981,8 @@ public sealed class Phase4SplineAndNetworkTests
             timeline.PropCount.Value = null;
             Assert.Equal(int.MaxValue, spline.Props[0].Count);
 
-            // Empty model slot preserved in comma-separated text
-            timeline.PropModelKeysText.Value = "PoleA, , PoleB";
+            // Empty model slot preserved directly via PropModelsEditor
+            timeline.PropModelsEditor.ReplaceKeys(["PoleA", "", "PoleB"]);
             Assert.Equal(["PoleA", "", "PoleB"], spline.Props[0].ModelKeys);
             Assert.Equal(3, timeline.PropModelsEditor.Slots.Count);
             Assert.Equal(PropModelKeysEditorViewModel.EmptyChoice, timeline.PropModelsEditor.Slots[1].SelectedChoice.Value);
@@ -1002,15 +995,15 @@ public sealed class Phase4SplineAndNetworkTests
             timeline.PropModelsEditor.AppendEmptyModelCommand.Execute(Unit.Default);
             Assert.Equal(["", "PoleB", ""], spline.Props[0].ModelKeys);
 
-            timeline.PropModelKeysText.Value = string.Empty;
+            timeline.PropModelsEditor.ReplaceKeys(Array.Empty<string>());
             Assert.Empty(spline.Props[0].ModelKeys);
             timeline.PropModelsEditor.AppendEmptyModelCommand.Execute(Unit.Default);
             Assert.Single(timeline.PropModelsEditor.Slots);
-            timeline.PropModelKeyToAdd.Value = "PoleC";
+            timeline.PropModelsEditor.ModelKeyToAdd.Value = "PoleC";
             timeline.PropModelsEditor.AppendSelectedModelCommand.Execute(Unit.Default);
             Assert.Equal(["", "PoleC"], spline.Props[0].ModelKeys);
 
-            timeline.PropModelKeysText.Value = "PoleA, ";
+            timeline.PropModelsEditor.ReplaceKeys(["PoleA", ""]);
             Assert.Equal(["PoleA", ""], spline.Props[0].ModelKeys);
 
             // SkipRuleKey dropdown candidates come from Template + Spline keyed rules
