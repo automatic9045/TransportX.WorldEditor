@@ -2952,47 +2952,14 @@ public sealed class InspectorToolViewModel : Tool, IDisposable
                     : string.Empty;
             }
 
-            bool outgoingOccupied = IsSplineOutletOccupiedInProject(project, spline.Id);
-            CanExtendJunctionFromSplineOutlet.Value = spline.ConnectBezier is null
-                && !outgoingOccupied
+            bool outgoingOccupied = NetworkPortOccupancyUtilities.IsSplineOutletOccupied(project.Placement, spline.Id);
+            CanExtendJunctionFromSplineOutlet.Value = !outgoingOccupied
                 && !string.IsNullOrEmpty(SelectedChainJunctionPortKey.Value);
         }
         finally
         {
             IsSyncingSpline = prevSync;
         }
-    }
-
-    private static bool IsSplineOutletOccupiedInProject(WorldProject project, string splineId)
-    {
-        foreach (SplinePlacementNode s in project.Placement.Splines)
-        {
-            if (s.Origin.Kind == SplineOriginKind.FromSplineOutlet
-                && string.Equals(s.Origin.SourceNodeId, splineId, StringComparison.Ordinal))
-            {
-                return true;
-            }
-        }
-
-        foreach (JunctionPlacementNode j in project.Placement.Junctions)
-        {
-            if (j.Origin.Kind == JunctionOriginKind.FromSplineOutlet
-                && string.Equals(j.Origin.SourceNodeId, splineId, StringComparison.Ordinal))
-            {
-                return true;
-            }
-        }
-
-        foreach (ExplicitPortConnection conn in project.Placement.Connections)
-        {
-            if ((conn.From.Kind == PortTargetKind.SplineOutlet && string.Equals(conn.From.ElementId, splineId, StringComparison.Ordinal))
-                || (conn.To.Kind == PortTargetKind.SplineOutlet && string.Equals(conn.To.ElementId, splineId, StringComparison.Ordinal)))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private void ExtendJunctionFromSelectedSplineOutlet()

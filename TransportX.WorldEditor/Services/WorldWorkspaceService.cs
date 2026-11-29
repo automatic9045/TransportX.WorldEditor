@@ -1144,7 +1144,7 @@ public sealed class WorldWorkspaceService : IDisposable
         }
 
         SplinePlacementNode source = project.Placement.Splines[sourceIndex];
-        if (IsSplineOutletOccupied(project, source.Id))
+        if (NetworkPortOccupancyUtilities.IsSplineOutletOccupied(project.Placement, source.Id))
         {
             LastStatusMessage.Value = $"スプライン '{source.Id}' の終端は既に接続されているため、延長できません。";
             return null;
@@ -1350,7 +1350,7 @@ public sealed class WorldWorkspaceService : IDisposable
                 return false;
             }
 
-            if (IsPortTargetedByAnotherConnectBezier(project, connectBezier.TargetPort, splineId))
+            if (NetworkPortOccupancyUtilities.IsPortTargetedByAnotherConnectBezier(project.Placement, connectBezier.TargetPort, splineId))
             {
                 LastStatusMessage.Value = "接続先の進路端子には既に別の補間・接続が接続されています。";
                 return false;
@@ -1573,7 +1573,7 @@ public sealed class WorldWorkspaceService : IDisposable
             return null;
         }
 
-        if (IsSplineOutletOccupied(project, source.Id))
+        if (NetworkPortOccupancyUtilities.IsSplineOutletOccupied(project.Placement, source.Id))
         {
             LastStatusMessage.Value = $"スプライン '{source.Id}' の終端は既に接続されています。";
             return null;
@@ -3006,75 +3006,6 @@ public sealed class WorldWorkspaceService : IDisposable
         return project.SplineTemplates.Keys
             .OrderBy(static k => k, StringComparer.OrdinalIgnoreCase)
             .FirstOrDefault() ?? string.Empty;
-    }
-
-    private static bool IsSplineOutletOccupied(WorldProject project, string splineId)
-    {
-        SplinePlacementNode? source = null;
-        for (int i = 0; i < project.Placement.Splines.Count; i++)
-        {
-            if (string.Equals(project.Placement.Splines[i].Id, splineId, StringComparison.Ordinal))
-            {
-                source = project.Placement.Splines[i];
-                break;
-            }
-        }
-
-        if (source?.ConnectBezier is not null)
-        {
-            return true;
-        }
-
-        for (int i = 0; i < project.Placement.Splines.Count; i++)
-        {
-            SplinePlacementNode other = project.Placement.Splines[i];
-            if (other.Origin.Kind == SplineOriginKind.FromSplineOutlet
-                && string.Equals(other.Origin.SourceNodeId, splineId, StringComparison.Ordinal))
-            {
-                return true;
-            }
-
-            if (other.ConnectBezier is not null
-                && other.ConnectBezier.TargetPort.Kind == PortTargetKind.SplineOutlet
-                && string.Equals(other.ConnectBezier.TargetPort.ElementId, splineId, StringComparison.Ordinal))
-            {
-                return true;
-            }
-        }
-
-        for (int i = 0; i < project.Placement.Junctions.Count; i++)
-        {
-            JunctionPlacementNode j = project.Placement.Junctions[i];
-            if (j.Origin.Kind == JunctionOriginKind.FromSplineOutlet
-                && string.Equals(j.Origin.SourceNodeId, splineId, StringComparison.Ordinal))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static bool IsPortTargetedByAnotherConnectBezier(
-        WorldProject project,
-        PortReferenceModel port,
-        string excludingSplineId)
-    {
-        for (int i = 0; i < project.Placement.Splines.Count; i++)
-        {
-            SplinePlacementNode other = project.Placement.Splines[i];
-            if (string.Equals(other.Id, excludingSplineId, StringComparison.Ordinal))
-            {
-                continue;
-            }
-
-            if (other.ConnectBezier is not null && other.ConnectBezier.TargetPort == port)
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private static string GenerateNextPropId(WorldProject project)
