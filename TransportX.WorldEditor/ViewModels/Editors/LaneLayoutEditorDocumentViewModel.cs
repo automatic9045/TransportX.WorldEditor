@@ -6,6 +6,7 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using R3;
 using TransportX.WorldEditor.Core.Commands;
+using TransportX.WorldEditor.Core.Localization;
 using TransportX.WorldEditor.Core.Models;
 using TransportX.WorldEditor.Core.Models.Network;
 using TransportX.WorldEditor.Services;
@@ -33,7 +34,7 @@ public sealed class LaneRowViewModel : INotifyPropertyChanged
     public float Y => DefinitionValue.Y;
     public float LeftWidth => DefinitionValue.LeftWidth;
     public float RightWidth => DefinitionValue.RightWidth;
-    public string Summary => $"#{IndexValue} {AllowedTrafficKey} ({Directions}) X={X:0.##} Y={Y:0.##}";
+    public string Summary => $"#{IndexValue} {AllowedTrafficKey} ({EditorDisplayLabels.GetLaneFlowDirectionsLabel(Directions)}) X={X:0.##} Y={Y:0.##}";
 
     public LaneRowViewModel(int index, LaneDefinition definition, string colorHex)
     {

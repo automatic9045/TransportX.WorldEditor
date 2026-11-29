@@ -52,22 +52,22 @@ public static class DistanceAnchorResolver
 
         foreach (SplineInstancePropRule prop in spline.Props)
         {
-            ValidateAnchoredDistance(prop.From, anchors, issues, $"スプライン '{spline.Id}' の PutProp.From", sourcePath);
+            ValidateAnchoredDistance(prop.From, anchors, issues, $"スプライン '{spline.Id}' のプロップ開始位置", sourcePath);
         }
 
         foreach (SplineSkipRule skip in spline.PropSkips)
         {
-            ValidateSkipRule(skip, anchors, issues, $"スプライン '{spline.Id}' の SkipProp '{skip.Key}'", sourcePath);
+            ValidateSkipRule(skip, anchors, issues, $"スプライン '{spline.Id}' のプロップスキップ '{skip.Key}'", sourcePath);
         }
 
         foreach (CurveExtrusionPlacementRule extrusion in spline.Extrusions)
         {
-            ValidateExtrusionRule(extrusion, anchors, issues, $"スプライン '{spline.Id}' の PutExtrusion", sourcePath);
+            ValidateExtrusionRule(extrusion, anchors, issues, $"スプライン '{spline.Id}' の断面押し出し", sourcePath);
         }
 
         foreach (SplineSkipRule skip in spline.ExtrusionSkips)
         {
-            ValidateSkipRule(skip, anchors, issues, $"スプライン '{spline.Id}' の SkipExtrusion '{skip.Key}'", sourcePath);
+            ValidateSkipRule(skip, anchors, issues, $"スプライン '{spline.Id}' の断面押し出しスキップ '{skip.Key}'", sourcePath);
         }
 
         return anchors;
@@ -103,7 +103,7 @@ public static class DistanceAnchorResolver
                 issues.Add(new ValidationIssue(
                     ValidationSeverity.Error,
                     "ANCHOR_UNDECLARED",
-                    $"進路パス '{path.Key}' の Width セグメントが未宣言または後方宣言のアンカー '{widthSeg.Length.AnchorId}' を参照しています。",
+                    $"進路パス '{path.Key}' の進路幅セグメントが未宣言または後方宣言のアンカー '{widthSeg.Length.AnchorId}' を参照しています。",
                     sourcePath));
             }
             else
@@ -116,12 +116,12 @@ public static class DistanceAnchorResolver
 
         foreach (CurvePropPlacementRule prop in path.Props)
         {
-            ValidateAnchoredDistance(prop.From, anchors, issues, $"進路パス '{path.Key}' の PutProp.From", sourcePath);
+            ValidateAnchoredDistance(prop.From, anchors, issues, $"進路パス '{path.Key}' のプロップ開始位置", sourcePath);
         }
 
         foreach (CurveExtrusionPlacementRule extrusion in path.Extrusions)
         {
-            ValidateExtrusionRule(extrusion, anchors, issues, $"進路パス '{path.Key}' の PutExtrusion", sourcePath);
+            ValidateExtrusionRule(extrusion, anchors, issues, $"進路パス '{path.Key}' の断面押し出し", sourcePath);
         }
 
         return anchors;
@@ -151,12 +151,12 @@ public static class DistanceAnchorResolver
 
         foreach (CurvePropPlacementRule prop in curve.Props)
         {
-            ValidateAnchoredDistance(prop.From, anchors, issues, $"補助曲線 '{curve.Key}' の PutProp.From", sourcePath);
+            ValidateAnchoredDistance(prop.From, anchors, issues, $"補助曲線 '{curve.Key}' のプロップ開始位置", sourcePath);
         }
 
         foreach (CurveExtrusionPlacementRule extrusion in curve.Extrusions)
         {
-            ValidateExtrusionRule(extrusion, anchors, issues, $"補助曲線 '{curve.Key}' の PutExtrusion", sourcePath);
+            ValidateExtrusionRule(extrusion, anchors, issues, $"補助曲線 '{curve.Key}' の断面押し出し", sourcePath);
         }
 
         return anchors;

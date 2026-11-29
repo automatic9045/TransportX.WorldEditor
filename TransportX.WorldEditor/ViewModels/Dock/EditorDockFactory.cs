@@ -79,7 +79,7 @@ public sealed class EditorDockFactory : Factory
         InspectorTool.Title = "プロパティ / 変更状態";
 
         TimelineTool.Id = "Timeline";
-        TimelineTool.Title = "マルチトラック・タイムライン";
+        TimelineTool.Title = "スプライン編集";
 
         DiagnosticsTool.Id = "Diagnostics";
         if (string.IsNullOrEmpty(DiagnosticsTool.Title))

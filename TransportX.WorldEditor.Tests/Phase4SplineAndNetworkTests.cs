@@ -414,7 +414,7 @@ public sealed class Phase4SplineAndNetworkTests
 
             viewport.ConnectPortToolCommand.Execute(Unit.Default);
             Assert.Equal(EditorToolMode.ConnectPort, ws.ActiveToolMode.Value);
-            Assert.Contains("ポート接続", viewport.ActiveToolHint.Value, StringComparison.Ordinal);
+            Assert.Contains("端子接続", viewport.ActiveToolHint.Value, StringComparison.Ordinal);
 
             // Hierarchy selection sync with Workspace & mutual exclusion with Prop
             SceneItemEntry? splineRow = hierarchy.Items.FirstOrDefault(i => i.SplineId == "spline_001");

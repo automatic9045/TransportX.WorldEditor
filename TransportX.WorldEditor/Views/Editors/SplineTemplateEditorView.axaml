@@ -44,7 +44,7 @@
                     <TextBlock Text="{Binding RelativePath.Value}" Opacity="0.65" VerticalAlignment="Center" FontSize="12" />
                 </StackPanel>
 
-                <TextBlock Grid.Column="2" Text="OutletLayout:" VerticalAlignment="Center" Opacity="0.85" />
+                <TextBlock Grid.Column="2" Text="終端進路レイアウト:" VerticalAlignment="Center" Opacity="0.85" />
                 <ComboBox Grid.Column="3"
                           HorizontalAlignment="Stretch"
                           IsEnabled="{Binding IsEditable.Value}"
@@ -89,7 +89,7 @@
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                    <CheckBox Content="ネット"
+                                    <CheckBox Content="ネットワーク"
                                               FontSize="11"
                                               IsChecked="{Binding Show3DNetworkOverlay.Value, Mode=TwoWay}" />
                                     <Button Content="視点リセット"
@@ -115,7 +115,7 @@
                         Classes="compact-subtabs"
                         IsEnabled="{Binding IsEditable.Value}">
             <!-- Extrusions Tab -->
-            <TabItem Header="押し出し (Extrusions)">
+            <TabItem Header="断面押し出し">
                 <Grid RowDefinitions="Auto,120,*" RowSpacing="6" Margin="0,6,0,0">
                     <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="6">
                         <Button Content="+ 押し出し追加" Command="{Binding AddExtrusionCommand}" />
@@ -141,42 +141,42 @@
                             Background="#1C2028">
                         <ScrollViewer IsEnabled="{Binding HasSelectedExtrusion.Value}">
                             <StackPanel Spacing="8" Margin="10">
-                                <TextBlock Text="選択中の Extrusion ルール" FontWeight="SemiBold" />
+                                <TextBlock Text="断面押し出しの詳細" FontWeight="SemiBold" />
                                 <Grid ColumnDefinitions="150,*"
                                       RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
                                       RowSpacing="6"
                                       ColumnSpacing="8">
-                                    <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Text="Rule Key (任意)" />
+                                    <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Text="キー (任意)" />
                                     <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding ExtKey.Value, Mode=TwoWay}" Watermark="例: RoadSurface" />
 
-                                    <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Text="CrossSectionKey" />
+                                    <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Text="断面" />
                                     <ComboBox Grid.Row="1" Grid.Column="1"
                                               HorizontalAlignment="Stretch"
                                               ItemsSource="{Binding AvailableCrossSectionKeys}"
                                               SelectedItem="{Binding ExtCrossSectionKey.Value, Mode=TwoWay}" />
 
-                                    <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Text="OffsetX (m)" />
+                                    <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Text="オフセット X (m)" />
                                     <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding ExtOffsetX.Value, Mode=TwoWay}" Increment="0.25" FormatString="0.###" ShowButtonSpinner="False" />
 
-                                    <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" Text="OffsetY (m)" />
+                                    <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" Text="オフセット Y (m)" />
                                     <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding ExtOffsetY.Value, Mode=TwoWay}" Increment="0.1" FormatString="0.###" ShowButtonSpinner="False" />
 
-                                    <TextBlock Grid.Row="4" Grid.Column="0" VerticalAlignment="Center" Text="From (開始距離 m)" />
+                                    <TextBlock Grid.Row="4" Grid.Column="0" VerticalAlignment="Center" Text="開始位置 (m)" />
                                     <NumericUpDown Grid.Row="4" Grid.Column="1" Value="{Binding ExtFrom.Value, Mode=TwoWay}" Minimum="0" Increment="1" FormatString="0.###" ShowButtonSpinner="False" />
 
-                                    <TextBlock Grid.Row="5" Grid.Column="0" VerticalAlignment="Center" Text="BaseInterval (m)" />
+                                    <TextBlock Grid.Row="5" Grid.Column="0" VerticalAlignment="Center" Text="基本分割間隔 (m)" />
                                     <NumericUpDown Grid.Row="5" Grid.Column="1" Value="{Binding ExtBaseInterval.Value, Mode=TwoWay}" Minimum="0.1" Increment="0.5" FormatString="0.###" ShowButtonSpinner="False" />
 
-                                    <TextBlock Grid.Row="6" Grid.Column="0" VerticalAlignment="Center" Text="MaxDeviation (m)" />
+                                    <TextBlock Grid.Row="6" Grid.Column="0" VerticalAlignment="Center" Text="許容誤差 (m)" />
                                     <NumericUpDown Grid.Row="6" Grid.Column="1" Value="{Binding ExtMaxDeviation.Value, Mode=TwoWay}" Minimum="0.001" Increment="0.005" FormatString="0.####" ShowButtonSpinner="False" />
 
-                                    <TextBlock Grid.Row="7" Grid.Column="0" VerticalAlignment="Center" Text="MaxAngleDeltaDeg (°)" />
+                                    <TextBlock Grid.Row="7" Grid.Column="0" VerticalAlignment="Center" Text="許容角度差 (°)" />
                                     <NumericUpDown Grid.Row="7" Grid.Column="1" Value="{Binding ExtMaxAngleDeltaDeg.Value, Mode=TwoWay}" Minimum="0.1" Increment="0.5" FormatString="0.##" ShowButtonSpinner="False" />
 
-                                    <TextBlock Grid.Row="8" Grid.Column="0" VerticalAlignment="Center" Text="VIntervalScale" />
+                                    <TextBlock Grid.Row="8" Grid.Column="0" VerticalAlignment="Center" Text="テクスチャ V 間隔" />
                                     <NumericUpDown Grid.Row="8" Grid.Column="1" Value="{Binding ExtVIntervalScale.Value, Mode=TwoWay}" Minimum="0.01" Increment="0.1" FormatString="0.###" ShowButtonSpinner="False" />
 
-                                    <TextBlock Grid.Row="9" Grid.Column="0" VerticalAlignment="Center" Text="VOffset" />
+                                    <TextBlock Grid.Row="9" Grid.Column="0" VerticalAlignment="Center" Text="テクスチャ V オフセット" />
                                     <NumericUpDown Grid.Row="9" Grid.Column="1" Value="{Binding ExtVOffset.Value, Mode=TwoWay}" Increment="0.1" FormatString="0.###" ShowButtonSpinner="False" />
                                 </Grid>
                             </StackPanel>
@@ -186,7 +186,7 @@
             </TabItem>
 
             <!-- Props Tab -->
-            <TabItem Header="プロップ (Props)">
+            <TabItem Header="プロップ">
                 <Grid RowDefinitions="Auto,120,*" RowSpacing="6" Margin="0,6,0,0">
                     <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="6">
                         <Button Content="+ プロップ追加" Command="{Binding AddPropCommand}" />
@@ -212,34 +212,34 @@
                             Background="#1C2028">
                         <ScrollViewer IsEnabled="{Binding HasSelectedProp.Value}">
                             <StackPanel Spacing="8" Margin="10">
-                                <TextBlock Text="選択中の Prop ルール" FontWeight="SemiBold" />
+                                <TextBlock Text="プロップの詳細" FontWeight="SemiBold" />
                                 <Grid ColumnDefinitions="150,*"
                                       RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto"
                                       RowSpacing="6"
                                       ColumnSpacing="8">
-                                    <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Text="Rule Key (任意)" />
+                                    <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Text="キー (任意)" />
                                     <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding PropKey.Value, Mode=TwoWay}" Watermark="例: StreetLight" />
 
-                                    <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Text="ModelKeys" />
+                                    <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Text="モデルキー一覧" />
                                     <controls:PropModelKeysEditor Grid.Row="1" Grid.Column="1" DataContext="{Binding PropModelsEditor}" />
 
-                                    <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Text="From (m)" />
+                                    <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Text="開始位置 (m)" />
                                     <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding PropFrom.Value, Mode=TwoWay}" Minimum="0" Increment="1" FormatString="0.###" ShowButtonSpinner="False" />
 
-                                    <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" Text="Span (m, 0=終端まで)" />
+                                    <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" Text="配置区間長 (m, 0=終端まで)" />
                                     <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding PropSpan.Value, Mode=TwoWay}" Minimum="0" Increment="5" FormatString="0.###" ShowButtonSpinner="False" />
 
-                                    <TextBlock Grid.Row="4" Grid.Column="0" VerticalAlignment="Center" Text="Interval (m, 0=単発)" />
+                                    <TextBlock Grid.Row="4" Grid.Column="0" VerticalAlignment="Center" Text="配置間隔 (m, 0=単発)" />
                                     <NumericUpDown Grid.Row="4" Grid.Column="1" Value="{Binding PropInterval.Value, Mode=TwoWay}" Minimum="0" Increment="1" FormatString="0.###" ShowButtonSpinner="False" />
 
-                                    <TextBlock Grid.Row="5" Grid.Column="0" VerticalAlignment="Center" Text="相対オフセット (X, Y, Z)" />
+                                    <TextBlock Grid.Row="5" Grid.Column="0" VerticalAlignment="Center" Text="オフセット (X, Y, Z)" />
                                     <Grid Grid.Row="5" Grid.Column="1" ColumnDefinitions="*,6,*,6,*">
                                         <NumericUpDown Grid.Column="0" Value="{Binding PropPosX.Value, Mode=TwoWay}" Increment="0.25" FormatString="0.###" ShowButtonSpinner="False" />
                                         <NumericUpDown Grid.Column="2" Value="{Binding PropPosY.Value, Mode=TwoWay}" Increment="0.25" FormatString="0.###" ShowButtonSpinner="False" />
                                         <NumericUpDown Grid.Column="4" Value="{Binding PropPosZ.Value, Mode=TwoWay}" Increment="0.25" FormatString="0.###" ShowButtonSpinner="False" />
                                     </Grid>
 
-                                    <TextBlock Grid.Row="6" Grid.Column="0" VerticalAlignment="Center" Text="相対回転 (° RotationX, RotationY, RotationZ)" />
+                                    <TextBlock Grid.Row="6" Grid.Column="0" VerticalAlignment="Center" Text="回転 (° X, Y, Z)" />
                                     <Grid Grid.Row="6" Grid.Column="1" ColumnDefinitions="*,6,*,6,*">
                                         <NumericUpDown Grid.Column="0" Value="{Binding PropRotX.Value, Mode=TwoWay}" Increment="5" FormatString="0.##" ShowButtonSpinner="False" />
                                         <NumericUpDown Grid.Column="2" Value="{Binding PropRotY.Value, Mode=TwoWay}" Increment="15" FormatString="0.##" ShowButtonSpinner="False" />

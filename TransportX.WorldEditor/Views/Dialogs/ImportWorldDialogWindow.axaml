@@ -8,7 +8,7 @@
         CanResize="False">
     <Grid RowDefinitions="*,Auto" Margin="16" RowSpacing="12">
         <StackPanel Grid.Row="0" Spacing="10">
-            <TextBlock Text="既存の TransportX スクリプト（WorldInfo XML または World.csx）を読み込み、GUIエディタ対応形式として別フォルダに新規プロジェクトを構築して開きます。"
+            <TextBlock Text="既存の TransportX スクリプト（ワールド情報 XML または World.csx）を読み込み、GUIエディタ対応形式として別フォルダに新規プロジェクトを構築して開きます。"
                        TextWrapping="Wrap"
                        Opacity="0.85" />
 
@@ -24,13 +24,13 @@
                 <TextBox x:Name="DestParentDirBox" Grid.Row="1" Grid.Column="1" Watermark="例: D:\Worlds" />
                 <Button x:Name="BrowseDestButton" Grid.Row="1" Grid.Column="2" Content="参照..." Click="OnBrowseDestClicked" />
 
-                <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Text="著者名 (Author)" />
+                <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Text="著者名" />
                 <TextBox x:Name="AuthorBox" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Text="ImportedAuthor" />
 
-                <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" Text="フォルダ名 (Key)" />
+                <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" Text="フォルダ名（キー）" />
                 <TextBox x:Name="WorldKeyBox" Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Text="ImportedWorld" />
 
-                <TextBlock Grid.Row="4" Grid.Column="0" VerticalAlignment="Center" Text="タイトル (Title)" />
+                <TextBlock Grid.Row="4" Grid.Column="0" VerticalAlignment="Center" Text="タイトル" />
                 <TextBox x:Name="TitleBox" Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" />
 
                 <TextBlock Grid.Row="5" Grid.Column="0" VerticalAlignment="Center" Text="説明" />
@@ -38,7 +38,7 @@
             </Grid>
 
             <CheckBox x:Name="CopyAssetsCheckBox"
-                      Content="アセット（モデル・テクスチャ・CrossSection・LaneLayout・環境XML等）を出力先へコピーする"
+                      Content="アセット（モデル・テクスチャ・断面・進路レイアウト・環境XML等）を出力先へコピーする"
                       IsChecked="True" />
 
             <Border Background="#1F242D"

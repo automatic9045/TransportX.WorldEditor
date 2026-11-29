@@ -295,10 +295,10 @@ public sealed class ViewportDocumentViewModel : EditorDocumentBase
         {
             if (spline.Origin.Kind == SplineOriginKind.ChunkPose)
             {
-                return (true, "選択中の独立スプライン起点 (ChunkPose) を 3D ギズモで移動・回転します。", false);
+                return (true, "選択中の独立スプライン起点を 3D ギズモで移動・回転します。", false);
             }
 
-            return (false, "連結済みスプラインは接続元ポートに拘束されているため移動・回転できません。", true);
+            return (false, "延長済みスプラインは接続元端子に拘束されているため移動・回転できません。", true);
         }
 
         string? junctionId = Workspace.SelectedJunctionId.Value;
@@ -306,10 +306,10 @@ public sealed class ViewportDocumentViewModel : EditorDocumentBase
         {
             if (junction.Origin.Kind == JunctionOriginKind.ChunkPose)
             {
-                return (true, "選択中の独立ジャンクション (ChunkPose) を 3D ギズモで移動・回転します。", false);
+                return (true, "選択中の独立ジャンクションを 3D ギズモで移動・回転します。", false);
             }
 
-            return (false, "連結済みジャンクションは接続元ポートに拘束されているため移動・回転できません。", true);
+            return (false, "延長済みジャンクションは接続元端子に拘束されているため移動・回転できません。", true);
         }
 
         if (0 <= Workspace.SelectedBackgroundModelIndex.Value)
@@ -340,14 +340,14 @@ public sealed class ViewportDocumentViewModel : EditorDocumentBase
             EditorToolMode.PlaceProp =>
                 "モード: プロップ配置 (地面左クリックで配置 / Escで選択モードへ戻る)",
             EditorToolMode.PlaceSpline =>
-                "モード: スプライン配置 (地面クリックで新規配置 / 自由Outlet・ジャンクションポートクリックで連結 / Escで解除)",
+                "モード: スプライン配置 (地面クリックで新規配置 / 空き終端・進路端子クリックで延長 / Escで解除)",
             EditorToolMode.PlaceJunction =>
-                "モード: ジャンクション配置 (地面クリックで新規配置 / 自由Outlet・互換ポートクリックで連結 / Escで解除)",
+                "モード: ジャンクション配置 (地面クリックで新規配置 / 空き終端・互換進路端子クリックで延長 / Escで解除)",
             EditorToolMode.ConnectPort => pending is null
-                ? "モード: ポート接続 (1回目: 接続元の自由 Outlet / ジャンクションポートをクリック / Escで解除)"
-                : $"モード: ポート接続 (2回目: '{pending.ElementId}' と互換性のある接続先ポートをクリック / Escで解除)",
+                ? "モード: 端子接続 (1回目: 接続元の空き終端 / 進路端子をクリック / Escで解除)"
+                : $"モード: 端子接続 (2回目: '{pending.ElementId}' と互換性のある接続先端子をクリック / Escで解除)",
             _ => isConnectedSelected
-                ? "右ドラッグ+WASD/QE: 視点移動 | 連結済み要素は接続元に追従するため移動・回転不可"
+                ? "右ドラッグ+WASD/QE: 視点移動 | 延長済み要素は接続元に追従するため移動・回転不可"
                 : "右ドラッグ+WASD/QE: 視点移動 | 中ドラッグ: パン | ホイール: ズーム | 左クリック: 選択/ギズモ | Del: 削除",
         };
     }
@@ -978,16 +978,16 @@ public sealed class SceneHierarchyToolViewModel : Tool, IDisposable
         WorldPlacementDocument p = project.Placement;
         int defaultOrder = 0;
         AllEntries.Add(new SceneItemEntry(
-            "Camera",
+            "カメラ",
             "初期カメラ",
-            $"Chunk({p.Camera.Pose.Chunk.X},{p.Camera.Pose.Chunk.Z}) ({p.Camera.Pose.LocalPose.X:0.#}, {p.Camera.Pose.LocalPose.Y:0.#}, {p.Camera.Pose.LocalPose.Z:0.#})",
+            $"チャンク({p.Camera.Pose.Chunk.X},{p.Camera.Pose.Chunk.Z}) ({p.Camera.Pose.LocalPose.X:0.#}, {p.Camera.Pose.LocalPose.Y:0.#}, {p.Camera.Pose.LocalPose.Z:0.#})",
             FilterCategory: SceneHierarchyFilterCategory.Environment,
             DefaultOrder: defaultOrder++));
 
         if (p.Avatar is not null)
         {
             AllEntries.Add(new SceneItemEntry(
-                "Avatar",
+                "アバター",
                 "アバター",
                 p.Avatar.XmlPath,
                 FilterCategory: SceneHierarchyFilterCategory.Environment,
@@ -997,8 +997,8 @@ public sealed class SceneHierarchyToolViewModel : Tool, IDisposable
         if (!string.IsNullOrEmpty(p.EnvironmentPath))
         {
             AllEntries.Add(new SceneItemEntry(
-                "Env",
-                "環境プロファイル",
+                "環境",
+                "環境設定",
                 p.EnvironmentPath,
                 FilterCategory: SceneHierarchyFilterCategory.Environment,
                 DefaultOrder: defaultOrder++));
@@ -1010,7 +1010,7 @@ public sealed class SceneHierarchyToolViewModel : Tool, IDisposable
             AllEntries.Add(new SceneItemEntry(
                 "背景",
                 bgKey,
-                $"Background.Add(\"{bgKey}\") [#{i}]",
+                $"背景 #{i}",
                 BackgroundIndex: i,
                 FilterCategory: SceneHierarchyFilterCategory.Environment,
                 DefaultOrder: defaultOrder++));
@@ -1022,9 +1022,9 @@ public sealed class SceneHierarchyToolViewModel : Tool, IDisposable
             string propLabel = propDisplayName ?? prop.ModelKey;
             string propModelPrefix = propDisplayName is null ? string.Empty : $"{prop.ModelKey} | ";
             AllEntries.Add(new SceneItemEntry(
-                "Prop",
+                "プロップ",
                 propLabel,
-                $"{propModelPrefix}Chunk({prop.Chunk.X},{prop.Chunk.Z}) ({prop.Pose.X:0.#}, {prop.Pose.Y:0.#}, {prop.Pose.Z:0.#}) [{prop.Id}]",
+                $"{propModelPrefix}チャンク({prop.Chunk.X},{prop.Chunk.Z}) ({prop.Pose.X:0.#}, {prop.Pose.Y:0.#}, {prop.Pose.Z:0.#}) [{prop.Id}]",
                 PropId: prop.Id,
                 FilterCategory: SceneHierarchyFilterCategory.Props,
                 HasChunkCoordinate: true,
@@ -1076,21 +1076,21 @@ public sealed class SceneHierarchyToolViewModel : Tool, IDisposable
                 double len = SplineAnchorUtilities.ComputeCurveTotalLength(spline);
                 string originText = spline.Origin.Kind switch
                 {
-                    SplineOriginKind.ChunkPose => $"Chunk({spline.Origin.Chunk.X},{spline.Origin.Chunk.Z})",
-                    SplineOriginKind.FromSplineOutlet => $"IntoSpline({spline.Origin.SourceNodeId})",
-                    SplineOriginKind.FromJunctionPort => $"FromJunction({spline.Origin.SourceNodeId}.{spline.Origin.SourcePortKey})",
+                    SplineOriginKind.ChunkPose => $"チャンク({spline.Origin.Chunk.X},{spline.Origin.Chunk.Z})",
+                    SplineOriginKind.FromSplineOutlet => $"延長元({spline.Origin.SourceNodeId})",
+                    SplineOriginKind.FromJunctionPort => $"延長元({spline.Origin.SourceNodeId}.{spline.Origin.SourcePortKey})",
                     _ => spline.Origin.Kind.ToString(),
                 };
                 string connText = spline.ConnectBezier is null
                     ? string.Empty
-                    : $" -> Bezier({spline.ConnectBezier.TargetPort.ElementId})";
+                    : $" -> 補間・接続({spline.ConnectBezier.TargetPort.ElementId})";
                 string splineKey = string.IsNullOrEmpty(spline.Key) ? spline.Id : spline.Key;
                 string? splineDisplayName = Workspace.GetElementDisplayName(spline.Id);
                 (bool hasChunk, ChunkIndexModel chunk) = TryResolveSplineChunk(spline, splineById, junctionById);
                 AllEntries.Add(new SceneItemEntry(
-                    "Spline",
+                    "スプライン",
                     string.IsNullOrEmpty(splineDisplayName) ? splineKey : splineDisplayName,
-                    $"Key:{splineKey} | Tpl:{spline.TemplateKey ?? "(なし)"} | {originText} | L={len:0.#}m{connText}",
+                    $"キー:{splineKey} | テンプレート:{spline.TemplateKey ?? "(なし)"} | {originText} | L={len:0.#}m{connText}",
                     SplineId: spline.Id,
                     FilterCategory: SceneHierarchyFilterCategory.Network,
                     HasChunkCoordinate: hasChunk,
@@ -1102,18 +1102,18 @@ public sealed class SceneHierarchyToolViewModel : Tool, IDisposable
             {
                 string originText = junction.Origin.Kind switch
                 {
-                    JunctionOriginKind.ChunkPose => $"Chunk({junction.Origin.Chunk.X},{junction.Origin.Chunk.Z})",
-                    JunctionOriginKind.FromSplineOutlet => $"IntoJunction({junction.Origin.SourceNodeId}->{junction.Origin.TargetPortKey})",
-                    JunctionOriginKind.FromJunctionPort => $"FromJunction({junction.Origin.SourceNodeId}.{junction.Origin.SourcePortKey}->{junction.Origin.TargetPortKey})",
+                    JunctionOriginKind.ChunkPose => $"チャンク({junction.Origin.Chunk.X},{junction.Origin.Chunk.Z})",
+                    JunctionOriginKind.FromSplineOutlet => $"延長元({junction.Origin.SourceNodeId}->{junction.Origin.TargetPortKey})",
+                    JunctionOriginKind.FromJunctionPort => $"延長元({junction.Origin.SourceNodeId}.{junction.Origin.SourcePortKey}->{junction.Origin.TargetPortKey})",
                     _ => junction.Origin.Kind.ToString(),
                 };
                 string junctionKey = string.IsNullOrEmpty(junction.Key) ? junction.Id : junction.Key;
                 string? junctionDisplayName = Workspace.GetElementDisplayName(junction.Id);
                 (bool hasChunk, ChunkIndexModel chunk) = TryResolveJunctionChunk(junction, splineById, junctionById);
                 AllEntries.Add(new SceneItemEntry(
-                    "Junction",
+                    "ジャンクション",
                     string.IsNullOrEmpty(junctionDisplayName) ? junctionKey : junctionDisplayName,
-                    $"Key:{junctionKey} | Tpl:{junction.TemplateKey} | {originText}",
+                    $"キー:{junctionKey} | テンプレート:{junction.TemplateKey} | {originText}",
                     JunctionId: junction.Id,
                     FilterCategory: SceneHierarchyFilterCategory.Network,
                     HasChunkCoordinate: hasChunk,
@@ -1464,7 +1464,7 @@ public sealed class AssetBrowserToolViewModel : Tool, IDisposable
                 CanCreateForActiveTab.Value = false;
                 CanImportForActiveTab.Value = true;
                 CreateButtonLabel.Value = "+ 追加";
-                NewKeyWatermark.Value = "既存の環境プロファイル (xml) を読込可能";
+                NewKeyWatermark.Value = "既存の環境設定 (.xml) を読込可能";
                 break;
 
             case 1:
@@ -1869,7 +1869,7 @@ public sealed class AssetBrowserToolViewModel : Tool, IDisposable
 
         AddCategorizedEntry(new AssetBrowserEntry(
             AssetBrowserItemKind.WorldSettings,
-            "ワールド設定 / Init",
+            "ワールド設定",
             $"{worldInfoName} + {project.Init.RelativePath}",
             project.IsProtected(project.Init.RelativePath)));
 
@@ -2189,7 +2189,7 @@ public sealed class InspectorToolViewModel : Tool, IDisposable
         SelectedBackgroundModelKey = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
 
         HasSelectedSpline = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
-        SplineTitleText = new BindableReactiveProperty<string>("スプライン (Spline)").AddTo(Disposables);
+        SplineTitleText = new BindableReactiveProperty<string>("スプライン").AddTo(Disposables);
         SplineDisplayName = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
         SplineOriginSummaryText = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
         IsSplineChunkPoseOrigin = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
@@ -2217,7 +2217,7 @@ public sealed class InspectorToolViewModel : Tool, IDisposable
         HasActiveConnectBezier = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
 
         HasSelectedJunction = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
-        JunctionTitleText = new BindableReactiveProperty<string>("ジャンクション (Junction)").AddTo(Disposables);
+        JunctionTitleText = new BindableReactiveProperty<string>("ジャンクション").AddTo(Disposables);
         JunctionDisplayName = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
         JunctionKey = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
         JunctionTemplateKey = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
@@ -2769,7 +2769,7 @@ public sealed class InspectorToolViewModel : Tool, IDisposable
             string? propDisplayName = string.IsNullOrWhiteSpace(prop.DisplayName) ? null : prop.DisplayName;
             PropTitleText.Value = string.IsNullOrEmpty(propDisplayName)
                 ? "3D プロップ"
-                : $"{propDisplayName} (Prop)";
+                : $"{propDisplayName}（プロップ）";
             if (!IsCommittingProp)
             {
                 PropDisplayName.Value = propDisplayName ?? string.Empty;
@@ -2828,7 +2828,7 @@ public sealed class InspectorToolViewModel : Tool, IDisposable
             if (project is null || spline is null)
             {
                 HasSelectedSpline.Value = false;
-                SplineTitleText.Value = "スプライン (Spline)";
+                SplineTitleText.Value = "スプライン";
                 SplineDisplayName.Value = string.Empty;
                 SplineKey.Value = string.Empty;
                 SplineOriginSummaryText.Value = string.Empty;
@@ -2852,8 +2852,8 @@ public sealed class InspectorToolViewModel : Tool, IDisposable
             UpdateHasAnySelection();
             string? splineDisplayName = Workspace.GetElementDisplayName(spline.Id);
             SplineTitleText.Value = string.IsNullOrEmpty(splineDisplayName)
-                ? "スプライン (Spline)"
-                : $"{splineDisplayName} (Spline)";
+                ? "スプライン"
+                : $"{splineDisplayName}（スプライン）";
             if (!IsCommittingSpline)
             {
                 SplineDisplayName.Value = splineDisplayName ?? string.Empty;
@@ -2865,9 +2865,9 @@ public sealed class InspectorToolViewModel : Tool, IDisposable
             double totalLength = SplineAnchorUtilities.ComputeCurveTotalLength(spline);
             SplineOriginSummaryText.Value = spline.Origin.Kind switch
             {
-                SplineOriginKind.ChunkPose => $"ChunkPose (全長: {totalLength:0.##}m)",
-                SplineOriginKind.FromSplineOutlet => $"IntoSpline({spline.Origin.SourceNodeId}) (全長: {totalLength:0.##}m)",
-                SplineOriginKind.FromJunctionPort => $"FromJunction({spline.Origin.SourceNodeId}.{spline.Origin.SourcePortKey}) (全長: {totalLength:0.##}m)",
+                SplineOriginKind.ChunkPose => $"独立配置 (全長: {totalLength:0.##}m)",
+                SplineOriginKind.FromSplineOutlet => $"延長元: スプライン '{spline.Origin.SourceNodeId}' 終端 (全長: {totalLength:0.##}m)",
+                SplineOriginKind.FromJunctionPort => $"延長元: ジャンクション '{spline.Origin.SourceNodeId}.{spline.Origin.SourcePortKey}' (全長: {totalLength:0.##}m)",
                 _ => $"{spline.Origin.Kind} ({totalLength:0.##}m)",
             };
 
@@ -2903,7 +2903,7 @@ public sealed class InspectorToolViewModel : Tool, IDisposable
                 HasActiveConnectBezier.Value = true;
                 PortReferenceModel target = spline.ConnectBezier.TargetPort;
                 string portSuffix = string.IsNullOrEmpty(target.PortKey) ? target.Kind.ToString() : target.PortKey;
-                ConnectStatusText.Value = $"接続先: {target.ElementId}.{portSuffix} (Scale={spline.ConnectBezier.HandleScale:0.##})";
+                ConnectStatusText.Value = $"補間・接続先: {target.ElementId}.{portSuffix} (ハンドル倍率={spline.ConnectBezier.HandleScale:0.##})";
                 ConnectHandleScale.Value = (decimal)spline.ConnectBezier.HandleScale;
                 ConnectOutputAnchorId.Value = spline.ConnectBezier.OutputAnchorId ?? string.Empty;
                 SelectedConnectTarget.Value = CompatibleConnectTargets.FirstOrDefault(c => c.PortRef == target);
@@ -3019,7 +3019,7 @@ public sealed class InspectorToolViewModel : Tool, IDisposable
             if (project is null || junction is null)
             {
                 HasSelectedJunction.Value = false;
-                JunctionTitleText.Value = "ジャンクション (Junction)";
+                JunctionTitleText.Value = "ジャンクション";
                 JunctionDisplayName.Value = string.Empty;
                 JunctionKey.Value = string.Empty;
                 JunctionOriginSummaryText.Value = string.Empty;
@@ -3050,8 +3050,8 @@ public sealed class InspectorToolViewModel : Tool, IDisposable
             UpdateHasAnySelection();
             string? junctionDisplayName = Workspace.GetElementDisplayName(junction.Id);
             JunctionTitleText.Value = string.IsNullOrEmpty(junctionDisplayName)
-                ? "ジャンクション (Junction)"
-                : $"{junctionDisplayName} (Junction)";
+                ? "ジャンクション"
+                : $"{junctionDisplayName}（ジャンクション）";
             if (!IsCommittingJunction)
             {
                 JunctionDisplayName.Value = junctionDisplayName ?? string.Empty;
@@ -3062,9 +3062,9 @@ public sealed class InspectorToolViewModel : Tool, IDisposable
 
             JunctionOriginSummaryText.Value = junction.Origin.Kind switch
             {
-                JunctionOriginKind.ChunkPose => $"ChunkPose ({junction.Origin.Chunk.X}, {junction.Origin.Chunk.Z})",
-                JunctionOriginKind.FromSplineOutlet => $"IntoJunction({junction.Origin.SourceNodeId}.Outlet -> {junction.Origin.TargetPortKey})",
-                JunctionOriginKind.FromJunctionPort => $"FromJunction({junction.Origin.SourceNodeId}.{junction.Origin.SourcePortKey} -> {junction.Origin.TargetPortKey})",
+                JunctionOriginKind.ChunkPose => $"独立配置 (チャンク {junction.Origin.Chunk.X}, {junction.Origin.Chunk.Z})",
+                JunctionOriginKind.FromSplineOutlet => $"延長元: スプライン '{junction.Origin.SourceNodeId}' 終端 -> 端子 '{junction.Origin.TargetPortKey}'",
+                JunctionOriginKind.FromJunctionPort => $"延長元: ジャンクション '{junction.Origin.SourceNodeId}.{junction.Origin.SourcePortKey}' -> 端子 '{junction.Origin.TargetPortKey}'",
                 _ => junction.Origin.Kind.ToString(),
             };
 
@@ -3161,7 +3161,7 @@ public sealed class InspectorToolViewModel : Tool, IDisposable
                 CanExtendJunctionFromJunctionPort.Value = false;
                 SelectedExplicitConnectTarget.Value = null;
                 HasCompatibleExplicitConnectTargets.Value = false;
-                SelectedJunctionPortStatusText.Value = "状態: ポート未選択";
+                SelectedJunctionPortStatusText.Value = "状態: 進路端子未選択";
                 HasActiveExplicitConnectionOnSelectedPort.Value = false;
                 IsSelectedJunctionPortFree.Value = false;
                 return;
@@ -3174,20 +3174,20 @@ public sealed class InspectorToolViewModel : Tool, IDisposable
                 ExplicitPortConnection conn = project.Placement.Connections[explicitConnIdx];
                 PortReferenceModel other = conn.From == sourceRef ? conn.To : conn.From;
                 string otherPortLabel = string.IsNullOrEmpty(other.PortKey) ? other.Kind.ToString() : other.PortKey;
-                SelectedJunctionPortStatusText.Value = $"状態: 直接ポート接続済み -> {other.ElementId}.{otherPortLabel}";
+                SelectedJunctionPortStatusText.Value = $"状態: 強制接続済み -> {other.ElementId}.{otherPortLabel}";
                 HasActiveExplicitConnectionOnSelectedPort.Value = true;
                 IsSelectedJunctionPortFree.Value = false;
                 SetJunctionConnectionMode(2);
             }
             else if (JunctionAnchorUtilities.IsJunctionPortOccupied(project.Placement, junction.Id, portKey))
             {
-                SelectedJunctionPortStatusText.Value = "状態: 他ノードとの延長・連結で使用中";
+                SelectedJunctionPortStatusText.Value = "状態: 他ノードとの延長で使用中";
                 HasActiveExplicitConnectionOnSelectedPort.Value = false;
                 IsSelectedJunctionPortFree.Value = false;
             }
             else
             {
-                SelectedJunctionPortStatusText.Value = "状態: 未接続 (3つの接続・延長方法が利用可能)";
+                SelectedJunctionPortStatusText.Value = "状態: 未接続 (延長または強制接続が可能)";
                 HasActiveExplicitConnectionOnSelectedPort.Value = false;
                 IsSelectedJunctionPortFree.Value = true;
             }
@@ -3728,7 +3728,7 @@ public sealed class InspectorToolViewModel : Tool, IDisposable
 
         Workspace.MutateJunctionPlacement(
             junctionId,
-            $"ジャンクション '{junctionId}' に静的プロップ '{modelKey}' を追加",
+            $"ジャンクション '{junctionId}' にプロップ (単発) '{modelKey}' を追加",
             null,
             draft => draft.Props.Add(new JunctionStaticPropPlacement(modelKey.Trim(), pose)));
     }
@@ -3744,7 +3744,7 @@ public sealed class InspectorToolViewModel : Tool, IDisposable
 
         Workspace.MutateJunctionPlacement(
             junctionId,
-            $"ジャンクション '{junctionId}' の静的プロップを削除",
+            $"ジャンクション '{junctionId}' のプロップ (単発) を削除",
             null,
             draft =>
             {

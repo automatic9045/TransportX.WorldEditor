@@ -885,7 +885,7 @@ public sealed class CrossSectionListEditorDocumentViewModel : EditorDocumentBase
         if (!string.IsNullOrWhiteSpace(entry.Key)
             && project.CrossSections.TryGetValue(entry.Key, out CrossSectionDocument? csDoc))
         {
-            DocumentSummaryText.Value = $"読込済 (頂点 {csDoc.Vertices.Count} / 面 {csDoc.Surfaces.Count} / マテリアル {csDoc.Materials.Count})";
+            DocumentSummaryText.Value = $"読込済 (頂点 {csDoc.Vertices.Count} / 面 {csDoc.Surfaces.Count} / 材質 {csDoc.Materials.Count})";
         }
         else
         {

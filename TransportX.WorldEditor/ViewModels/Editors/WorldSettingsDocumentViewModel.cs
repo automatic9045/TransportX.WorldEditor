@@ -78,7 +78,7 @@ public sealed class WorldSettingsDocumentViewModel : EditorDocumentBase
         Workspace = workspace;
         DialogService = dialogService;
         Id = "Doc_WorldSettings";
-        Title = "ワールド設定 / Init";
+        Title = "ワールド設定";
 
         WorldTitle = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
         Description = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
@@ -115,10 +115,10 @@ public sealed class WorldSettingsDocumentViewModel : EditorDocumentBase
             p => p.WorldInfo.Author, (p, v) => p.WorldInfo.Author = v);
         BindWorldInfoString(RuntimePath, "WorldInfo.Path", "実行アセンブリパスを変更",
             p => p.WorldInfo.Path, (p, v) => p.WorldInfo.Path = v);
-        BindWorldInfoString(Identifier, "WorldInfo.Identifier", "Identifier を変更",
+        BindWorldInfoString(Identifier, "WorldInfo.Identifier", "ID を変更",
             p => p.WorldInfo.Identifier ?? string.Empty,
             (p, v) => p.WorldInfo.Identifier = string.IsNullOrWhiteSpace(v) ? null : v);
-        BindWorldInfoString(AppPath, "WorldInfo.AppPath", "AppPath を変更",
+        BindWorldInfoString(AppPath, "WorldInfo.AppPath", "アプリパスを変更",
             p => p.WorldInfo.AppPath ?? string.Empty,
             (p, v) => p.WorldInfo.AppPath = string.IsNullOrWhiteSpace(v) ? null : v);
         BindWorldInfoString(MainScriptArg, "WorldInfo.Args0", "メインスクリプトパスを変更",
@@ -222,7 +222,7 @@ public sealed class WorldSettingsDocumentViewModel : EditorDocumentBase
         SyncFromModel();
         BindDirtyTitle(
             Workspace,
-            "ワールド設定 / Init",
+            "ワールド設定",
             (_, target) => target.Kind is WorldFileKind.WorldInfo or WorldFileKind.Manifest or WorldFileKind.InitCsx);
     }
 

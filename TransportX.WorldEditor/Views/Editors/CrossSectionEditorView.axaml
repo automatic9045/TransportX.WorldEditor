@@ -20,10 +20,10 @@
             </Border>
 
             <TabControl Grid.Column="1">
-                <TabItem Header="サーフェス (Surfaces)">
+                <TabItem Header="面">
                     <Grid RowDefinitions="Auto,120,*" RowSpacing="8" Margin="0,8,0,0">
                         <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="6">
-                            <Button Content="+ Surface追加" Command="{Binding AddSurfaceCommand}" />
+                            <Button Content="+ 面追加" Command="{Binding AddSurfaceCommand}" />
                             <Button Content="上へ" Command="{Binding MoveSurfaceUpCommand}" />
                             <Button Content="下へ" Command="{Binding MoveSurfaceDownCommand}" />
                             <Button Content="削除" Command="{Binding RemoveSurfaceCommand}" />
@@ -42,24 +42,24 @@
                         <ScrollViewer Grid.Row="2" IsEnabled="{Binding HasSelectedSurface.Value}">
                             <StackPanel Spacing="8" Margin="0,4">
                                 <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="8">
-                                    <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Text="Material" />
+                                    <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Text="材質" />
                                     <ComboBox Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch"
                                               ItemsSource="{Binding AvailableMaterialNames}"
                                               SelectedItem="{Binding SurfaceMaterialName.Value, Mode=TwoWay}" />
 
-                                    <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Text="ColliderMaterial" />
+                                    <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Text="物理材質" />
                                     <ComboBox Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch"
                                               ItemsSource="{Binding AvailableColliderMaterialOptions}"
                                               SelectedItem="{Binding SurfaceColliderOption.Value, Mode=TwoWay}" />
 
-                                    <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Text="VInterval" />
+                                    <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Text="テクスチャ V 間隔" />
                                     <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding SurfaceVInterval.Value, Mode=TwoWay}" Increment="0.1" FormatString="0.###" />
 
-                                    <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" Text="VOffset" />
+                                    <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" Text="テクスチャ V オフセット" />
                                     <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding SurfaceVOffset.Value, Mode=TwoWay}" Increment="0.1" FormatString="0.###" />
                                 </Grid>
 
-                                <TextBlock Text="VertexRefs (順にポリライン接続):" FontWeight="SemiBold" />
+                                <TextBlock Text="頂点リスト (順にポリライン接続):" FontWeight="SemiBold" />
                                 <ListBox ItemsSource="{Binding SelectedSurfaceVertexKeys}"
                                          SelectedIndex="{Binding SelectedSurfaceVertexIndex.Value, Mode=TwoWay}"
                                          Height="110" />
@@ -75,7 +75,7 @@
                     </Grid>
                 </TabItem>
 
-                <TabItem Header="頂点 (Vertices)">
+                <TabItem Header="頂点">
                     <Grid RowDefinitions="Auto,140,*" RowSpacing="8" Margin="0,8,0,0">
                         <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="6">
                             <Button Content="+ 頂点追加" Command="{Binding AddVertexCommand}" />
@@ -97,35 +97,35 @@
 
                         <ScrollViewer Grid.Row="2" IsEnabled="{Binding HasSelectedVertex.Value}">
                             <Grid ColumnDefinitions="120,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="8">
-                                <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Text="Key" />
+                                <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Text="頂点キー" />
                                 <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding VertexKey.Value, Mode=TwoWay}" />
 
-                                <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Text="X (m)" />
+                                <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Text="X 座標 (m)" />
                                 <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding VertexX.Value, Mode=TwoWay}" Increment="0.05" FormatString="0.###" />
 
-                                <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Text="Y (m)" />
+                                <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Text="Y 座標 (m)" />
                                 <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding VertexY.Value, Mode=TwoWay}" Increment="0.05" FormatString="0.###" />
 
-                                <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" Text="NormalX" />
+                                <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" Text="法線 X" />
                                 <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding NormalX.Value, Mode=TwoWay}" Increment="0.1" FormatString="0.###" />
 
-                                <TextBlock Grid.Row="4" Grid.Column="0" VerticalAlignment="Center" Text="NormalY" />
+                                <TextBlock Grid.Row="4" Grid.Column="0" VerticalAlignment="Center" Text="法線 Y" />
                                 <NumericUpDown Grid.Row="4" Grid.Column="1" Value="{Binding NormalY.Value, Mode=TwoWay}" Increment="0.1" FormatString="0.###" />
 
-                                <TextBlock Grid.Row="5" Grid.Column="0" VerticalAlignment="Center" Text="Tex U" />
+                                <TextBlock Grid.Row="5" Grid.Column="0" VerticalAlignment="Center" Text="テクスチャ U 座標" />
                                 <NumericUpDown Grid.Row="5" Grid.Column="1" Value="{Binding VertexU.Value, Mode=TwoWay}" Increment="0.1" FormatString="0.###" />
 
-                                <TextBlock Grid.Row="6" Grid.Column="0" VerticalAlignment="Center" Text="Color (#RRGGBB)" />
+                                <TextBlock Grid.Row="6" Grid.Column="0" VerticalAlignment="Center" Text="頂点カラー (#RRGGBB)" />
                                 <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding VertexColorHex.Value, Mode=TwoWay}" />
                             </Grid>
                         </ScrollViewer>
                     </Grid>
                 </TabItem>
 
-                <TabItem Header="材質 (Materials)">
+                <TabItem Header="材質">
                     <Grid RowDefinitions="Auto,110,*" RowSpacing="8" Margin="0,8,0,0">
                         <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="6">
-                            <Button Content="+ Material追加" Command="{Binding AddMaterialCommand}" />
+                            <Button Content="+ 材質追加" Command="{Binding AddMaterialCommand}" />
                             <Button Content="上へ" Command="{Binding MoveMaterialUpCommand}" />
                             <Button Content="下へ" Command="{Binding MoveMaterialDownCommand}" />
                             <Button Content="削除" Command="{Binding RemoveMaterialCommand}" />
@@ -147,54 +147,66 @@
                                     <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Text="材質名" />
                                     <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding MaterialName.Value, Mode=TwoWay}" />
 
-                                    <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Text="BaseColor" />
+                                    <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Text="基本色" />
                                     <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding MaterialBaseColorHex.Value, Mode=TwoWay}" />
 
-                                    <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Text="Metallic" />
+                                    <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Text="金属感" />
                                     <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="*,92" ColumnSpacing="6">
                                         <Slider Grid.Column="0" Minimum="0" Maximum="1" Value="{Binding MaterialMetallic.Value, Mode=TwoWay}" />
                                         <NumericUpDown Grid.Column="1" Minimum="0" Maximum="1" Increment="0.05" FormatString="0.###" Value="{Binding MaterialMetallicNumeric.Value, Mode=TwoWay}" />
                                     </Grid>
 
-                                    <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" Text="Roughness" />
+                                    <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" Text="粗さ" />
                                     <Grid Grid.Row="3" Grid.Column="1" ColumnDefinitions="*,92" ColumnSpacing="6">
                                         <Slider Grid.Column="0" Minimum="0" Maximum="1" Value="{Binding MaterialRoughness.Value, Mode=TwoWay}" />
                                         <NumericUpDown Grid.Column="1" Minimum="0" Maximum="1" Increment="0.05" FormatString="0.###" Value="{Binding MaterialRoughnessNumeric.Value, Mode=TwoWay}" />
                                     </Grid>
 
-                                    <TextBlock Grid.Row="4" Grid.Column="0" VerticalAlignment="Center" Text="Emissive" />
+                                    <TextBlock Grid.Row="4" Grid.Column="0" VerticalAlignment="Center" Text="発光" />
                                     <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding MaterialEmissiveHex.Value, Mode=TwoWay}" />
 
-                                    <TextBlock Grid.Row="5" Grid.Column="0" VerticalAlignment="Center" Text="EmissiveStrength" />
+                                    <TextBlock Grid.Row="5" Grid.Column="0" VerticalAlignment="Center" Text="発光強度" />
                                     <NumericUpDown Grid.Row="5" Grid.Column="1" Value="{Binding MaterialEmissiveStrength.Value, Mode=TwoWay}" Increment="0.1" FormatString="0.##" />
                                 </Grid>
 
-                                <TextBlock Text="テクスチャスロット" FontWeight="SemiBold" Margin="0,4,0,0" />
-                                <Grid ColumnDefinitions="90,*,Auto,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="4">
-                                    <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Text="BaseColor" />
+                                <TextBlock Text="テクスチャ" FontWeight="SemiBold" Margin="0,4,0,0" />
+                                <Grid ColumnDefinitions="100,*,Auto,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="4">
+                                    <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Text="基本色テクスチャ" FontSize="11.5" />
                                     <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding BaseColorTexPath.Value, Mode=TwoWay}" />
-                                    <ComboBox Grid.Row="0" Grid.Column="2" ItemsSource="{Binding SampleModes}" SelectedItem="{Binding BaseColorTexMode.Value, Mode=TwoWay}" Width="88" />
+                                    <ComboBox Grid.Row="0" Grid.Column="2" ItemsSource="{Binding SampleModes}" SelectedItem="{Binding BaseColorTexMode.Value, Mode=TwoWay}" Width="105">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="net:TextureSampleModeModel">
+                                                <TextBlock Text="{Binding Converter={StaticResource EnumDisplayLabelConverter}}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
                                     <Button Grid.Row="0" Grid.Column="3" Content="..." Command="{Binding BrowseTextureCommand}" CommandParameter="BaseColor" />
 
-                                    <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Text="Normal" />
+                                    <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Text="法線テクスチャ" FontSize="11.5" />
                                     <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding NormalTexPath.Value, Mode=TwoWay}" />
                                     <Button Grid.Row="1" Grid.Column="3" Content="..." Command="{Binding BrowseTextureCommand}" CommandParameter="Normal" />
 
-                                    <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Text="Occlusion" />
+                                    <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Text="遮蔽テクスチャ" FontSize="11.5" />
                                     <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding OcclusionTexPath.Value, Mode=TwoWay}" />
                                     <Button Grid.Row="2" Grid.Column="3" Content="..." Command="{Binding BrowseTextureCommand}" CommandParameter="Occlusion" />
 
-                                    <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" Text="Roughness" />
+                                    <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" Text="粗さテクスチャ" FontSize="11.5" />
                                     <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding RoughnessTexPath.Value, Mode=TwoWay}" />
                                     <Button Grid.Row="3" Grid.Column="3" Content="..." Command="{Binding BrowseTextureCommand}" CommandParameter="Roughness" />
 
-                                    <TextBlock Grid.Row="4" Grid.Column="0" VerticalAlignment="Center" Text="Metallic" />
+                                    <TextBlock Grid.Row="4" Grid.Column="0" VerticalAlignment="Center" Text="金属感テクスチャ" FontSize="11.5" />
                                     <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding MetallicTexPath.Value, Mode=TwoWay}" />
                                     <Button Grid.Row="4" Grid.Column="3" Content="..." Command="{Binding BrowseTextureCommand}" CommandParameter="Metallic" />
 
-                                    <TextBlock Grid.Row="5" Grid.Column="0" VerticalAlignment="Center" Text="Emissive" />
+                                    <TextBlock Grid.Row="5" Grid.Column="0" VerticalAlignment="Center" Text="発光テクスチャ" FontSize="11.5" />
                                     <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding EmissiveTexPath.Value, Mode=TwoWay}" />
-                                    <ComboBox Grid.Row="5" Grid.Column="2" ItemsSource="{Binding SampleModes}" SelectedItem="{Binding EmissiveTexMode.Value, Mode=TwoWay}" Width="88" />
+                                    <ComboBox Grid.Row="5" Grid.Column="2" ItemsSource="{Binding SampleModes}" SelectedItem="{Binding EmissiveTexMode.Value, Mode=TwoWay}" Width="105">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="net:TextureSampleModeModel">
+                                                <TextBlock Text="{Binding Converter={StaticResource EnumDisplayLabelConverter}}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
                                     <Button Grid.Row="5" Grid.Column="3" Content="..." Command="{Binding BrowseTextureCommand}" CommandParameter="Emissive" />
                                 </Grid>
                             </StackPanel>
@@ -202,7 +214,7 @@
                     </Grid>
                 </TabItem>
 
-                <TabItem Header="物理材質 (Colliders)">
+                <TabItem Header="物理材質">
                     <Grid RowDefinitions="Auto,110,*" RowSpacing="8" Margin="0,8,0,0">
                         <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="6">
                             <Button Content="+ 物理材質追加" Command="{Binding AddColliderMaterialCommand}" />
@@ -223,19 +235,19 @@
 
                         <ScrollViewer Grid.Row="2" IsEnabled="{Binding HasSelectedColliderMaterial.Value}">
                             <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="8">
-                                <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Text="Name" />
+                                <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Text="物理材質名" />
                                 <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding ColliderName.Value, Mode=TwoWay}" />
 
-                                <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Text="FrictionCoefficient" />
+                                <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Text="摩擦係数" />
                                 <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding ColliderFriction.Value, Mode=TwoWay}" Increment="0.1" Minimum="0" FormatString="0.###" />
 
-                                <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Text="MaxRecoveryVelocity" />
+                                <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Text="最大復元速度" />
                                 <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding ColliderMaxRecovery.Value, Mode=TwoWay}" Increment="1" Minimum="0" FormatString="0.###" />
 
-                                <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" Text="SpringFrequency" />
+                                <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" Text="ばね周波数" />
                                 <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding ColliderSpringFreq.Value, Mode=TwoWay}" Increment="1" Minimum="0" FormatString="0.###" />
 
-                                <TextBlock Grid.Row="4" Grid.Column="0" VerticalAlignment="Center" Text="SpringDampingRatio" />
+                                <TextBlock Grid.Row="4" Grid.Column="0" VerticalAlignment="Center" Text="ばね減衰比" />
                                 <NumericUpDown Grid.Row="4" Grid.Column="1" Value="{Binding ColliderSpringDamping.Value, Mode=TwoWay}" Increment="0.1" Minimum="0" FormatString="0.###" />
                             </Grid>
                         </ScrollViewer>

@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using Dock.Model.Mvvm.Controls;
 using R3;
+using TransportX.WorldEditor.Core.Localization;
 using TransportX.WorldEditor.Core.Models;
 using TransportX.WorldEditor.Core.Models.Assets;
 using TransportX.WorldEditor.Core.Models.Placement;
@@ -41,17 +42,7 @@ public sealed record SplineTimelineBlockItem(
     string? AnchorId,
     bool HasUnresolvedAnchor = false)
 {
-    public string TrackDisplayName => Track switch
-    {
-        SplineTimelineTrackKind.Curves => "円曲線",
-        SplineTimelineTrackKind.Gradients => "縦曲線",
-        SplineTimelineTrackKind.Cants => "カント",
-        SplineTimelineTrackKind.Props => "プロップ",
-        SplineTimelineTrackKind.PropSkips => "プロップスキップ",
-        SplineTimelineTrackKind.Extrusions => "断面",
-        SplineTimelineTrackKind.ExtrusionSkips => "断面スキップ",
-        _ => Track.ToString(),
-    };
+    public string TrackDisplayName => EditorDisplayLabels.GetSplineTrackLabel((int)Track);
 
     public string Summary => $"{TrackDisplayName} #{Index}: {Label} [{StartS:0.##}m..{EndS:0.##}m]";
 }
@@ -198,7 +189,7 @@ public sealed class TimelineToolViewModel : Tool, IDisposable
         Workspace = workspace;
 
         PlaceholderMessage = new BindableReactiveProperty<string>(
-            "スプラインを選択すると距離 s 軸のマルチトラック・タイムライン (Curves / Gradients / Cants / Props / Extrusions / Skips) を編集できます").AddTo(Disposables);
+            "スプラインを選択すると距離 s 軸の平面曲線・縦断曲線・カント・プロップ・断面押し出し・スキップを編集できます").AddTo(Disposables);
         HasSelectedSpline = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
         HeaderTitle = new BindableReactiveProperty<string>("未選択").AddTo(Disposables);
         TotalCurveLength = new BindableReactiveProperty<double>(0.0).AddTo(Disposables);
@@ -1120,36 +1111,20 @@ public sealed class TimelineToolViewModel : Tool, IDisposable
     private void UpdateCurveParameterState(SplineCurveSegmentKind kind)
     {
         CurveHasValueParameter.Value = kind != SplineCurveSegmentKind.Straight;
-        CurveValueLabel.Value = kind == SplineCurveSegmentKind.ByCurvature
-            ? "曲率 κ (1/m)"
-            : "半径 R (m)";
+        CurveValueLabel.Value = EditorDisplayLabels.GetSplineCurveValueLabel(kind);
     }
 
     private void UpdateGradientParameterState(SplineGradientSegmentKind kind)
     {
         GradientHasDeltaParameter.Value = kind != SplineGradientSegmentKind.Constant;
-        GradientDeltaLabel.Value = kind switch
-        {
-            SplineGradientSegmentKind.TransitionByRadian => "変化量 (rad)",
-            SplineGradientSegmentKind.TransitionByDegree => "変化量 (°)",
-            SplineGradientSegmentKind.TransitionByPercent => "変化量 (%)",
-            SplineGradientSegmentKind.TransitionByPermil => "変化量 (‰)",
-            _ => "変化量 (Delta)",
-        };
+        GradientDeltaLabel.Value = EditorDisplayLabels.GetSplineGradientDeltaLabel(kind);
     }
 
     private void UpdateCantParameterState(SplineCantSegmentKind kind)
     {
         CantHasTargetParameter.Value = kind != SplineCantSegmentKind.Constant;
         CantHasGaugeParameter.Value = kind == SplineCantSegmentKind.TransitionToHeight;
-        CantTargetLabel.Value = kind switch
-        {
-            SplineCantSegmentKind.TransitionToRadian => "目標値 (rad)",
-            SplineCantSegmentKind.TransitionToDegree => "目標値 (°)",
-            SplineCantSegmentKind.TransitionToPercent => "目標値 (%)",
-            SplineCantSegmentKind.TransitionToHeight => "カント量 H (m)",
-            _ => "目標値 (Target)",
-        };
+        CantTargetLabel.Value = EditorDisplayLabels.GetSplineCantTargetLabel(kind);
     }
 
     private static bool HasDuplicateAnchorInSpline(

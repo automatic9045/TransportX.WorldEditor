@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using R3;
+using TransportX.WorldEditor.Core.Localization;
 using TransportX.WorldEditor.Core.Validation;
 using TransportX.WorldEditor.ViewModels.Dock;
 
@@ -332,17 +333,7 @@ public sealed class SplineTimelineCanvas : Control
 
     private static string GetTrackLabel(int row)
     {
-        return row switch
-        {
-            0 => "円曲線",
-            1 => "縦曲線",
-            2 => "カント",
-            3 => "プロップ",
-            4 => "プロップスキップ",
-            5 => "断面",
-            6 => "断面スキップ",
-            _ => string.Empty,
-        };
+        return EditorDisplayLabels.GetSplineTrackLabel(row);
     }
 
     private static IBrush GetTrackFill(SplineTimelineTrackKind track, bool selected)

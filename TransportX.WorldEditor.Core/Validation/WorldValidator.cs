@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TransportX.WorldEditor.Core.Localization;
 using TransportX.WorldEditor.Core.Models;
 using TransportX.WorldEditor.Core.Models.Assets;
 using TransportX.WorldEditor.Core.Models.Network;
@@ -47,7 +48,7 @@ public static class WorldValidator
                     issues.Add(new ValidationIssue(
                         ValidationSeverity.Error,
                         "MODEL_NONE_INVALID_FOR_COLLIDER",
-                        $"モデル '{entry.Key}' は描画用モデルが NONE ですが、コライダー '${entry.Collider.Kind}' は描画モデルを必要とします（NON 許可は NonCollision / Box / Cylinder / Sphere のみ）。",
+                        $"モデル '{entry.Key}' は描画用モデルが NONE ですが、物理モデル '{EditorDisplayLabels.GetModelColliderLabel(entry.Collider.Kind)}' は描画用モデルを必要とします（NONE 許可は 衝突なし / 直方体 / 円柱 / 球 のみ）。",
                         list.RelativePath));
                 }
 
@@ -57,7 +58,7 @@ public static class WorldValidator
                     issues.Add(new ValidationIssue(
                         ValidationSeverity.Warning,
                         "MODEL_COLLISION_PATH_UPPERCASE",
-                        $"モデル '{entry.Key}' の衝突モデルパス '{entry.Collider.CollisionModelPath}' に大文字が含まれています。TransportX 本体は実行時に第3列を小文字化するため、環境により一致しない可能性があります。",
+                        $"モデル '{entry.Key}' の物理モデルパス '{entry.Collider.CollisionModelPath}' に大文字が含まれています。TransportX 本体は実行時に第3列を小文字化するため、環境により一致しない可能性があります。",
                         list.RelativePath));
                 }
             }
@@ -141,7 +142,7 @@ public static class WorldValidator
                     issues.Add(new ValidationIssue(
                         ValidationSeverity.Error,
                         "CROSS_SECTION_MISSING_MATERIAL",
-                        $"CrossSection '{cs.Key}' の Surface[{i}] が未定義のマテリアル '{surface.MaterialName}' を参照しています。",
+                        $"断面 '{cs.Key}' の面 [{i}] が未定義の材質 '{surface.MaterialName}' を参照しています。",
                         cs.RelativePath));
                 }
 
@@ -152,7 +153,7 @@ public static class WorldValidator
                         issues.Add(new ValidationIssue(
                             ValidationSeverity.Error,
                             "CROSS_SECTION_MISSING_COLLIDER_MATERIAL",
-                            $"CrossSection '{cs.Key}' の Surface[{i}] が未定義の物理材質 '{surface.ColliderMaterialName}' を参照しています。",
+                            $"断面 '{cs.Key}' の面 [{i}] が未定義の物理材質 '{surface.ColliderMaterialName}' を参照しています。",
                             cs.RelativePath));
                     }
 
@@ -165,7 +166,7 @@ public static class WorldValidator
                 issues.Add(new ValidationIssue(
                     ValidationSeverity.Error,
                     "CROSS_SECTION_MIXED_COLLIDER_MATERIALS",
-                    $"CrossSection '{cs.Key}' 内で複数の異なる ColliderMaterial ({string.Join(", ", usedColliderMaterials)}) が混在しています。TransportX 本体は 1 断面につき単一の物理材質のみサポートしています。",
+                    $"断面 '{cs.Key}' 内で複数の異なる物理材質 ({string.Join(", ", usedColliderMaterials)}) が混在しています。TransportX 本体は 1 断面につき単一の物理材質のみサポートしています。",
                     cs.RelativePath));
             }
         }
@@ -181,7 +182,7 @@ public static class WorldValidator
                 issues.Add(new ValidationIssue(
                     ValidationSeverity.Error,
                     "TEMPLATE_MISSING_LAYOUT",
-                    $"スプラインテンプレート '{template.Key}' が未登録の LaneLayout '{template.OutletLayoutKey}' を参照しています。",
+                    $"スプラインテンプレート '{template.Key}' が未登録の進路レイアウト '{template.OutletLayoutKey}' を参照しています。",
                     template.RelativePath));
             }
 
@@ -192,7 +193,7 @@ public static class WorldValidator
                     issues.Add(new ValidationIssue(
                         ValidationSeverity.Error,
                         "TEMPLATE_MISSING_CROSS_SECTION",
-                        $"スプラインテンプレート '{template.Key}' が未登録の CrossSection '{extrusion.CrossSectionKey}' を参照しています。",
+                        $"スプラインテンプレート '{template.Key}' が未登録の断面 '{extrusion.CrossSectionKey}' を参照しています。",
                         template.RelativePath));
                 }
             }
@@ -214,7 +215,7 @@ public static class WorldValidator
                     issues.Add(new ValidationIssue(
                         ValidationSeverity.Error,
                         "TEMPLATE_MISSING_LAYOUT",
-                        $"ジャンクションテンプレート '{template.Key}' の端子 '{port.Key}' が未登録の LaneLayout '{port.LayoutKey}' を参照しています。",
+                        $"ジャンクションテンプレート '{template.Key}' の進路端子 '{port.Key}' が未登録の進路レイアウト '{port.LayoutKey}' を参照しています。",
                         template.RelativePath));
                 }
 
@@ -229,7 +230,7 @@ public static class WorldValidator
                     issues.Add(new ValidationIssue(
                         ValidationSeverity.Error,
                         "TEMPLATE_MISSING_LAYOUT",
-                        $"ジャンクションテンプレート '{template.Key}' の中継端子 '{relay.InputKey}'/'{relay.OutputKey}' が未登録の LaneLayout '{relay.LayoutKey}' を参照しています。",
+                        $"ジャンクションテンプレート '{template.Key}' の進路中継点 '{relay.InputKey}'/'{relay.OutputKey}' が未登録の進路レイアウト '{relay.LayoutKey}' を参照しています。",
                         template.RelativePath));
                     portLayouts[relay.InputKey] = null;
                     portLayouts[relay.OutputKey] = null;
@@ -273,7 +274,7 @@ public static class WorldValidator
             issues.Add(new ValidationIssue(
                 ValidationSeverity.Error,
                 "JUNCTION_MISSING_PORT",
-                $"ジャンクションテンプレート '{template.Key}' の要素 '{ownerKey}' が未定義ポート '{portKey}' を参照しています。",
+                $"ジャンクションテンプレート '{template.Key}' の要素 '{ownerKey}' が未定義の進路端子 '{portKey}' を参照しています。",
                 template.RelativePath));
             return;
         }
@@ -283,7 +284,7 @@ public static class WorldValidator
             issues.Add(new ValidationIssue(
                 ValidationSeverity.Error,
                 "JUNCTION_PIN_OUT_OF_RANGE",
-                $"ジャンクションテンプレート '{template.Key}' の要素 '{ownerKey}' がポート '{portKey}' の無効なピン番号 {pinIndex} (0..{layout.Lanes.Count - 1}) を指定しています。",
+                $"ジャンクションテンプレート '{template.Key}' の要素 '{ownerKey}' が進路端子 '{portKey}' の無効なピン番号 {pinIndex} (0..{layout.Lanes.Count - 1}) を指定しています。",
                 template.RelativePath));
         }
     }
@@ -421,7 +422,7 @@ public static class WorldValidator
                     issues.Add(new ValidationIssue(
                         ValidationSeverity.Error,
                         "LANE_LAYOUT_MISMATCH",
-                        $"スプライン '{spline.Id}' の ConnectBezier 先ポート ({spline.ConnectBezier.TargetPort.ElementId}) と LaneLayout が鏡像一致しません。",
+                        $"スプライン '{spline.Id}' の補間・接続先端子 ({spline.ConnectBezier.TargetPort.ElementId}) と進路レイアウトが鏡像一致しません。",
                         placement.RelativePath));
                 }
             }
@@ -459,7 +460,7 @@ public static class WorldValidator
                         issues.Add(new ValidationIssue(
                             ValidationSeverity.Error,
                             "SPLINE_CONNECT_BEZIER_INTO_JUNCTION",
-                            $"スプライン '{sourceSpline.Id}' は ConnectBezier を持つため IntoJunction でジャンクション '{junction.Id}' を接続できません（TransportX 本体で BezierSpline へのキャスト例外になります）。",
+                            $"スプライン '{sourceSpline.Id}' は補間・接続を持つため、終端からジャンクション '{junction.Id}' を延長できません（TransportX 本体で型変換エラーになります）。",
                             placement.RelativePath));
                     }
 
@@ -469,7 +470,7 @@ public static class WorldValidator
                         issues.Add(new ValidationIssue(
                             ValidationSeverity.Error,
                             "LANE_LAYOUT_MISMATCH",
-                            $"スプライン '{sourceSpline.Id}' とジャンクション '{junction.Id}.{junction.Origin.TargetPortKey}' の LaneLayout が接続互換（鏡像一致）ではありません。",
+                            $"スプライン '{sourceSpline.Id}' とジャンクション '{junction.Id}.{junction.Origin.TargetPortKey}' の進路レイアウトが接続互換（鏡像一致）ではありません。",
                             placement.RelativePath));
                     }
                 }
@@ -493,7 +494,7 @@ public static class WorldValidator
                         issues.Add(new ValidationIssue(
                             ValidationSeverity.Error,
                             "LANE_LAYOUT_MISMATCH",
-                            $"ジャンクション '{sourceJunction.Id}.{junction.Origin.SourcePortKey}' と '{junction.Id}.{junction.Origin.TargetPortKey}' の LaneLayout が接続互換（鏡像一致）ではありません。",
+                            $"ジャンクション '{sourceJunction.Id}.{junction.Origin.SourcePortKey}' と '{junction.Id}.{junction.Origin.TargetPortKey}' の進路レイアウトが接続互換（鏡像一致）ではありません。",
                             placement.RelativePath));
                     }
                 }
@@ -509,7 +510,7 @@ public static class WorldValidator
                 issues.Add(new ValidationIssue(
                     ValidationSeverity.Error,
                     "LANE_LAYOUT_MISMATCH",
-                    $"Network.Connect ({connection.From.ElementId} -> {connection.To.ElementId}) 間の LaneLayout が鏡像一致しません。",
+                    $"強制接続 ({connection.From.ElementId} -> {connection.To.ElementId}) 間の進路レイアウトが鏡像一致しません。",
                     placement.RelativePath));
             }
         }
@@ -539,7 +540,7 @@ public static class WorldValidator
             issues.Add(new ValidationIssue(
                 ValidationSeverity.Error,
                 "LANE_LAYOUT_MISMATCH",
-                $"スプライン '{spline.Id}' (テンプレート '{spline.TemplateKey}', レイアウト '{splineTemplate.OutletLayoutKey}') の入口が接続元ポート '{sourceLayoutKey}' と接続互換（鏡像一致）ではありません。",
+                $"スプライン '{spline.Id}' (テンプレート '{spline.TemplateKey}', 進路レイアウト '{splineTemplate.OutletLayoutKey}') の入口が接続元端子 '{sourceLayoutKey}' と接続互換（鏡像一致）ではありません。",
                 project.Placement.RelativePath));
         }
         else if (!string.IsNullOrEmpty(sourceLayoutKey)
@@ -548,7 +549,7 @@ public static class WorldValidator
             issues.Add(new ValidationIssue(
                 ValidationSeverity.Warning,
                 "INTO_SPLINE_LAYOUT_KEY_DIFFERS",
-                $"スプライン '{spline.Id}' の IntoSpline 先テンプレートのレイアウトキー ('{splineTemplate.OutletLayoutKey}') が接続元ポートのレイアウトキー ('{sourceLayoutKey}') と異なります。TransportX 本体の SplineFactory は参照同一性を検査します。",
+                $"スプライン '{spline.Id}' の延長先テンプレートの進路レイアウトキー ('{splineTemplate.OutletLayoutKey}') が接続元端子の進路レイアウトキー ('{sourceLayoutKey}') と異なります。TransportX 本体の SplineFactory は参照同一性を検査します。",
                 project.Placement.RelativePath));
         }
     }
@@ -568,7 +569,7 @@ public static class WorldValidator
                 issues.Add(new ValidationIssue(
                     ValidationSeverity.Error,
                     "PLACEMENT_MISSING_ELEMENT",
-                    $"ポート参照先スプライン '{portRef.ElementId}' が見つかりません。",
+                    $"進路端子参照先スプライン '{portRef.ElementId}' が見つかりません。",
                     sourcePath));
                 return null;
             }
@@ -587,7 +588,7 @@ public static class WorldValidator
             issues.Add(new ValidationIssue(
                 ValidationSeverity.Error,
                 "PLACEMENT_MISSING_ELEMENT",
-                $"ポート参照先ジャンクション '{portRef.ElementId}' が見つかりません。",
+                $"進路端子参照先ジャンクション '{portRef.ElementId}' が見つかりません。",
                 sourcePath));
             return null;
         }
@@ -598,7 +599,7 @@ public static class WorldValidator
             issues.Add(new ValidationIssue(
                 ValidationSeverity.Error,
                 "PLACEMENT_MISSING_PORT",
-                $"ジャンクション '{junction.Id}' のポート '{portRef.PortKey}' が見つかりません。",
+                $"ジャンクション '{junction.Id}' の進路端子 '{portRef.PortKey}' が見つかりません。",
                 sourcePath));
         }
 

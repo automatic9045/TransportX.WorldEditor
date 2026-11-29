@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:dockvm="using:TransportX.WorldEditor.ViewModels.Dock"
              xmlns:val="using:TransportX.WorldEditor.Core.Validation"
+             xmlns:loc="using:TransportX.WorldEditor.Core.Localization"
              xmlns:controls="using:TransportX.WorldEditor.Views.Controls"
              x:Class="TransportX.WorldEditor.Views.Tools.InspectorView"
              x:DataType="dockvm:InspectorToolViewModel">
@@ -47,35 +48,35 @@
           </Grid>
 
           <Grid ColumnDefinitions="80,*">
-            <TextBlock Grid.Column="0" Text="ModelKey:" VerticalAlignment="Center" FontSize="12" Opacity="0.8" />
+            <TextBlock Grid.Column="0" Text="モデルキー:" VerticalAlignment="Center" FontSize="12" Opacity="0.8" />
             <ComboBox Grid.Column="1"
                       HorizontalAlignment="Stretch"
                       ItemsSource="{Binding AvailableModelKeys}"
                       SelectedItem="{Binding SelectedPropModelKey.Value, Mode=TwoWay}" />
           </Grid>
 
-          <TextBlock Text="250m チャンク番号 (ChunkX, ChunkZ)" FontSize="12" FontWeight="SemiBold" Margin="0,4,0,0" />
+          <TextBlock Text="チャンク (X, Z)" FontSize="12" FontWeight="SemiBold" Margin="0,4,0,0" />
           <Grid ColumnDefinitions="*,8,*">
             <NumericUpDown Grid.Column="0"
                            FormatString="0"
-                           Watermark="Chunk X"
+                           Watermark="X"
                            controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True"
                            Value="{Binding PropChunkX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
             <NumericUpDown Grid.Column="2"
                            FormatString="0"
-                           Watermark="Chunk Z"
+                           Watermark="Z"
                            controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True"
                            Value="{Binding PropChunkZ.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
           </Grid>
 
-          <TextBlock Text="ローカル座標 [0..250m 自動正規化] (X, Y, Z)" FontSize="12" FontWeight="SemiBold" Margin="0,4,0,0" />
+          <TextBlock Text="チャンク内座標 (X, Y, Z) [0..250m 自動正規化]" FontSize="12" FontWeight="SemiBold" Margin="0,4,0,0" />
           <Grid ColumnDefinitions="*,6,*,6,*">
             <NumericUpDown Grid.Column="0" Increment="0.5" FormatString="0.###" ShowButtonSpinner="False" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding PropLocalX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
             <NumericUpDown Grid.Column="2" Increment="0.5" FormatString="0.###" ShowButtonSpinner="False" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding PropLocalY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
             <NumericUpDown Grid.Column="4" Increment="0.5" FormatString="0.###" ShowButtonSpinner="False" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding PropLocalZ.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
           </Grid>
 
-          <TextBlock Text="回転角 (° RotationX, RotationY, RotationZ)" FontSize="12" FontWeight="SemiBold" Margin="0,4,0,0" />
+          <TextBlock Text="回転 (° X, Y, Z)" FontSize="12" FontWeight="SemiBold" Margin="0,4,0,0" />
           <Grid ColumnDefinitions="*,6,*,6,*">
             <NumericUpDown Grid.Column="0" Increment="5" FormatString="0.##" ShowButtonSpinner="False" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding PropRotX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
             <NumericUpDown Grid.Column="2" Increment="15" FormatString="0.##" ShowButtonSpinner="False" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding PropRotY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
@@ -97,14 +98,14 @@
               Padding="8"
               IsVisible="{Binding HasSelectedBackground.Value}">
         <StackPanel Spacing="6">
-          <TextBlock Text="背景モデル (Background.Add)" FontWeight="SemiBold" Foreground="#F3D99B" />
+          <TextBlock Text="背景モデル" FontWeight="SemiBold" Foreground="#F3D99B" />
           <Grid ColumnDefinitions="80,*">
-            <TextBlock Grid.Column="0" Text="Index:" VerticalAlignment="Center" FontSize="12" Opacity="0.8" />
+            <TextBlock Grid.Column="0" Text="番号:" VerticalAlignment="Center" FontSize="12" Opacity="0.8" />
             <TextBlock Grid.Column="1" Text="{Binding SelectedBackgroundIndexText.Value}" FontWeight="SemiBold" />
           </Grid>
 
           <Grid ColumnDefinitions="80,*">
-            <TextBlock Grid.Column="0" Text="ModelKey:" VerticalAlignment="Center" FontSize="12" Opacity="0.8" />
+            <TextBlock Grid.Column="0" Text="モデルキー:" VerticalAlignment="Center" FontSize="12" Opacity="0.8" />
             <ComboBox Grid.Column="1"
                       HorizontalAlignment="Stretch"
                       ItemsSource="{Binding AvailableModelKeys}"
@@ -134,12 +135,12 @@
           </Grid>
 
           <Grid ColumnDefinitions="85,*">
-            <TextBlock Grid.Column="0" Text="Key (必須):" VerticalAlignment="Center" FontSize="12" Opacity="0.8" />
+            <TextBlock Grid.Column="0" Text="キー (必須):" VerticalAlignment="Center" FontSize="12" Opacity="0.8" />
             <TextBox Grid.Column="1" Text="{Binding SplineKey.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Watermark="例: MainRoad1 / 本線_1" />
           </Grid>
 
           <Grid ColumnDefinitions="85,*,Auto" ColumnSpacing="4">
-            <TextBlock Grid.Column="0" Text="Template:" VerticalAlignment="Center" FontSize="12" Opacity="0.8" />
+            <TextBlock Grid.Column="0" Text="テンプレート:" VerticalAlignment="Center" FontSize="12" Opacity="0.8" />
             <ComboBox Grid.Column="1"
                       HorizontalAlignment="Stretch"
                       ItemsSource="{Binding AvailableSplineTemplateKeys}"
@@ -151,20 +152,20 @@
 
           <!-- ChunkPose Origin controls -->
           <StackPanel Spacing="6" IsVisible="{Binding IsSplineChunkPoseOrigin.Value}">
-            <TextBlock Text="始点チャンク (ChunkX, ChunkZ)" FontSize="12" FontWeight="SemiBold" Margin="0,2,0,0" />
+            <TextBlock Text="始点チャンク (X, Z)" FontSize="12" FontWeight="SemiBold" Margin="0,2,0,0" />
             <Grid ColumnDefinitions="*,8,*">
               <NumericUpDown Grid.Column="0" FormatString="0" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding SplineChunkX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
               <NumericUpDown Grid.Column="2" FormatString="0" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding SplineChunkZ.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
             </Grid>
 
-            <TextBlock Text="始点ローカル座標 (X, Y, Z)" FontSize="12" FontWeight="SemiBold" />
+            <TextBlock Text="始点チャンク内座標 (X, Y, Z)" FontSize="12" FontWeight="SemiBold" />
             <Grid ColumnDefinitions="*,6,*,6,*">
               <NumericUpDown Grid.Column="0" Increment="0.5" FormatString="0.###" ShowButtonSpinner="False" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding SplineLocalX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
               <NumericUpDown Grid.Column="2" Increment="0.5" FormatString="0.###" ShowButtonSpinner="False" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding SplineLocalY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
               <NumericUpDown Grid.Column="4" Increment="0.5" FormatString="0.###" ShowButtonSpinner="False" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding SplineLocalZ.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
             </Grid>
 
-            <TextBlock Text="始点回転 (° RotationX, RotationY, RotationZ)" FontSize="12" FontWeight="SemiBold" />
+            <TextBlock Text="始点回転 (° X, Y, Z)" FontSize="12" FontWeight="SemiBold" />
             <Grid ColumnDefinitions="*,6,*,6,*">
               <NumericUpDown Grid.Column="0" Increment="5" FormatString="0.##" ShowButtonSpinner="False" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding SplineRotX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
               <NumericUpDown Grid.Column="2" Increment="15" FormatString="0.##" ShowButtonSpinner="False" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding SplineRotY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
@@ -180,19 +181,20 @@
           <Separator Background="#2F4A42" Margin="0,2" />
 
           <!-- Unified Spline Connection & Extension Group -->
-          <TextBlock Text="接続・延長" FontSize="12.5" FontWeight="SemiBold" Foreground="#B5EFE0" />
+          <TextBlock Text="延長・接続" FontSize="12.5" FontWeight="SemiBold" Foreground="#B5EFE0" />
           <Border Background="#151E1E" BorderBrush="#2C423B" BorderThickness="1" CornerRadius="4" Padding="7">
             <StackPanel Spacing="7">
-              <Button Content="+ Outlet から延長 (IntoSpline)"
+              <Button Content="+ 終端から延長"
                       FontSize="11.5"
                       Padding="8,3"
                       HorizontalAlignment="Stretch"
                       HorizontalContentAlignment="Center"
+                      ToolTip.Tip="{x:Static loc:EditorDisplayLabels.ExtendTooltip}"
                       Command="{Binding ExtendSplineFromOutletCommand}" />
 
               <Separator Background="#253833" />
 
-              <TextBlock Text="Outlet からジャンクション接続 (IntoJunction)" FontSize="11.5" FontWeight="SemiBold" />
+              <TextBlock Text="終端からジャンクション延長" FontSize="11.5" FontWeight="SemiBold" />
               <Grid ColumnDefinitions="*,6,*" ColumnSpacing="4">
                 <ComboBox Grid.Column="0"
                           FontSize="11"
@@ -205,18 +207,19 @@
                           ItemsSource="{Binding CompatibleChainJunctionPorts}"
                           SelectedItem="{Binding SelectedChainJunctionPortKey.Value, Mode=TwoWay}" />
               </Grid>
-              <Button Content="+ ジャンクションへ接続 (IntoJunction)"
+              <Button Content="+ ジャンクションへ延長"
                       FontSize="11.5"
                       Padding="8,3"
+                      ToolTip.Tip="{x:Static loc:EditorDisplayLabels.ExtendTooltip}"
                       IsEnabled="{Binding CanExtendJunctionFromSplineOutlet.Value}"
                       Command="{Binding ExtendJunctionFromSplineOutletCommand}" />
 
               <Separator Background="#253833" />
 
-              <TextBlock Text="ポート接続 / 終端ベジェ接続" FontSize="11.5" FontWeight="SemiBold" />
+              <TextBlock Text="補間・接続" FontSize="11.5" FontWeight="SemiBold" />
               <TextBlock Text="{Binding ConnectStatusText.Value}" FontSize="11.5" Foreground="#8AD0E6" TextWrapping="Wrap" />
 
-              <TextBlock Text="互換ポート候補 (トポロジー循環・車線不一致除外済):" FontSize="11" Opacity="0.78" TextWrapping="Wrap" />
+              <TextBlock Text="互換進路端子候補 (トポロジー循環・進路不一致除外済):" FontSize="11" Opacity="0.78" TextWrapping="Wrap" />
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
                 <ComboBox Grid.Column="0"
                           HorizontalAlignment="Stretch"
@@ -233,7 +236,7 @@
                 <ToggleButton Grid.Column="1"
                               Classes="inspector-choice"
                               Content="3Dで指定"
-                              ToolTip.Tip="3D ビューで接続先ポートを 1 クリックして接続します"
+                              ToolTip.Tip="3D ビューで接続先の進路端子を 1 クリックして指定します"
                               IsChecked="{Binding IsPickingSplineConnectTargetIn3D.Value, Mode=OneWay}"
                               Command="{Binding ToggleSplineConnectPickIn3DCommand}" />
               </Grid>
@@ -241,7 +244,7 @@
               <Grid ColumnDefinitions="*,8,*" ColumnSpacing="4">
                 <NumericUpDown Grid.Column="0"
                                FontSize="11"
-                               Watermark="HandleScale"
+                               Watermark="ハンドル倍率"
                                Minimum="0.05"
                                Maximum="5"
                                Increment="0.1"
@@ -249,14 +252,15 @@
                                Value="{Binding ConnectHandleScale.Value, Mode=TwoWay}" />
                 <TextBox Grid.Column="2"
                          FontSize="11"
-                         Watermark="Anchor ID (任意)"
+                         Watermark="アンカーID (任意)"
                          Text="{Binding ConnectOutputAnchorId.Value, Mode=TwoWay}" />
               </Grid>
 
               <StackPanel Orientation="Horizontal" Spacing="6">
-                <Button Content="ポート接続"
+                <Button Content="補間・接続"
                         FontSize="11"
                         Padding="8,3"
+                        ToolTip.Tip="{x:Static loc:EditorDisplayLabels.BezierConnectTooltip}"
                         IsEnabled="{Binding HasCompatibleConnectTargets.Value}"
                         Command="{Binding ApplyConnectBezierCommand}" />
                 <Button Content="接続解除"
@@ -292,12 +296,12 @@
           </Grid>
 
           <Grid ColumnDefinitions="85,*">
-            <TextBlock Grid.Column="0" Text="Key (必須):" VerticalAlignment="Center" FontSize="12" Opacity="0.8" />
+            <TextBlock Grid.Column="0" Text="キー (必須):" VerticalAlignment="Center" FontSize="12" Opacity="0.8" />
             <TextBox Grid.Column="1" Text="{Binding JunctionKey.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Watermark="例: MainJunction1 / 交差点_1" />
           </Grid>
 
           <Grid ColumnDefinitions="85,*">
-            <TextBlock Grid.Column="0" Text="Template:" VerticalAlignment="Center" FontSize="12" Opacity="0.8" />
+            <TextBlock Grid.Column="0" Text="テンプレート:" VerticalAlignment="Center" FontSize="12" Opacity="0.8" />
             <ComboBox Grid.Column="1"
                       HorizontalAlignment="Stretch"
                       ItemsSource="{Binding AvailableJunctionTemplateKeys}"
@@ -307,20 +311,20 @@
           <TextBlock Text="{Binding JunctionOriginSummaryText.Value}" FontSize="11.5" Foreground="#E6C9A8" TextWrapping="Wrap" />
 
           <StackPanel Spacing="6" IsVisible="{Binding IsJunctionChunkPoseOrigin.Value}">
-            <TextBlock Text="原点チャンク (ChunkX, ChunkZ)" FontSize="12" FontWeight="SemiBold" Margin="0,2,0,0" />
+            <TextBlock Text="原点チャンク (X, Z)" FontSize="12" FontWeight="SemiBold" Margin="0,2,0,0" />
             <Grid ColumnDefinitions="*,8,*">
               <NumericUpDown Grid.Column="0" FormatString="0" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding JunctionChunkX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
               <NumericUpDown Grid.Column="2" FormatString="0" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding JunctionChunkZ.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
             </Grid>
 
-            <TextBlock Text="原点ローカル座標 (X, Y, Z)" FontSize="12" FontWeight="SemiBold" />
+            <TextBlock Text="原点チャンク内座標 (X, Y, Z)" FontSize="12" FontWeight="SemiBold" />
             <Grid ColumnDefinitions="*,6,*,6,*">
               <NumericUpDown Grid.Column="0" Increment="0.5" FormatString="0.###" ShowButtonSpinner="False" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding JunctionLocalX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
               <NumericUpDown Grid.Column="2" Increment="0.5" FormatString="0.###" ShowButtonSpinner="False" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding JunctionLocalY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
               <NumericUpDown Grid.Column="4" Increment="0.5" FormatString="0.###" ShowButtonSpinner="False" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding JunctionLocalZ.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
             </Grid>
 
-            <TextBlock Text="原点回転 (° RotationX, RotationY, RotationZ)" FontSize="12" FontWeight="SemiBold" />
+            <TextBlock Text="原点回転 (° X, Y, Z)" FontSize="12" FontWeight="SemiBold" />
             <Grid ColumnDefinitions="*,6,*,6,*">
               <NumericUpDown Grid.Column="0" Increment="5" FormatString="0.##" ShowButtonSpinner="False" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding JunctionRotX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
               <NumericUpDown Grid.Column="2" Increment="15" FormatString="0.##" ShowButtonSpinner="False" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding JunctionRotY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
@@ -336,9 +340,9 @@
           <Separator Background="#53402F" Margin="0,2" />
 
           <!-- Junction Port Chaining & Direct Port Connect (3-choice UI) -->
-          <TextBlock Text="ポート接続・延長" FontSize="12.5" FontWeight="SemiBold" Foreground="#F6C48B" />
+          <TextBlock Text="進路端子の延長・接続" FontSize="12.5" FontWeight="SemiBold" Foreground="#F6C48B" />
           <Grid ColumnDefinitions="55,*">
-            <TextBlock Grid.Column="0" Text="Port:" VerticalAlignment="Center" FontSize="11.5" Opacity="0.85" />
+            <TextBlock Grid.Column="0" Text="端子:" VerticalAlignment="Center" FontSize="11.5" Opacity="0.85" />
             <ComboBox Grid.Column="1"
                       FontSize="11.5"
                       HorizontalAlignment="Stretch"
@@ -355,18 +359,21 @@
                           HorizontalAlignment="Stretch"
                           HorizontalContentAlignment="Center"
                           Content="スプライン延長"
+                          ToolTip.Tip="{x:Static loc:EditorDisplayLabels.ExtendTooltip}"
                           IsChecked="{Binding IsJunctionExtendSplineMode.Value, Mode=OneWay}"
                           Command="{Binding SelectJunctionExtendSplineModeCommand}" />
             <ToggleButton Classes="inspector-choice"
                           HorizontalAlignment="Stretch"
                           HorizontalContentAlignment="Center"
-                          Content="ジャンクション連結"
+                          Content="ジャンクション延長"
+                          ToolTip.Tip="{x:Static loc:EditorDisplayLabels.ExtendTooltip}"
                           IsChecked="{Binding IsJunctionChainJunctionMode.Value, Mode=OneWay}"
                           Command="{Binding SelectJunctionChainJunctionModeCommand}" />
             <ToggleButton Classes="inspector-choice"
                           HorizontalAlignment="Stretch"
                           HorizontalContentAlignment="Center"
-                          Content="ポート接続"
+                          Content="強制接続"
+                          ToolTip.Tip="{x:Static loc:EditorDisplayLabels.ForceConnectTooltip}"
                           IsChecked="{Binding IsJunctionExplicitConnectMode.Value, Mode=OneWay}"
                           Command="{Binding SelectJunctionExplicitConnectModeCommand}" />
           </UniformGrid>
@@ -375,7 +382,7 @@
             <StackPanel Spacing="6">
               <!-- Choice 1: Extend New Spline (IntoSpline) -->
               <StackPanel Spacing="5" IsVisible="{Binding IsJunctionExtendSplineMode.Value}">
-                <TextBlock Text="選択ポートから新規スプラインを延長します (IntoSpline):" FontSize="11" Opacity="0.8" TextWrapping="Wrap" />
+                <TextBlock Text="選択中の進路端子から新しいスプラインを延長します:" FontSize="11" Opacity="0.8" TextWrapping="Wrap" />
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
                   <ComboBox Grid.Column="0"
                             FontSize="11"
@@ -387,6 +394,7 @@
                           Content="+ スプライン延長"
                           FontSize="11"
                           Padding="8,3"
+                          ToolTip.Tip="{x:Static loc:EditorDisplayLabels.ExtendTooltip}"
                           IsEnabled="{Binding CanExtendSplineFromJunctionPort.Value}"
                           Command="{Binding ExtendSplineFromJunctionPortCommand}" />
                 </Grid>
@@ -394,7 +402,7 @@
 
               <!-- Choice 2: Chain New Junction (IntoJunction) -->
               <StackPanel Spacing="5" IsVisible="{Binding IsJunctionChainJunctionMode.Value}">
-                <TextBlock Text="選択ポートに別のジャンクションを連結生成します (IntoJunction):" FontSize="11" Opacity="0.8" TextWrapping="Wrap" />
+                <TextBlock Text="選択中の進路端子から別のジャンクションを延長配置します:" FontSize="11" Opacity="0.8" TextWrapping="Wrap" />
                 <Grid ColumnDefinitions="*,6,*,Auto" ColumnSpacing="4">
                   <ComboBox Grid.Column="0"
                             FontSize="11"
@@ -409,9 +417,10 @@
                             ItemsSource="{Binding CompatibleJunctionPortsForJunctionChain}"
                             SelectedItem="{Binding SelectedJunctionChainTargetPortKey.Value, Mode=TwoWay}" />
                   <Button Grid.Column="3"
-                          Content="+ 連結"
+                          Content="+ 延長"
                           FontSize="11"
                           Padding="8,3"
+                          ToolTip.Tip="{x:Static loc:EditorDisplayLabels.ExtendTooltip}"
                           IsEnabled="{Binding CanExtendJunctionFromJunctionPort.Value}"
                           Command="{Binding ExtendJunctionFromJunctionPortCommand}" />
                 </Grid>
@@ -419,7 +428,7 @@
 
               <!-- Choice 3: Direct Connect to Existing Port -->
               <StackPanel Spacing="5" IsVisible="{Binding IsJunctionExplicitConnectMode.Value}">
-                <TextBlock Text="既存の配置済みポートを直接指定して接続または解除します:" FontSize="11" Opacity="0.8" TextWrapping="Wrap" />
+                <TextBlock Text="既存の端子同士をそのまま強制接続または解除します（位置や角度が違うと車両がテレポートするため通常は非推奨）:" FontSize="11" Foreground="#FBBF24" TextWrapping="Wrap" />
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
                   <ComboBox Grid.Column="0"
                             FontSize="11"
@@ -436,15 +445,16 @@
                   <ToggleButton Grid.Column="1"
                                 Classes="inspector-choice"
                                 Content="3Dで指定"
-                                ToolTip.Tip="3D ビューで接続先ポートを 1 クリックして接続します"
+                                ToolTip.Tip="3D ビューで接続先の進路端子を 1 クリックして指定します"
                                 IsEnabled="{Binding IsSelectedJunctionPortFree.Value}"
                                 IsChecked="{Binding IsPickingJunctionConnectTargetIn3D.Value, Mode=OneWay}"
                                 Command="{Binding ToggleJunctionConnectPickIn3DCommand}" />
                 </Grid>
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                  <Button Content="ポート接続"
+                  <Button Content="強制接続"
                           FontSize="11"
                           Padding="8,3"
+                          ToolTip.Tip="{x:Static loc:EditorDisplayLabels.ForceConnectTooltip}"
                           IsEnabled="{Binding HasCompatibleExplicitConnectTargets.Value}"
                           Command="{Binding AddExplicitPortConnectionCommand}" />
                   <Button Content="接続解除"
@@ -460,7 +470,7 @@
           <Separator Background="#53402F" Margin="0,2" />
 
           <!-- PathOverrides (TrafficDensityFactor) -->
-          <TextBlock Text="パス上書き (TrafficDensityFactor)" FontSize="12" FontWeight="SemiBold" />
+          <TextBlock Text="進路パス交通量倍率の上書き" FontSize="12" FontWeight="SemiBold" />
           <ComboBox HorizontalAlignment="Stretch"
                     FontSize="11.5"
                     ItemsSource="{Binding JunctionPathKeys}"
@@ -482,7 +492,7 @@
           <Separator Background="#53402F" Margin="0,2" />
 
           <!-- CurveOverrides (PutExtrusion) -->
-          <TextBlock Text="補助曲線押し出し上書き (CurveOverrides)" FontSize="12" FontWeight="SemiBold" />
+          <TextBlock Text="補助曲線 断面押し出しの上書き" FontSize="12" FontWeight="SemiBold" />
           <ComboBox HorizontalAlignment="Stretch"
                     FontSize="11.5"
                     ItemsSource="{Binding JunctionCurveKeys}"
@@ -502,8 +512,8 @@
                       HorizontalAlignment="Stretch"
                       ItemsSource="{Binding AvailableCrossSectionKeys}"
                       SelectedItem="{Binding NewCurveExtrusionSectionKey.Value, Mode=TwoWay}" />
-            <NumericUpDown Grid.Column="1" FontSize="11" FormatString="0.##" ShowButtonSpinner="False" Watermark="From" Value="{Binding NewCurveExtrusionFrom.Value, Mode=TwoWay}" />
-            <NumericUpDown Grid.Column="2" FontSize="11" FormatString="0.##" ShowButtonSpinner="False" Watermark="To" Value="{Binding NewCurveExtrusionTo.Value, Mode=TwoWay}" />
+            <NumericUpDown Grid.Column="1" FontSize="11" FormatString="0.##" ShowButtonSpinner="False" Watermark="開始(m)" Value="{Binding NewCurveExtrusionFrom.Value, Mode=TwoWay}" />
+            <NumericUpDown Grid.Column="2" FontSize="11" FormatString="0.##" ShowButtonSpinner="False" Watermark="終了(m)" Value="{Binding NewCurveExtrusionTo.Value, Mode=TwoWay}" />
           </Grid>
           <StackPanel Orientation="Horizontal" Spacing="6">
             <Button Content="+ 押し出し追加" FontSize="11" Padding="7,3" Command="{Binding AddJunctionCurveExtrusionCommand}" />
@@ -513,7 +523,7 @@
           <Separator Background="#53402F" Margin="0,2" />
 
           <!-- Static Instance Props -->
-          <TextBlock Text="インスタンス静的プロップ (Props)" FontSize="12" FontWeight="SemiBold" />
+          <TextBlock Text="プロップ (単発)" FontSize="12" FontWeight="SemiBold" />
           <ListBox MaxHeight="85"
                    ItemsSource="{Binding JunctionStaticProps}"
                    SelectedIndex="{Binding SelectedJunctionStaticPropIndex.Value, Mode=TwoWay}">
@@ -555,7 +565,7 @@
       <!-- Explicit Port Connections -->
       <StackPanel Spacing="4" IsVisible="{Binding HasExplicitConnections.Value}">
         <Separator Background="#3F3F46" Margin="0,2" />
-        <TextBlock Text="ポート接続一覧 (直結リンク)" FontWeight="SemiBold" />
+        <TextBlock Text="強制接続一覧" FontWeight="SemiBold" />
         <ListBox MaxHeight="110"
                  ItemsSource="{Binding ExplicitConnections}"
                  SelectedIndex="{Binding SelectedExplicitConnectionIndex.Value, Mode=TwoWay}">

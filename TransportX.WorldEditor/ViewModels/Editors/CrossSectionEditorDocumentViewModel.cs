@@ -53,7 +53,7 @@ public sealed class CrossSectionSurfaceRow : INotifyPropertyChanged
 
     public int Index => IndexValue;
     public CrossSectionSurfaceModel Model { get; }
-    public string Summary => $"[{IndexValue}] {Model.MaterialName} ({Model.VertexKeys.Count}頂点 / Col:{Model.ColliderMaterialName ?? "None"})";
+    public string Summary => $"[{IndexValue}] {Model.MaterialName} ({Model.VertexKeys.Count}頂点 / 物理材質:{Model.ColliderMaterialName ?? "なし"})";
 
     public CrossSectionSurfaceRow(int index, CrossSectionSurfaceModel model)
     {

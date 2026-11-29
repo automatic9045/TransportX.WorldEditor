@@ -1033,7 +1033,7 @@ public sealed class Phase6VerificationAndIntegrationTests
             Assert.False(vp.CanTransformSelected.Value);
             Assert.Equal(EditorToolMode.Select, ws.ActiveToolMode.Value);
             Assert.True(vp.IsSelectToolActive.Value);
-            Assert.Contains("連結済み", vp.TransformDisabledReason.Value);
+            Assert.Contains("延長済み", vp.TransformDisabledReason.Value);
             vp.RotateToolCommand.Execute(Unit.Default);
             Assert.Equal(EditorToolMode.Select, ws.ActiveToolMode.Value);
 
@@ -1356,7 +1356,7 @@ public sealed class Phase6VerificationAndIntegrationTests
 
             Assert.Single(project.Placement.Connections);
             Assert.True(inspector.HasActiveExplicitConnectionOnSelectedPort.Value);
-            Assert.Contains("直接ポート接続済み", inspector.SelectedJunctionPortStatusText.Value);
+            Assert.Contains("強制接続済み", inspector.SelectedJunctionPortStatusText.Value);
             Assert.False(inspector.HasCompatibleExplicitConnectTargets.Value);
             Assert.False(inspector.IsSelectedJunctionPortFree.Value);
             Assert.True(inspector.IsJunctionExplicitConnectMode.Value);
@@ -1883,31 +1883,31 @@ public sealed class Phase6VerificationAndIntegrationTests
 
             // Verify Inspector default titles (no DisplayName) & Hierarchy falls back to Key
             ws.SelectedSplineId.Value = "spline_002";
-            Assert.Equal("スプライン (Spline)", shell.InspectorTool.SplineTitleText.Value);
+            Assert.Equal("スプライン", shell.InspectorTool.SplineTitleText.Value);
             Assert.Equal("spline_002", shell.InspectorTool.SplineKey.Value);
             Assert.Equal(string.Empty, shell.InspectorTool.SplineDisplayName.Value);
 
             SceneItemEntry splineEntryDefault = Assert.Single(shell.SceneHierarchyTool.Items, i => i.SplineId == "spline_002");
             Assert.Equal("spline_002", splineEntryDefault.Label);
-            Assert.Contains("Key:spline_002", splineEntryDefault.SubLabel);
+            Assert.Contains("キー:spline_002", splineEntryDefault.SubLabel);
             Assert.DoesNotContain("[spline_002]", splineEntryDefault.SubLabel);
 
             ws.SelectedJunctionId.Value = "junction_001";
-            Assert.Equal("ジャンクション (Junction)", shell.InspectorTool.JunctionTitleText.Value);
+            Assert.Equal("ジャンクション", shell.InspectorTool.JunctionTitleText.Value);
 
             // Optional DisplayName (Japanese + spaces allowed, persisted in World.csx via // <display name="..." />)
             ws.SelectedSplineId.Value = "spline_002";
             shell.InspectorTool.SplineDisplayName.Value = "駅前通り (南行)";
-            Assert.Equal("駅前通り (南行) (Spline)", shell.InspectorTool.SplineTitleText.Value);
+            Assert.Equal("駅前通り (南行)（スプライン）", shell.InspectorTool.SplineTitleText.Value);
             SceneItemEntry splineEntryNamed = Assert.Single(shell.SceneHierarchyTool.Items, i => i.SplineId == "spline_002");
             Assert.Equal("駅前通り (南行)", splineEntryNamed.Label);
-            Assert.Contains("Key:spline_002", splineEntryNamed.SubLabel);
+            Assert.Contains("キー:spline_002", splineEntryNamed.SubLabel);
 
             ChunkPropPlacement? namedProp = ws.AddPropPlacement("Grass", new WorldPoseDegreesModel(ChunkIndexModel.Zero, PoseDegreesModel.FromTranslation(1, 0, 2)));
             Assert.NotNull(namedProp);
             ws.SelectedPropId.Value = namedProp!.Id;
             shell.InspectorTool.PropDisplayName.Value = "南口広場";
-            Assert.Equal("南口広場 (Prop)", shell.InspectorTool.PropTitleText.Value);
+            Assert.Equal("南口広場（プロップ）", shell.InspectorTool.PropTitleText.Value);
             SceneItemEntry propEntryNamed = Assert.Single(shell.SceneHierarchyTool.Items, i => i.PropId == namedProp.Id);
             Assert.Equal("南口広場", propEntryNamed.Label);
             Assert.Equal("南口広場", ws.GetElementDisplayName(namedProp.Id));
@@ -1946,11 +1946,11 @@ public sealed class Phase6VerificationAndIntegrationTests
             shell.InspectorTool.JunctionKey.Value = "交差点_北口";
             Assert.Equal("交差点_北口", junction.Id);
             Assert.Equal("交差点_北口", junction.Key);
-            Assert.Equal("北口交差点 (Junction)", shell.InspectorTool.JunctionTitleText.Value);
+            Assert.Equal("北口交差点（ジャンクション）", shell.InspectorTool.JunctionTitleText.Value);
 
             // Clear DisplayName -> falls back to Key in hierarchy and default Inspector title
             shell.InspectorTool.JunctionDisplayName.Value = string.Empty;
-            Assert.Equal("ジャンクション (Junction)", shell.InspectorTool.JunctionTitleText.Value);
+            Assert.Equal("ジャンクション", shell.InspectorTool.JunctionTitleText.Value);
             SceneItemEntry junctionEntryFallback = Assert.Single(shell.SceneHierarchyTool.Items, i => i.JunctionId == "交差点_北口");
             Assert.Equal("交差点_北口", junctionEntryFallback.Label);
 

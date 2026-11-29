@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:assets="using:TransportX.WorldEditor.Core.Models.Assets"
              xmlns:vm="using:TransportX.WorldEditor.ViewModels.Editors"
              x:Class="TransportX.WorldEditor.Views.Editors.ModelListEditorView"
              x:DataType="vm:ModelListEditorDocumentViewModel">
@@ -54,20 +55,26 @@
                         <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Text="モデルキー" />
                         <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding EntryKey.Value, Mode=TwoWay}" />
 
-                        <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Text="描画モデル" />
+                        <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Text="描画用モデル" />
                         <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4">
-                            <CheckBox Content="NONE (描画用モデルなし / 透明コライダー等)" IsChecked="{Binding IsNoneModel.Value, Mode=TwoWay}" />
+                            <CheckBox Content="NONE (描画用モデルなし / 透明物理モデル等)" IsChecked="{Binding IsNoneModel.Value, Mode=TwoWay}" />
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" IsEnabled="{Binding !IsNoneModel.Value}">
                                 <TextBox Grid.Column="0" Text="{Binding ModelPath.Value, Mode=TwoWay}" />
                                 <Button Grid.Column="1" Content="参照..." Command="{Binding BrowseModelPathCommand}" />
                             </Grid>
                         </StackPanel>
 
-                        <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Text="コライダー種別" />
+                        <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Text="物理モデル種別" />
                         <ComboBox Grid.Row="2" Grid.Column="1"
                                   HorizontalAlignment="Stretch"
                                   ItemsSource="{Binding ColliderKinds}"
-                                  SelectedItem="{Binding SelectedColliderKind.Value, Mode=TwoWay}" />
+                                  SelectedItem="{Binding SelectedColliderKind.Value, Mode=TwoWay}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="assets:ModelColliderKind">
+                                    <TextBlock Text="{Binding Converter={StaticResource EnumDisplayLabelConverter}}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
 
                         <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" Text="座標系 ($LH)" />
                         <CheckBox Grid.Row="3" Grid.Column="1"
@@ -76,18 +83,18 @@
                     </Grid>
 
                     <Border Background="#5A2525" CornerRadius="4" Padding="8" IsVisible="{Binding HasNoneModelError.Value}">
-                        <TextBlock Text="エラー: BoundingBox / ConvexHull / ClosedModel / OpenModel に NONE は指定できません (TransportX 仕様制約)。"
+                        <TextBlock Text="エラー: 境界箱 / 凸包 / 閉メッシュ / 開メッシュ に NONE は指定できません (TransportX 仕様制約)。"
                                    Foreground="#FFD0D0" TextWrapping="Wrap" FontSize="12" />
                     </Border>
 
                     <StackPanel Spacing="6" IsVisible="{Binding ShowCollisionModelPath.Value}">
-                        <TextBlock Text="衝突判定専用モデルパス (任意・省略時は描画モデルと同一)" FontWeight="SemiBold" />
+                        <TextBlock Text="物理モデルパス (任意・省略時は描画用モデルと同一)" FontWeight="SemiBold" />
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
                             <TextBox Grid.Column="0" Text="{Binding CollisionModelPath.Value, Mode=TwoWay}" Watermark="例: models/road_col.glb" />
                             <Button Grid.Column="1" Content="参照..." Command="{Binding BrowseCollisionPathCommand}" />
                         </Grid>
                         <Border Background="#55441A" CornerRadius="4" Padding="6" IsVisible="{Binding HasUppercaseCollisionPathWarning.Value}">
-                            <TextBlock Text="注意: 衝突モデルパスに大文字が含まれます (TransportX 実行時に小文字化されます)。"
+                            <TextBlock Text="注意: 物理モデルパスに大文字が含まれます (TransportX 実行時に小文字化されます)。"
                                        Foreground="#FFE6A8" FontSize="11" TextWrapping="Wrap" />
                         </Border>
                     </StackPanel>
@@ -95,24 +102,24 @@
                     <StackPanel Spacing="8" IsVisible="{Binding ShowPrimitiveDimensions.Value}">
                         <TextBlock Text="プリミティブ形状・オフセット" FontWeight="SemiBold" />
                         <Grid ColumnDefinitions="120,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="8">
-                            <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Text="Size X / Radius" />
+                            <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Text="サイズ X / 半径 (m)" />
                             <NumericUpDown Grid.Row="0" Grid.Column="1" Value="{Binding SizeX.Value, Mode=TwoWay}" Increment="0.1" FormatString="0.###" />
 
-                            <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Text="Size Y / Length" IsVisible="{Binding ShowSizeY.Value}" />
+                            <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Text="サイズ Y / 長さ (m)" IsVisible="{Binding ShowSizeY.Value}" />
                             <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding SizeY.Value, Mode=TwoWay}" Increment="0.1" FormatString="0.###" IsVisible="{Binding ShowSizeY.Value}" />
 
-                            <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Text="Size Z (Length)" IsVisible="{Binding ShowSizeZ.Value}" />
+                            <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Text="サイズ Z / 長さ (m)" IsVisible="{Binding ShowSizeZ.Value}" />
                             <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding SizeZ.Value, Mode=TwoWay}" Increment="0.1" FormatString="0.###" IsVisible="{Binding ShowSizeZ.Value}" />
                         </Grid>
 
-                        <CheckBox Content="平行移動オフセットを指定 (tx, ty, tz)" IsChecked="{Binding HasTranslationOffset.Value, Mode=TwoWay}" />
+                        <CheckBox Content="オフセットを指定 (X, Y, Z)" IsChecked="{Binding HasTranslationOffset.Value, Mode=TwoWay}" />
                         <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6" IsVisible="{Binding HasTranslationOffset.Value}">
                             <NumericUpDown Grid.Column="0" Value="{Binding OffsetX.Value, Mode=TwoWay}" Increment="0.1" FormatString="0.###" ShowButtonSpinner="False" />
                             <NumericUpDown Grid.Column="1" Value="{Binding OffsetY.Value, Mode=TwoWay}" Increment="0.1" FormatString="0.###" ShowButtonSpinner="False" />
                             <NumericUpDown Grid.Column="2" Value="{Binding OffsetZ.Value, Mode=TwoWay}" Increment="0.1" FormatString="0.###" ShowButtonSpinner="False" />
                         </Grid>
 
-                        <CheckBox Content="回転オフセットを指定 (° RotationX, RotationY, RotationZ)" IsChecked="{Binding HasRotationOffset.Value, Mode=TwoWay}" />
+                        <CheckBox Content="回転を指定 (° X, Y, Z)" IsChecked="{Binding HasRotationOffset.Value, Mode=TwoWay}" />
                         <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6" IsVisible="{Binding HasRotationOffset.Value}">
                             <NumericUpDown Grid.Column="0" Value="{Binding RotX.Value, Mode=TwoWay}" Increment="5" FormatString="0.##" ShowButtonSpinner="False" />
                             <NumericUpDown Grid.Column="1" Value="{Binding RotY.Value, Mode=TwoWay}" Increment="5" FormatString="0.##" ShowButtonSpinner="False" />
@@ -121,20 +128,20 @@
                     </StackPanel>
 
                     <StackPanel Spacing="8" IsVisible="{Binding CanHaveMaterial.Value}">
-                        <CheckBox Content="物理材質パラメータを明示指定 (Friction, MaxRecovery, SpringFreq, Damping)"
+                        <CheckBox Content="物理材質パラメータを明示指定"
                                   IsChecked="{Binding HasCustomMaterial.Value, Mode=TwoWay}" />
                         <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="8"
                               IsVisible="{Binding HasCustomMaterial.Value}">
-                            <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Text="FrictionCoefficient" />
+                            <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Text="摩擦係数" />
                             <NumericUpDown Grid.Row="0" Grid.Column="1" Value="{Binding FrictionCoefficient.Value, Mode=TwoWay}" Increment="0.1" Minimum="0" FormatString="0.###" />
 
-                            <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Text="MaxRecoveryVelocity" />
+                            <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Text="最大復元速度" />
                             <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding MaxRecoveryVelocity.Value, Mode=TwoWay}" Increment="1" Minimum="0" FormatString="0.###" />
 
-                            <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Text="SpringFrequency" />
+                            <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Text="ばね周波数" />
                             <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding SpringFrequency.Value, Mode=TwoWay}" Increment="1" Minimum="0" FormatString="0.###" />
 
-                            <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" Text="SpringDampingRatio" />
+                            <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" Text="ばね減衰比" />
                             <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding SpringDampingRatio.Value, Mode=TwoWay}" Increment="0.1" Minimum="0" FormatString="0.###" />
                         </Grid>
                     </StackPanel>

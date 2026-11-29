@@ -2,11 +2,13 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:themes="using:Dock.Avalonia.Themes.Fluent"
              xmlns:local="using:TransportX.WorldEditor"
+             xmlns:converters="using:TransportX.WorldEditor.Converters"
              x:Class="TransportX.WorldEditor.App"
              RequestedThemeVariant="Dark">
     <Application.Resources>
         <x:Double x:Key="TabItemHeaderFontSize">13</x:Double>
         <FontFamily x:Key="ContentControlThemeFontFamily">Yu Gothic UI, Meiryo, Segoe UI, Inter</FontFamily>
+        <converters:EnumDisplayLabelConverter x:Key="EnumDisplayLabelConverter" />
     </Application.Resources>
 
     <Application.Styles>

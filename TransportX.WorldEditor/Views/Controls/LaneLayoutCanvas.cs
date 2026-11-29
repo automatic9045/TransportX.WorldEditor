@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using R3;
+using TransportX.WorldEditor.Core.Localization;
 using TransportX.WorldEditor.Core.Models.Network;
 using TransportX.WorldEditor.ViewModels.Editors;
 
@@ -180,12 +181,7 @@ public sealed class LaneLayoutCanvas : Control
         double centerY = originY - row.Y * PixelsPerMeter;
         context.DrawEllipse(new SolidColorBrush(stroke), null, new Point(centerScreenX, centerY), 3.5, 3.5);
 
-        string dirBadge = row.Directions switch
-        {
-            LaneFlowDirections.In => "↑In",
-            LaneFlowDirections.Out => "↓Out",
-            _ => "↕InOut",
-        };
+        string dirBadge = EditorDisplayLabels.GetLaneFlowDirectionBadge(row.Directions);
         string text = isMirror ? $"M#{row.Index} {dirBadge}" : $"#{row.Index} {row.AllowedTrafficKey}\n{dirBadge}";
         DrawLabel(context, text, new Point(leftScreenX + 4, laneTopY + 2), Brushes.White, 10);
     }

@@ -50,10 +50,10 @@
       </MenuItem>
 
       <MenuItem Header="ワールド (_W)">
-        <MenuItem Header="ワールド設定 / Init (_I)"
+        <MenuItem Header="ワールド設定 (_I)"
                   IsEnabled="{Binding HasOpenProject.Value}"
                   Command="{Binding OpenWorldSettingsCommand}" />
-        <MenuItem Header="環境設定 (Environment) (_E)"
+        <MenuItem Header="環境設定 (_E)"
                   IsEnabled="{Binding HasOpenProject.Value}"
                   Command="{Binding OpenEnvironmentCommand}" />
       </MenuItem>
@@ -89,7 +89,7 @@
                   ToggleType="CheckBox"
                   IsChecked="{Binding IsInspectorVisible.Value, Mode=OneWay}"
                   Command="{Binding ToggleInspectorCommand}" />
-        <MenuItem Header="マルチトラック・タイムライン (_T)"
+        <MenuItem Header="スプライン編集 (_T)"
                   ToggleType="CheckBox"
                   IsChecked="{Binding IsTimelineVisible.Value, Mode=OneWay}"
                   Command="{Binding ToggleTimelineCommand}" />
@@ -126,7 +126,7 @@
                 IsEnabled="{Binding CanRunWorkspaceActions.Value}"
                 Command="{Binding SaveAllCommand}" />
         <Separator Width="1" Background="#3F3F46" Margin="4,2" />
-        <Button Content="ワールド設定 / Init"
+        <Button Content="ワールド設定"
                 IsEnabled="{Binding HasOpenProject.Value}"
                 Command="{Binding OpenWorldSettingsCommand}" />
         <Button Content="環境設定"

@@ -1146,7 +1146,7 @@ public sealed class WorldWorkspaceService : IDisposable
         SplinePlacementNode source = project.Placement.Splines[sourceIndex];
         if (IsSplineOutletOccupied(project, source.Id))
         {
-            LastStatusMessage.Value = $"スプライン '{source.Id}' の Outlet は既に接続されているため、延長できません。";
+            LastStatusMessage.Value = $"スプライン '{source.Id}' の終端は既に接続されているため、延長できません。";
             return null;
         }
 
@@ -1346,13 +1346,13 @@ public sealed class WorldWorkspaceService : IDisposable
 
             if (!foundCompatible)
             {
-                LastStatusMessage.Value = $"接続先ポート '{connectBezier.TargetPort.ElementId}' は車線構成が非互換または循環参照になるため接続できません。";
+                LastStatusMessage.Value = $"接続先の進路端子 '{connectBezier.TargetPort.ElementId}' は進路構成が非互換または循環参照になるため接続できません。";
                 return false;
             }
 
             if (IsPortTargetedByAnotherConnectBezier(project, connectBezier.TargetPort, splineId))
             {
-                LastStatusMessage.Value = "接続先ポートには既に別の ConnectBezier が接続されています。";
+                LastStatusMessage.Value = "接続先の進路端子には既に別の補間・接続が接続されています。";
                 return false;
             }
         }
@@ -1361,8 +1361,8 @@ public sealed class WorldWorkspaceService : IDisposable
         SplineConnectBezierModel? newConnect = connectBezier;
         WorldFileTarget worldTarget = new(WorldFileKind.WorldCsx, normalizedWorld);
         string desc = newConnect is null
-            ? $"スプライン '{splineId}' の ConnectBezier を解除"
-            : $"スプライン '{splineId}' を '{newConnect.TargetPort.ElementId}' へ ConnectBezier 接続";
+            ? $"スプライン '{splineId}' の補間・接続を解除"
+            : $"スプライン '{splineId}' を '{newConnect.TargetPort.ElementId}' へ補間・接続";
 
         Execute(new DelegateEditorCommand(
             desc,
@@ -1569,20 +1569,20 @@ public sealed class WorldWorkspaceService : IDisposable
 
         if (source.ConnectBezier is not null)
         {
-            LastStatusMessage.Value = $"スプライン '{source.Id}' は ConnectBezier を持つため IntoJunction で接続できません。";
+            LastStatusMessage.Value = $"スプライン '{source.Id}' は補間・接続を持つため延長できません。";
             return null;
         }
 
         if (IsSplineOutletOccupied(project, source.Id))
         {
-            LastStatusMessage.Value = $"スプライン '{source.Id}' の Outlet は既に接続されています。";
+            LastStatusMessage.Value = $"スプライン '{source.Id}' の終端は既に接続されています。";
             return null;
         }
 
         IReadOnlyList<string> compatiblePorts = JunctionAnchorUtilities.FindCompatibleJunctionPortsForSplineOutlet(project, source, templateKey.Trim());
         if (!compatiblePorts.Contains(targetPortKey.Trim(), StringComparer.Ordinal))
         {
-            LastStatusMessage.Value = $"テンプレート '{templateKey}' のポート '{targetPortKey}' はスプライン '{source.Id}' と車線構成が互換ではありません。";
+            LastStatusMessage.Value = $"テンプレート '{templateKey}' の進路端子 '{targetPortKey}' はスプライン '{source.Id}' と進路構成が互換ではありません。";
             return null;
         }
 
@@ -1597,14 +1597,14 @@ public sealed class WorldWorkspaceService : IDisposable
 
         WorldFileTarget worldTarget = new(WorldFileKind.WorldCsx, normalizedWorld);
         Execute(new DelegateEditorCommand(
-            $"ジャンクション '{newId}' を '{source.Id}.Outlet' に接続追加",
+            $"ジャンクション '{newId}' を '{source.Id}' 終端から延長追加",
             InvalidationScope.FullRebuild,
             worldTarget,
             () =>
             {
                 project.Placement.Junctions.Add(created);
                 SelectedJunctionId.Value = created.Id;
-                LastStatusMessage.Value = $"ジャンクション '{created.Id}' を '{source.Id}' に接続配置しました。";
+                LastStatusMessage.Value = $"ジャンクション '{created.Id}' を '{source.Id}' に延長配置しました。";
             },
             () =>
             {
@@ -1638,7 +1638,7 @@ public sealed class WorldWorkspaceService : IDisposable
         string normalizedWorld = WorldProject.NormalizeRelativePath(project.Placement.RelativePath);
         if (project.IsProtected(normalizedWorld))
         {
-            LastStatusMessage.Value = "World.csx が上書き保護されているため、IntoJunction を追加できません。";
+            LastStatusMessage.Value = "World.csx が上書き保護されているため、ジャンクション延長を追加できません。";
             return null;
         }
 
@@ -1655,7 +1655,7 @@ public sealed class WorldWorkspaceService : IDisposable
             templateKey.Trim());
         if (!compatiblePorts.Contains(targetPortKey.Trim(), StringComparer.Ordinal))
         {
-            LastStatusMessage.Value = $"ポート '{sourceJunctionId}.{sourcePortKey}' から '{templateKey}.{targetPortKey}' への接続は非互換または使用中です。";
+            LastStatusMessage.Value = $"進路端子 '{sourceJunctionId}.{sourcePortKey}' から '{templateKey}.{targetPortKey}' への延長は非互換または使用中です。";
             return null;
         }
 
@@ -1670,14 +1670,14 @@ public sealed class WorldWorkspaceService : IDisposable
 
         WorldFileTarget worldTarget = new(WorldFileKind.WorldCsx, normalizedWorld);
         Execute(new DelegateEditorCommand(
-            $"ジャンクション '{newId}' を '{sourceJunction.Id}.{sourcePortKey}' に接続追加",
+            $"ジャンクション '{newId}' を '{sourceJunction.Id}.{sourcePortKey}' から延長追加",
             InvalidationScope.FullRebuild,
             worldTarget,
             () =>
             {
                 project.Placement.Junctions.Add(created);
                 SelectedJunctionId.Value = created.Id;
-                LastStatusMessage.Value = $"ジャンクション '{created.Id}' を接続配置しました。";
+                LastStatusMessage.Value = $"ジャンクション '{created.Id}' を延長配置しました。";
             },
             () =>
             {
@@ -1719,7 +1719,7 @@ public sealed class WorldWorkspaceService : IDisposable
 
         if (JunctionAnchorUtilities.IsJunctionPortOccupied(project.Placement, sourceJunction.Id, sourcePortKey.Trim()))
         {
-            LastStatusMessage.Value = $"ジャンクションポート '{sourceJunction.Id}.{sourcePortKey}' は既に接続されています。";
+            LastStatusMessage.Value = $"ジャンクション端子 '{sourceJunction.Id}.{sourcePortKey}' は既に使用中です。";
             return null;
         }
 
@@ -1734,7 +1734,7 @@ public sealed class WorldWorkspaceService : IDisposable
 
         if (string.IsNullOrEmpty(resolvedTemplateKey))
         {
-            LastStatusMessage.Value = $"ジャンクションポート '{sourceJunction.Id}.{sourcePortKey}' のレイアウトに一致する SplineTemplate が見つかりません。";
+            LastStatusMessage.Value = $"ジャンクション端子 '{sourceJunction.Id}.{sourcePortKey}' の進路レイアウトに一致するスプラインテンプレートが見つかりません。";
             return null;
         }
 
@@ -2030,7 +2030,7 @@ public sealed class WorldWorkspaceService : IDisposable
         string normalizedWorld = WorldProject.NormalizeRelativePath(project.Placement.RelativePath);
         if (project.IsProtected(normalizedWorld))
         {
-            LastStatusMessage.Value = "World.csx が上書き保護されているため、ポート接続を追加できません。";
+            LastStatusMessage.Value = "World.csx が上書き保護されているため、強制接続を追加できません。";
             return false;
         }
 
@@ -2047,20 +2047,20 @@ public sealed class WorldWorkspaceService : IDisposable
 
         if (!valid)
         {
-            LastStatusMessage.Value = $"ポート '{fromPort.ElementId}.{fromPort.PortKey}' と '{toPort.ElementId}.{toPort.PortKey}' は接続できません。";
+            LastStatusMessage.Value = $"進路端子 '{fromPort.ElementId}.{fromPort.PortKey}' と '{toPort.ElementId}.{toPort.PortKey}' は接続できません。";
             return false;
         }
 
         ExplicitPortConnection conn = new(fromPort, toPort);
         WorldFileTarget worldTarget = new(WorldFileKind.WorldCsx, normalizedWorld);
         Execute(new DelegateEditorCommand(
-            $"Network.Connect({fromPort.ElementId}, {toPort.ElementId})",
+            $"強制接続 ({fromPort.ElementId} -> {toPort.ElementId})",
             InvalidationScope.FullRebuild,
             worldTarget,
             () =>
             {
                 project.Placement.Connections.Add(conn);
-                LastStatusMessage.Value = $"ポート '{fromPort.ElementId}.{fromPort.PortKey}' と '{toPort.ElementId}.{toPort.PortKey}' を接続しました。";
+                LastStatusMessage.Value = $"進路端子 '{fromPort.ElementId}.{fromPort.PortKey}' と '{toPort.ElementId}.{toPort.PortKey}' を強制接続しました。";
             },
             () =>
             {
@@ -2089,7 +2089,7 @@ public sealed class WorldWorkspaceService : IDisposable
         int index = JunctionAnchorUtilities.FindExplicitConnectionIndexForPort(project.Placement, port);
         if (index < 0)
         {
-            LastStatusMessage.Value = $"ポート '{port.ElementId}.{port.PortKey}' に解除できる直接接続 (Network.Connect) がありません。";
+            LastStatusMessage.Value = $"進路端子 '{port.ElementId}.{port.PortKey}' に解除できる強制接続がありません。";
             return false;
         }
 
@@ -2114,7 +2114,7 @@ public sealed class WorldWorkspaceService : IDisposable
         ExplicitPortConnection removed = project.Placement.Connections[index];
         WorldFileTarget worldTarget = new(WorldFileKind.WorldCsx, normalizedWorld);
         Execute(new DelegateEditorCommand(
-            $"ポート接続 ({removed.From.ElementId} -> {removed.To.ElementId}) を解除",
+            $"強制接続 ({removed.From.ElementId} -> {removed.To.ElementId}) を解除",
             InvalidationScope.FullRebuild,
             worldTarget,
             () =>

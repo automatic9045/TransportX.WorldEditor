@@ -132,7 +132,7 @@
 
                     <Separator />
 
-                    <TextBlock Text="チャンク移動 (Chunk X, Z)" FontWeight="SemiBold" FontSize="12" />
+                    <TextBlock Text="チャンク移動 (X, Z)" FontWeight="SemiBold" FontSize="12" />
                     <Grid ColumnDefinitions="*,6,*,6,Auto">
                       <NumericUpDown Grid.Column="0"
                                      FontSize="12"
@@ -227,7 +227,7 @@
                        FontSize="11.5"
                        Foreground="#BED8F4"
                        TextTrimming="CharacterEllipsis"
-                       Text="3Dビューをクリックして配置 (ポート近くでスナップ連結) / Escで終了" />
+                       Text="3Dビューをクリックして配置（進路端子近くでスナップ延長）/ Escで終了" />
 
             <Button Grid.Column="3"
                     Content="配置終了"

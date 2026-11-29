@@ -1695,7 +1695,7 @@ public sealed class Win32HwndViewportHost : NativeControlHost, IViewportHost
 
         if (!targetHit.HasValue)
         {
-            Workspace.LastStatusMessage.Value = "ターゲットポートがヒットしなかったため、ポート接続を解除しました。";
+            Workspace.LastStatusMessage.Value = "接続先の進路端子がヒットしなかったため、端子接続モードを解除しました。";
             return;
         }
 

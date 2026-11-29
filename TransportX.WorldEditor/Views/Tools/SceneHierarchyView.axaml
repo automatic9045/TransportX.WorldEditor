@@ -29,7 +29,7 @@
     <StackPanel DockPanel.Dock="Top" Spacing="5" Margin="0,0,0,6">
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
         <TextBox Grid.Column="0"
-                 Watermark="フィルタ (表示名 / Key / 種別 / チャンク)..."
+                 Watermark="フィルタ (表示名 / キー / 種別 / チャンク)..."
                  Text="{Binding FilterText.Value, Mode=TwoWay}" />
         <Button Grid.Column="1"
                 Content="+ 追加 ▾"

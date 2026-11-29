@@ -44,13 +44,13 @@ public static class CSharpIdentifierUtilities
     {
         if (string.IsNullOrWhiteSpace(candidate))
         {
-            errorReason = "Key は必須です。空にはできません。";
+            errorReason = "キーは必須です。空にはできません。";
             return false;
         }
 
         if (!string.Equals(candidate, candidate.Trim(), StringComparison.Ordinal))
         {
-            errorReason = "Key の前後に空白を含めることはできません。";
+            errorReason = "キーの前後に空白を含めることはできません。";
             return false;
         }
 
@@ -58,7 +58,7 @@ public static class CSharpIdentifierUtilities
         {
             if (Rune.IsControl(rune))
             {
-                errorReason = "Key に制御文字（改行・タブ等）を含めることはできません。";
+                errorReason = "キーに制御文字（改行・タブ等）を含めることはできません。";
                 return false;
             }
         }
@@ -76,13 +76,13 @@ public static class CSharpIdentifierUtilities
     {
         if (string.IsNullOrWhiteSpace(candidate))
         {
-            errorReason = "Anchor ID は空にできません。";
+            errorReason = "アンカーIDは空にできません。";
             return false;
         }
 
         if (!string.Equals(candidate, candidate.Trim(), StringComparison.Ordinal))
         {
-            errorReason = "Anchor ID の前後に空白を含めることはできません。";
+            errorReason = "アンカーIDの前後に空白を含めることはできません。";
             return false;
         }
 
@@ -90,7 +90,7 @@ public static class CSharpIdentifierUtilities
         {
             if (!IsIdentifierPartRune(rune))
             {
-                errorReason = $"Anchor ID '{candidate}' の文字 '{rune}' は使用できません（空白や記号は不可）。";
+                errorReason = $"アンカーID '{candidate}' の文字 '{rune}' は使用できません（空白や記号は不可）。";
                 return false;
             }
         }

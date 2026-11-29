@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:dockvm="using:TransportX.WorldEditor.ViewModels.Dock"
+             xmlns:placement="using:TransportX.WorldEditor.Core.Models.Placement"
              xmlns:ctrl="using:TransportX.WorldEditor.Views.Controls"
              x:Class="TransportX.WorldEditor.Views.Tools.SplineTimelineView"
              x:DataType="dockvm:TimelineToolViewModel">
@@ -20,17 +21,17 @@
                    Margin="0,2,12,2" />
 
         <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,2,10,2">
-          <Button Content="+ 円曲線" FontSize="11" Padding="6,2" Command="{Binding AddCurveCommand}" />
-          <Button Content="+ 縦曲線" FontSize="11" Padding="6,2" Command="{Binding AddGradientCommand}" />
+          <Button Content="+ 平面曲線" FontSize="11" Padding="6,2" Command="{Binding AddCurveCommand}" />
+          <Button Content="+ 縦断曲線" FontSize="11" Padding="6,2" Command="{Binding AddGradientCommand}" />
           <Button Content="+ カント" FontSize="11" Padding="6,2" Command="{Binding AddCantCommand}" />
           <Button Content="+ プロップ" FontSize="11" Padding="6,2" Command="{Binding AddPropCommand}" />
           <Button Content="+ プロップスキップ" FontSize="11" Padding="6,2" Command="{Binding AddPropSkipCommand}" />
-          <Button Content="+ 断面" FontSize="11" Padding="6,2" Command="{Binding AddExtrusionCommand}" />
-          <Button Content="+ 断面スキップ" FontSize="11" Padding="6,2" Command="{Binding AddExtrusionSkipCommand}" />
+          <Button Content="+ 押し出し" FontSize="11" Padding="6,2" Command="{Binding AddExtrusionCommand}" />
+          <Button Content="+ 押し出しスキップ" FontSize="11" Padding="6,2" Command="{Binding AddExtrusionSkipCommand}" />
         </StackPanel>
 
         <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,2,0,2">
-          <TextBlock Text="Zoom:" FontSize="11" VerticalAlignment="Center" Opacity="0.8" />
+          <TextBlock Text="拡大率:" FontSize="11" VerticalAlignment="Center" Opacity="0.8" />
           <Button Content="-" FontSize="11" Padding="7,2" Command="{Binding ZoomOutCommand}" />
           <Button Content="+" FontSize="11" Padding="7,2" Command="{Binding ZoomInCommand}" />
         </StackPanel>
@@ -95,10 +96,16 @@
             <!-- 1. Curve Segment Editor -->
             <Grid ColumnDefinitions="115,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="5" ColumnSpacing="6"
                   IsVisible="{Binding IsCurveSelected.Value}">
-              <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="線形種別" />
+              <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="曲線種別" />
               <ComboBox Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch"
                         ItemsSource="{Binding CurveKinds}"
-                        SelectedItem="{Binding CurveKind.Value, Mode=TwoWay}" />
+                        SelectedItem="{Binding CurveKind.Value, Mode=TwoWay}">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="placement:SplineCurveSegmentKind">
+                    <TextBlock Text="{Binding Converter={StaticResource EnumDisplayLabelConverter}}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
 
               <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" FontSize="12"
                          Text="{Binding CurveValueLabel.Value}"
@@ -108,14 +115,14 @@
                              Value="{Binding CurveValue.Value, Mode=TwoWay}"
                              Increment="10" FormatString="0.####" />
 
-              <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="延長距離 L (m)" />
+              <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="区間長 L (m)" />
               <NumericUpDown Grid.Row="2" Grid.Column="1"
                              Value="{Binding CurveLength.Value, Mode=TwoWay}"
                              Minimum="0.1" Increment="5" FormatString="0.###" />
 
-              <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="終端 Anchor ID" />
+              <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="終端アンカーID" />
               <TextBox Grid.Row="3" Grid.Column="1"
-                       Watermark="out var (例: s_curve1)"
+                       Watermark="例: curve1 (省略可)"
                        Text="{Binding CurveAnchorId.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
             </Grid>
 
@@ -125,7 +132,13 @@
               <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="勾配種別" />
               <ComboBox Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch"
                         ItemsSource="{Binding GradientKinds}"
-                        SelectedItem="{Binding GradientKind.Value, Mode=TwoWay}" />
+                        SelectedItem="{Binding GradientKind.Value, Mode=TwoWay}">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="placement:SplineGradientSegmentKind">
+                    <TextBlock Text="{Binding Converter={StaticResource EnumDisplayLabelConverter}}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
 
               <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" FontSize="12"
                          Text="{Binding GradientDeltaLabel.Value}"
@@ -135,11 +148,11 @@
                              Value="{Binding GradientDelta.Value, Mode=TwoWay}"
                              Increment="1" FormatString="0.####" />
 
-              <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="長さ L (m)" />
+              <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="区間長 L (m)" />
               <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding GradientLength.Value, Mode=TwoWay}" Minimum="0.1" Increment="5" FormatString="0.###" />
 
-              <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="終端 Anchor ID" />
-              <TextBox Grid.Row="3" Grid.Column="1" Watermark="out var" Text="{Binding GradientAnchorId.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+              <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="終端アンカーID" />
+              <TextBox Grid.Row="3" Grid.Column="1" Watermark="例: grad1 (省略可)" Text="{Binding GradientAnchorId.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
             </Grid>
 
             <!-- 3. Cant Segment Editor -->
@@ -148,7 +161,13 @@
               <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="カント種別" />
               <ComboBox Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch"
                         ItemsSource="{Binding CantKinds}"
-                        SelectedItem="{Binding CantKind.Value, Mode=TwoWay}" />
+                        SelectedItem="{Binding CantKind.Value, Mode=TwoWay}">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="placement:SplineCantSegmentKind">
+                    <TextBlock Text="{Binding Converter={StaticResource EnumDisplayLabelConverter}}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
 
               <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" FontSize="12"
                          Text="{Binding CantTargetLabel.Value}"
@@ -159,46 +178,46 @@
                              Increment="0.5" FormatString="0.####" />
 
               <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" FontSize="12"
-                         Text="基準幅 (Gauge m)"
+                         Text="基準幅 (m)"
                          IsVisible="{Binding CantHasGaugeParameter.Value}" />
               <NumericUpDown Grid.Row="2" Grid.Column="1"
                              IsVisible="{Binding CantHasGaugeParameter.Value}"
                              Value="{Binding CantGauge.Value, Mode=TwoWay}"
                              Minimum="0.1" Increment="0.1" FormatString="0.###" />
 
-              <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="長さ L (m)" />
+              <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="区間長 L (m)" />
               <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding CantLength.Value, Mode=TwoWay}" Minimum="0.1" Increment="5" FormatString="0.###" />
 
-              <TextBlock Grid.Row="4" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="終端 Anchor ID" />
-              <TextBox Grid.Row="4" Grid.Column="1" Watermark="out var" Text="{Binding CantAnchorId.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+              <TextBlock Grid.Row="4" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="終端アンカーID" />
+              <TextBox Grid.Row="4" Grid.Column="1" Watermark="例: cant1 (省略可)" Text="{Binding CantAnchorId.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
             </Grid>
 
             <!-- 4. Instance Prop Editor -->
             <Grid ColumnDefinitions="115,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="5" ColumnSpacing="6"
                   IsVisible="{Binding IsPropSelected.Value}">
-              <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="Rule Key" />
+              <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="キー" />
               <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding PropRuleKey.Value, Mode=TwoWay}" />
 
-              <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="ModelKeys" />
+              <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="モデルキー一覧" />
               <ctrl:PropModelKeysEditor Grid.Row="1" Grid.Column="1" DataContext="{Binding PropModelsEditor}" />
 
-              <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="Span (m, 0=終端)" />
+              <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="配置区間長 (m, 0=終端)" />
               <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding PropSpan.Value, Mode=TwoWay}" Minimum="0" Increment="5" FormatString="0.###" />
 
-              <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="Interval (m)" />
+              <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="配置間隔 (m)" />
               <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding PropInterval.Value, Mode=TwoWay}" Minimum="0" Increment="1" FormatString="0.###" />
 
               <TextBlock Grid.Row="4" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="最大個数" />
               <NumericUpDown Grid.Row="4" Grid.Column="1" Value="{Binding PropCount.Value, Mode=TwoWay}" Minimum="1" Increment="1" FormatString="0" Watermark="無制限" />
 
-              <TextBlock Grid.Row="5" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="位置 (X, Y, Z)" />
+              <TextBlock Grid.Row="5" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="オフセット (X, Y, Z)" />
               <Grid Grid.Row="5" Grid.Column="1" ColumnDefinitions="*,4,*,4,*">
                 <NumericUpDown Grid.Column="0" Value="{Binding PropPosX.Value, Mode=TwoWay}" Increment="0.25" FormatString="0.##" ShowButtonSpinner="False" />
                 <NumericUpDown Grid.Column="2" Value="{Binding PropPosY.Value, Mode=TwoWay}" Increment="0.25" FormatString="0.##" ShowButtonSpinner="False" />
                 <NumericUpDown Grid.Column="4" Value="{Binding PropPosZ.Value, Mode=TwoWay}" Increment="0.25" FormatString="0.##" ShowButtonSpinner="False" />
               </Grid>
 
-              <TextBlock Grid.Row="6" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="回転 (° RotationX, RotationY, RotationZ)" />
+              <TextBlock Grid.Row="6" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="回転 (° X, Y, Z)" />
               <Grid Grid.Row="6" Grid.Column="1" ColumnDefinitions="*,4,*,4,*">
                 <NumericUpDown Grid.Column="0" Value="{Binding PropRotX.Value, Mode=TwoWay}" Increment="5" FormatString="0.#" ShowButtonSpinner="False" />
                 <NumericUpDown Grid.Column="2" Value="{Binding PropRotY.Value, Mode=TwoWay}" Increment="15" FormatString="0.#" ShowButtonSpinner="False" />
@@ -209,30 +228,30 @@
             <!-- 5. Instance Extrusion Editor -->
             <Grid ColumnDefinitions="115,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="5" ColumnSpacing="6"
                   IsVisible="{Binding IsExtrusionSelected.Value}">
-              <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="Rule Key" />
+              <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="キー" />
               <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding ExtRuleKey.Value, Mode=TwoWay}" />
 
-              <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="CrossSection" />
+              <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="断面" />
               <ComboBox Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch"
                         ItemsSource="{Binding AvailableCrossSectionKeys}"
                         SelectedItem="{Binding ExtCrossSectionKey.Value, Mode=TwoWay}" />
 
-              <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="Offset X / Y (m)" />
+              <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="オフセット X / Y (m)" />
               <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="*,6,*">
                 <NumericUpDown Grid.Column="0" Value="{Binding ExtOffsetX.Value, Mode=TwoWay}" Increment="0.25" FormatString="0.###" />
                 <NumericUpDown Grid.Column="2" Value="{Binding ExtOffsetY.Value, Mode=TwoWay}" Increment="0.1" FormatString="0.###" />
               </Grid>
 
-              <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="BaseInterval (m)" />
+              <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="基本分割間隔 (m)" />
               <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding ExtBaseInterval.Value, Mode=TwoWay}" Minimum="0.1" Increment="0.5" FormatString="0.###" />
 
-              <TextBlock Grid.Row="4" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="MaxDeviation (m)" />
+              <TextBlock Grid.Row="4" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="許容誤差 (m)" />
               <NumericUpDown Grid.Row="4" Grid.Column="1" Value="{Binding ExtMaxDeviation.Value, Mode=TwoWay}" Minimum="0.001" Increment="0.005" FormatString="0.####" />
 
-              <TextBlock Grid.Row="5" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="MaxAngle (°)" />
+              <TextBlock Grid.Row="5" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="許容角度差 (°)" />
               <NumericUpDown Grid.Row="5" Grid.Column="1" Value="{Binding ExtMaxAngleDeltaDeg.Value, Mode=TwoWay}" Minimum="0.1" Increment="0.5" FormatString="0.##" />
 
-              <TextBlock Grid.Row="6" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="VScale / VOff" />
+              <TextBlock Grid.Row="6" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="V 間隔 / V オフセット" />
               <Grid Grid.Row="6" Grid.Column="1" ColumnDefinitions="*,6,*">
                 <NumericUpDown Grid.Column="0" Value="{Binding ExtVIntervalScale.Value, Mode=TwoWay}" Minimum="0.01" Increment="0.1" FormatString="0.###" />
                 <NumericUpDown Grid.Column="2" Value="{Binding ExtVOffset.Value, Mode=TwoWay}" Increment="0.1" FormatString="0.###" />
@@ -241,7 +260,7 @@
 
             <!-- 6. Skip Rule Key -->
             <Grid ColumnDefinitions="115,*" ColumnSpacing="6" IsVisible="{Binding IsSkipSelected.Value}">
-              <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="対象 Rule Key" />
+              <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="対象キー" />
               <ComboBox Grid.Column="1" HorizontalAlignment="Stretch"
                         ItemsSource="{Binding AvailableSkipKeys}"
                         SelectedItem="{Binding SkipRuleKey.Value, Mode=TwoWay}" />
@@ -256,7 +275,7 @@
                     IsVisible="{Binding ShowFromPicker.Value}">
               <StackPanel Spacing="6">
                 <Grid ColumnDefinitions="*,Auto">
-                  <TextBlock Grid.Column="0" Text="開始位置 (From - AnchoredDistance)" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="0" Text="開始位置" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
                   <CheckBox Grid.Column="1" Content="指定" FontSize="11"
                             IsVisible="{Binding CanToggleFromNull.Value}"
                             IsChecked="{Binding HasFromDistance.Value, Mode=TwoWay}" />
@@ -294,7 +313,7 @@
                     IsVisible="{Binding ShowToPicker.Value}">
               <StackPanel Spacing="6">
                 <Grid ColumnDefinitions="*,Auto">
-                  <TextBlock Grid.Column="0" Text="終了位置 (To - AnchoredDistance)" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="0" Text="終了位置" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
                   <CheckBox Grid.Column="1" Content="指定" FontSize="11"
                             IsVisible="{Binding CanToggleToNull.Value}"
                             IsChecked="{Binding HasToDistance.Value, Mode=TwoWay}" />

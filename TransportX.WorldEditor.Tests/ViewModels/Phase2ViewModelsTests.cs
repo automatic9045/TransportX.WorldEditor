@@ -682,7 +682,7 @@ public sealed class Phase2ViewModelsTests
 
                 List<TextBlock> rotLabels = inspView.GetVisualDescendants()
                     .OfType<TextBlock>()
-                    .Where(static tb => tb.Text is not null && tb.Text.Contains("RotationX", StringComparison.Ordinal))
+                    .Where(static tb => tb.Text is not null && tb.Text.Contains("回転 (° X, Y, Z)", StringComparison.Ordinal))
                     .ToList();
                 Assert.NotEmpty(rotLabels);
                 Assert.DoesNotContain(

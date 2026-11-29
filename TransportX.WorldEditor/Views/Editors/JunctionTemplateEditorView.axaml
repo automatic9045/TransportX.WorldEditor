@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:templates="using:TransportX.WorldEditor.Core.Models.Templates"
              xmlns:vm="using:TransportX.WorldEditor.ViewModels.Editors"
              xmlns:controls="using:TransportX.WorldEditor.Views.Controls"
              x:Class="TransportX.WorldEditor.Views.Editors.JunctionTemplateEditorView"
@@ -39,7 +40,7 @@
             CornerRadius="4"
             Padding="10,6">
       <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-        <TextBlock Text="JunctionTemplate:" FontSize="12" Opacity="0.8" VerticalAlignment="Center" />
+        <TextBlock Text="ジャンクションテンプレート:" FontSize="12" Opacity="0.8" VerticalAlignment="Center" />
         <TextBlock Text="{Binding TemplateKey}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
         <TextBlock Text="{Binding RelativePath.Value}" Opacity="0.65" FontSize="12" VerticalAlignment="Center" />
       </StackPanel>
@@ -85,7 +86,7 @@
                          Opacity="0.8"
                          TextTrimming="CharacterEllipsis"
                          IsVisible="{Binding !Is3DPreviewMode.Value}"
-                         Text="左ドラッグ: Port/Relay移動 (Shift:0.1m) | 右/中ドラッグ: パン | ホイール: ズーム" />
+                         Text="左ドラッグ: 進路端子 / 中継点移動 (Shift:0.1m) | 右/中ドラッグ: パン | ホイール: ズーム" />
               <TextBlock Grid.Column="1"
                          VerticalAlignment="Center"
                          FontSize="11"
@@ -99,7 +100,7 @@
                           Spacing="6"
                           VerticalAlignment="Center"
                           IsVisible="{Binding Is3DPreviewMode.Value}">
-                <CheckBox Content="ネット"
+                <CheckBox Content="ネットワーク"
                           FontSize="11"
                           IsChecked="{Binding Show3DNetworkOverlay.Value, Mode=TwoWay}" />
                 <Button Content="視点リセット"
@@ -124,10 +125,10 @@
                   SelectedIndex="{Binding SelectedEditorTabIndex.Value, Mode=TwoWay}"
                   IsEnabled="{Binding IsEditable.Value}">
         <!-- 1. Ports Tab -->
-        <TabItem Header="ポート">
+        <TabItem Header="進路端子">
           <Grid RowDefinitions="Auto,*" RowSpacing="6" Margin="0,6,0,0">
             <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="6">
-              <Button Content="+ Port" Command="{Binding AddPortCommand}" />
+              <Button Content="+ 端子" Command="{Binding AddPortCommand}" />
               <Button Content="上へ" Command="{Binding MovePortUpCommand}" />
               <Button Content="下へ" Command="{Binding MovePortDownCommand}" />
               <Button Content="削除" Command="{Binding RemovePortCommand}" />
@@ -144,17 +145,17 @@
 
               <ScrollViewer Grid.Column="1" IsEnabled="{Binding HasSelectedPort.Value}">
                 <StackPanel Spacing="6" Margin="4">
-                  <TextBlock Text="Port Key" FontSize="12" />
+                  <TextBlock Text="端子キー" FontSize="12" />
                   <TextBox Text="{Binding PortKey.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-                  <TextBlock Text="LaneLayoutKey" FontSize="12" />
+                  <TextBlock Text="進路レイアウト" FontSize="12" />
                   <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding AvailableLaneLayoutKeys}" SelectedItem="{Binding PortLayoutKey.Value, Mode=TwoWay}" />
-                  <TextBlock Text="ローカル座標 (X, Y, Z)" FontSize="12" />
+                  <TextBlock Text="位置 (X, Y, Z)" FontSize="12" />
                   <Grid ColumnDefinitions="*,4,*,4,*">
                     <NumericUpDown Grid.Column="0" Value="{Binding PortX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
                     <NumericUpDown Grid.Column="2" Value="{Binding PortY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
                     <NumericUpDown Grid.Column="4" Value="{Binding PortZ.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
                   </Grid>
-                  <TextBlock Text="回転角 (° RotationX, RotationY, RotationZ)" FontSize="12" />
+                  <TextBlock Text="回転 (° X, Y, Z)" FontSize="12" />
                   <Grid ColumnDefinitions="*,4,*,4,*">
                     <NumericUpDown Grid.Column="0" Value="{Binding PortRotX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.##" />
                     <NumericUpDown Grid.Column="2" Value="{Binding PortRotY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.##" />
@@ -167,10 +168,10 @@
         </TabItem>
 
         <!-- 2. Relays Tab -->
-        <TabItem Header="中継 (Relay)">
+        <TabItem Header="進路中継点">
           <Grid RowDefinitions="Auto,*" RowSpacing="6" Margin="0,6,0,0">
             <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="6">
-              <Button Content="+ Relay" Command="{Binding AddRelayCommand}" />
+              <Button Content="+ 中継点" Command="{Binding AddRelayCommand}" />
               <Button Content="削除" Command="{Binding RemoveRelayCommand}" />
             </StackPanel>
 
@@ -185,19 +186,19 @@
 
               <ScrollViewer Grid.Column="1" IsEnabled="{Binding HasSelectedRelay.Value}">
                 <StackPanel Spacing="6" Margin="4">
-                  <TextBlock Text="InputKey" FontSize="12" />
+                  <TextBlock Text="入力キー" FontSize="12" />
                   <TextBox Text="{Binding RelayInputKey.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-                  <TextBlock Text="OutputKey" FontSize="12" />
+                  <TextBlock Text="出力キー" FontSize="12" />
                   <TextBox Text="{Binding RelayOutputKey.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-                  <TextBlock Text="LaneLayoutKey" FontSize="12" />
+                  <TextBlock Text="進路レイアウト" FontSize="12" />
                   <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding AvailableLaneLayoutKeys}" SelectedItem="{Binding RelayLayoutKey.Value, Mode=TwoWay}" />
-                  <TextBlock Text="ローカル座標 (X, Y, Z)" FontSize="12" />
+                  <TextBlock Text="位置 (X, Y, Z)" FontSize="12" />
                   <Grid ColumnDefinitions="*,4,*,4,*">
                     <NumericUpDown Grid.Column="0" Value="{Binding RelayX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
                     <NumericUpDown Grid.Column="2" Value="{Binding RelayY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
                     <NumericUpDown Grid.Column="4" Value="{Binding RelayZ.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
                   </Grid>
-                  <TextBlock Text="回転角 (° RotationX, RotationY, RotationZ)" FontSize="12" />
+                  <TextBlock Text="回転 (° X, Y, Z)" FontSize="12" />
                   <Grid ColumnDefinitions="*,4,*,4,*">
                     <NumericUpDown Grid.Column="0" Value="{Binding RelayRotX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.##" />
                     <NumericUpDown Grid.Column="2" Value="{Binding RelayRotY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.##" />
@@ -210,10 +211,10 @@
         </TabItem>
 
         <!-- 3. Wired Paths (Wire) Tab -->
-        <TabItem Header="パス (Wire)">
+        <TabItem Header="進路パス">
           <Grid RowDefinitions="Auto,120,*" RowSpacing="6" Margin="0,6,0,0">
             <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="6">
-              <Button Content="+ Wire" Command="{Binding AddPathCommand}" />
+              <Button Content="+ 進路パス" Command="{Binding AddPathCommand}" />
               <Button Content="削除" Command="{Binding RemovePathCommand}" />
             </StackPanel>
 
@@ -227,30 +228,30 @@
 
             <ScrollViewer Grid.Row="2" IsEnabled="{Binding HasSelectedPath.Value}">
               <StackPanel Spacing="8" Margin="4">
-                <Grid ColumnDefinitions="90,*,70,*" ColumnSpacing="6" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4">
-                  <TextBlock Grid.Row="0" Grid.Column="0" Text="Path Key" VerticalAlignment="Center" FontSize="12" />
+                <Grid ColumnDefinitions="90,*,75,*" ColumnSpacing="6" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4">
+                  <TextBlock Grid.Row="0" Grid.Column="0" Text="パスキー" VerticalAlignment="Center" FontSize="12" />
                   <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding PathKey.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-                  <TextBlock Grid.Row="0" Grid.Column="2" Text="TrafficDens" VerticalAlignment="Center" FontSize="12" />
+                  <TextBlock Grid.Row="0" Grid.Column="2" Text="交通量倍率" VerticalAlignment="Center" FontSize="12" />
                   <Grid Grid.Row="0" Grid.Column="3" ColumnDefinitions="*,Auto" ColumnSpacing="4">
                     <NumericUpDown Grid.Column="0" Value="{Binding PathTrafficDensityFactor.Value, Mode=TwoWay}" ShowButtonSpinner="False" FormatString="0.##" Minimum="0" Watermark="(未設定)" />
                     <Button Grid.Column="1" Content="×" Padding="6,2" Command="{Binding ClearTrafficDensityCommand}" />
                   </Grid>
 
-                  <TextBlock Grid.Row="1" Grid.Column="0" Text="From Port" VerticalAlignment="Center" FontSize="12" />
+                  <TextBlock Grid.Row="1" Grid.Column="0" Text="始点端子" VerticalAlignment="Center" FontSize="12" />
                   <ComboBox Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding AvailablePortKeys}" SelectedItem="{Binding PathFromPortKey.Value, Mode=TwoWay}" />
-                  <TextBlock Grid.Row="1" Grid.Column="2" Text="Pin" VerticalAlignment="Center" FontSize="12" />
+                  <TextBlock Grid.Row="1" Grid.Column="2" Text="ピン" VerticalAlignment="Center" FontSize="12" />
                   <NumericUpDown Grid.Row="1" Grid.Column="3" Value="{Binding PathFromPinIndex.Value, Mode=TwoWay}" Minimum="0" FormatString="0" ShowButtonSpinner="False" />
 
-                  <TextBlock Grid.Row="2" Grid.Column="0" Text="To Port" VerticalAlignment="Center" FontSize="12" />
+                  <TextBlock Grid.Row="2" Grid.Column="0" Text="終点端子" VerticalAlignment="Center" FontSize="12" />
                   <ComboBox Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding AvailablePortKeys}" SelectedItem="{Binding PathToPortKey.Value, Mode=TwoWay}" />
-                  <TextBlock Grid.Row="2" Grid.Column="2" Text="Pin" VerticalAlignment="Center" FontSize="12" />
+                  <TextBlock Grid.Row="2" Grid.Column="2" Text="ピン" VerticalAlignment="Center" FontSize="12" />
                   <NumericUpDown Grid.Row="2" Grid.Column="3" Value="{Binding PathToPinIndex.Value, Mode=TwoWay}" Minimum="0" FormatString="0" ShowButtonSpinner="False" />
                 </Grid>
 
                 <!-- Path Segments -->
-                <TextBlock Text="曲線セグメント (Segments)" FontWeight="SemiBold" FontSize="12" />
+                <TextBlock Text="セグメント" FontWeight="SemiBold" FontSize="12" />
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                  <Button Content="+ Seg" Padding="6,2" Command="{Binding AddPathSegmentCommand}" />
+                  <Button Content="+ セグメント" Padding="6,2" Command="{Binding AddPathSegmentCommand}" />
                   <Button Content="削除" Padding="6,2" Command="{Binding RemovePathSegmentCommand}" />
                 </StackPanel>
                 <ListBox MaxHeight="90" ItemsSource="{Binding PathSegments}" SelectedItem="{Binding SelectedPathSegment.Value, Mode=TwoWay}">
@@ -262,9 +263,15 @@
                 </ListBox>
                 <StackPanel Spacing="4" IsEnabled="{Binding HasSelectedPathSegment.Value}">
                   <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="6">
-                    <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" ItemsSource="{Binding PathSegmentKinds}" SelectedItem="{Binding PathSegKind.Value, Mode=TwoWay}" />
-                    <TextBlock Grid.Column="1" Text="out var:" VerticalAlignment="Center" FontSize="11.5" />
-                    <TextBox Grid.Column="2" Text="{Binding PathSegAnchorId.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Watermark="例: s1" />
+                    <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" ItemsSource="{Binding PathSegmentKinds}" SelectedItem="{Binding PathSegKind.Value, Mode=TwoWay}">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="templates:JunctionCurveSegmentKind">
+                          <TextBlock Text="{Binding Converter={StaticResource EnumDisplayLabelConverter}}" />
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Grid.Column="1" Text="アンカーID:" VerticalAlignment="Center" FontSize="11.5" />
+                    <TextBox Grid.Column="2" Text="{Binding PathSegAnchorId.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Watermark="例: p1 (省略可)" />
                   </Grid>
                   <StackPanel IsVisible="{Binding PathSegHasTargetPose.Value}" Spacing="4">
                     <Grid ColumnDefinitions="*,4,*,4,*">
@@ -279,15 +286,15 @@
                     </Grid>
                   </StackPanel>
                   <Grid ColumnDefinitions="100,*" IsVisible="{Binding PathSegIsBezier.Value}">
-                    <TextBlock Grid.Column="0" Text="HandleScale" VerticalAlignment="Center" FontSize="11.5" />
+                    <TextBlock Grid.Column="0" Text="ハンドル倍率" VerticalAlignment="Center" FontSize="11.5" />
                     <NumericUpDown Grid.Column="1" Value="{Binding PathSegHandleScale.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Minimum="0.05" FormatString="0.##" ShowButtonSpinner="False" />
                   </Grid>
                 </StackPanel>
 
                 <!-- Path Width -->
-                <TextBlock Text="レーン幅 (Width)" FontWeight="SemiBold" FontSize="12" Margin="0,4,0,0" />
+                <TextBlock Text="進路幅" FontWeight="SemiBold" FontSize="12" Margin="0,4,0,0" />
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                  <Button Content="+ Width" Padding="6,2" Command="{Binding AddPathWidthCommand}" />
+                  <Button Content="+ 進路幅" Padding="6,2" Command="{Binding AddPathWidthCommand}" />
                   <Button Content="削除" Padding="6,2" Command="{Binding RemovePathWidthCommand}" />
                 </StackPanel>
                 <ListBox MaxHeight="80" ItemsSource="{Binding PathWidths}" SelectedItem="{Binding SelectedPathWidth.Value, Mode=TwoWay}">
@@ -299,14 +306,20 @@
                 </ListBox>
                 <StackPanel Spacing="4" IsEnabled="{Binding HasSelectedPathWidth.Value}">
                   <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="6">
-                    <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" ItemsSource="{Binding WidthSegmentKinds}" SelectedItem="{Binding WidthKind.Value, Mode=TwoWay}" />
-                    <TextBlock Grid.Column="1" Text="out var:" VerticalAlignment="Center" FontSize="11.5" />
-                    <TextBox Grid.Column="2" Text="{Binding WidthAnchorId.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+                    <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" ItemsSource="{Binding WidthSegmentKinds}" SelectedItem="{Binding WidthKind.Value, Mode=TwoWay}">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="templates:JunctionWidthSegmentKind">
+                          <TextBlock Text="{Binding Converter={StaticResource EnumDisplayLabelConverter}}" />
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Grid.Column="1" Text="アンカーID:" VerticalAlignment="Center" FontSize="11.5" />
+                    <TextBox Grid.Column="2" Text="{Binding WidthAnchorId.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Watermark="例: w1 (省略可)" />
                   </Grid>
                   <Grid ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="6" IsVisible="{Binding WidthIsTransition.Value}">
-                    <TextBlock Grid.Column="0" Text="Left" VerticalAlignment="Center" FontSize="11.5" />
+                    <TextBlock Grid.Column="0" Text="左側の幅" VerticalAlignment="Center" FontSize="11.5" />
                     <NumericUpDown Grid.Column="1" Value="{Binding WidthLeft.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
-                    <TextBlock Grid.Column="2" Text="Right" VerticalAlignment="Center" FontSize="11.5" />
+                    <TextBlock Grid.Column="2" Text="右側の幅" VerticalAlignment="Center" FontSize="11.5" />
                     <NumericUpDown Grid.Column="3" Value="{Binding WidthRight.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
                   </Grid>
                   <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
@@ -316,9 +329,9 @@
                 </StackPanel>
 
                 <!-- Path Extrusions & Props -->
-                <TextBlock Text="パス押し出し (PutExtrusion)" FontWeight="SemiBold" FontSize="12" Margin="0,4,0,0" />
+                <TextBlock Text="断面押し出し" FontWeight="SemiBold" FontSize="12" Margin="0,4,0,0" />
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                  <Button Content="+ Extrusion" Padding="6,2" Command="{Binding AddPathExtrusionCommand}" />
+                  <Button Content="+ 押し出し" Padding="6,2" Command="{Binding AddPathExtrusionCommand}" />
                   <Button Content="上へ" Padding="6,2" Command="{Binding MovePathExtrusionUpCommand}" />
                   <Button Content="下へ" Padding="6,2" Command="{Binding MovePathExtrusionDownCommand}" />
                   <Button Content="削除" Padding="6,2" Command="{Binding RemovePathExtrusionCommand}" />
@@ -333,29 +346,29 @@
                 <StackPanel Spacing="4" IsEnabled="{Binding HasSelectedPathExtrusion.Value}">
                   <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
                     <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" ItemsSource="{Binding AvailableCrossSectionKeys}" SelectedItem="{Binding PathExtCrossSectionKey.Value, Mode=TwoWay}" />
-                    <TextBox Grid.Column="1" Text="{Binding PathExtKey.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Watermark="Rule Key" />
+                    <TextBox Grid.Column="1" Text="{Binding PathExtKey.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Watermark="キー" />
                   </Grid>
                   <Grid ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="6">
-                    <TextBlock Grid.Column="0" Text="dx:" VerticalAlignment="Center" FontSize="11.5" />
+                    <TextBlock Grid.Column="0" Text="オフセット X:" VerticalAlignment="Center" FontSize="11.5" />
                     <NumericUpDown Grid.Column="1" Value="{Binding PathExtOffsetX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
-                    <TextBlock Grid.Column="2" Text="dy:" VerticalAlignment="Center" FontSize="11.5" />
+                    <TextBlock Grid.Column="2" Text="オフセット Y:" VerticalAlignment="Center" FontSize="11.5" />
                     <NumericUpDown Grid.Column="3" Value="{Binding PathExtOffsetY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
                   </Grid>
                   <Grid ColumnDefinitions="Auto,*,*" ColumnSpacing="6">
-                    <TextBlock Grid.Column="0" Text="From:" VerticalAlignment="Center" FontSize="11.5" />
+                    <TextBlock Grid.Column="0" Text="開始:" VerticalAlignment="Center" FontSize="11.5" />
                     <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding AvailablePathAnchorOptions}" SelectedItem="{Binding PathExtFromAnchor.Value, Mode=TwoWay}" />
                     <NumericUpDown Grid.Column="2" Value="{Binding PathExtFromOffset.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
                   </Grid>
                   <Grid ColumnDefinitions="Auto,*,*" ColumnSpacing="6">
-                    <CheckBox Grid.Column="0" Content="To:" IsChecked="{Binding PathExtHasTo.Value, Mode=TwoWay}" FontSize="11.5" />
+                    <CheckBox Grid.Column="0" Content="終了:" IsChecked="{Binding PathExtHasTo.Value, Mode=TwoWay}" FontSize="11.5" />
                     <ComboBox Grid.Column="1" IsEnabled="{Binding PathExtHasTo.Value}" HorizontalAlignment="Stretch" ItemsSource="{Binding AvailablePathAnchorOptions}" SelectedItem="{Binding PathExtToAnchor.Value, Mode=TwoWay}" />
                     <NumericUpDown Grid.Column="2" IsEnabled="{Binding PathExtHasTo.Value}" Value="{Binding PathExtToOffset.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
                   </Grid>
                 </StackPanel>
 
-                <TextBlock Text="パス反復プロップ (PutProp)" FontWeight="SemiBold" FontSize="12" Margin="0,4,0,0" />
+                <TextBlock Text="プロップ" FontWeight="SemiBold" FontSize="12" Margin="0,4,0,0" />
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                  <Button Content="+ Prop" Padding="6,2" Command="{Binding AddPathPropCommand}" />
+                  <Button Content="+ プロップ" Padding="6,2" Command="{Binding AddPathPropCommand}" />
                   <Button Content="上へ" Padding="6,2" Command="{Binding MovePathPropUpCommand}" />
                   <Button Content="下へ" Padding="6,2" Command="{Binding MovePathPropDownCommand}" />
                   <Button Content="削除" Padding="6,2" Command="{Binding RemovePathPropCommand}" />
@@ -374,9 +387,9 @@
                     <NumericUpDown Grid.Column="1" Value="{Binding PathPropFromOffset.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
                   </Grid>
                   <Grid ColumnDefinitions="*,4,*,4,*">
-                    <NumericUpDown Grid.Column="0" Value="{Binding PathPropSpan.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" Watermark="Span" />
-                    <NumericUpDown Grid.Column="2" Value="{Binding PathPropInterval.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" Watermark="Interval" />
-                    <NumericUpDown Grid.Column="4" Value="{Binding PathPropCount.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0" Minimum="0" Watermark="Count(0=∞)" />
+                    <NumericUpDown Grid.Column="0" Value="{Binding PathPropSpan.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" Watermark="区間長" />
+                    <NumericUpDown Grid.Column="2" Value="{Binding PathPropInterval.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" Watermark="間隔" />
+                    <NumericUpDown Grid.Column="4" Value="{Binding PathPropCount.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0" Minimum="0" Watermark="最大個数(0=∞)" />
                   </Grid>
                 </StackPanel>
               </StackPanel>
@@ -385,10 +398,10 @@
         </TabItem>
 
         <!-- 4. Auxiliary Curves (AddCurve) Tab -->
-        <TabItem Header="補助曲線 (AddCurve)">
+        <TabItem Header="補助曲線">
           <Grid RowDefinitions="Auto,110,*" RowSpacing="6" Margin="0,6,0,0">
             <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="6">
-              <Button Content="+ AddCurve" Command="{Binding AddCurveCommand}" />
+              <Button Content="+ 補助曲線" Command="{Binding AddCurveCommand}" />
               <Button Content="削除" Command="{Binding RemoveCurveCommand}" />
             </StackPanel>
 
@@ -403,18 +416,24 @@
             <ScrollViewer Grid.Row="2" IsEnabled="{Binding HasSelectedCurve.Value}">
               <StackPanel Spacing="8" Margin="4">
                 <Grid ColumnDefinitions="80,*,80,*" ColumnSpacing="6" RowDefinitions="Auto,Auto" RowSpacing="4">
-                  <TextBlock Grid.Row="0" Grid.Column="0" Text="Curve Key" VerticalAlignment="Center" FontSize="12" />
+                  <TextBlock Grid.Row="0" Grid.Column="0" Text="キー" VerticalAlignment="Center" FontSize="12" />
                   <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding CurveKey.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-                  <TextBlock Grid.Row="0" Grid.Column="2" Text="Origin" VerticalAlignment="Center" FontSize="12" />
-                  <ComboBox Grid.Row="0" Grid.Column="3" HorizontalAlignment="Stretch" ItemsSource="{Binding CurveOriginKinds}" SelectedItem="{Binding CurveOriginKind.Value, Mode=TwoWay}" />
+                  <TextBlock Grid.Row="0" Grid.Column="2" Text="基準位置" VerticalAlignment="Center" FontSize="12" />
+                  <ComboBox Grid.Row="0" Grid.Column="3" HorizontalAlignment="Stretch" ItemsSource="{Binding CurveOriginKinds}" SelectedItem="{Binding CurveOriginKind.Value, Mode=TwoWay}">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="templates:JunctionCurveOriginKind">
+                        <TextBlock Text="{Binding Converter={StaticResource EnumDisplayLabelConverter}}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
                 </Grid>
 
                 <StackPanel Spacing="4" IsVisible="{Binding CurveOriginIsPortPin.Value}">
                   <Grid ColumnDefinitions="*,Auto,*,Auto" ColumnSpacing="6">
                     <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" ItemsSource="{Binding AvailablePortKeys}" SelectedItem="{Binding CurveOriginPortKey.Value, Mode=TwoWay}" />
-                    <TextBlock Grid.Column="1" Text="Pin:" VerticalAlignment="Center" FontSize="12" />
+                    <TextBlock Grid.Column="1" Text="ピン:" VerticalAlignment="Center" FontSize="12" />
                     <NumericUpDown Grid.Column="2" Value="{Binding CurveOriginPinIndex.Value, Mode=TwoWay}" Minimum="0" FormatString="0" ShowButtonSpinner="False" />
-                    <CheckBox Grid.Column="3" Content="相対オフセット" IsChecked="{Binding CurveOriginHasOffset.Value, Mode=TwoWay}" FontSize="11.5" />
+                    <CheckBox Grid.Column="3" Content="オフセット指定" IsChecked="{Binding CurveOriginHasOffset.Value, Mode=TwoWay}" FontSize="11.5" />
                   </Grid>
                 </StackPanel>
 
@@ -432,9 +451,9 @@
                 </StackPanel>
 
                 <!-- Aux Curve Segments -->
-                <TextBlock Text="セグメント (StraightTo / BezierTo)" FontWeight="SemiBold" FontSize="12" />
+                <TextBlock Text="セグメント" FontWeight="SemiBold" FontSize="12" />
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                  <Button Content="+ Seg" Padding="6,2" Command="{Binding AddCurveSegmentCommand}" />
+                  <Button Content="+ セグメント" Padding="6,2" Command="{Binding AddCurveSegmentCommand}" />
                   <Button Content="削除" Padding="6,2" Command="{Binding RemoveCurveSegmentCommand}" />
                 </StackPanel>
                 <ListBox MaxHeight="85" ItemsSource="{Binding CurveSegments}" SelectedItem="{Binding SelectedCurveSegment.Value, Mode=TwoWay}">
@@ -446,9 +465,15 @@
                 </ListBox>
                 <StackPanel Spacing="4" IsEnabled="{Binding HasSelectedCurveSegment.Value}">
                   <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="6">
-                    <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" ItemsSource="{Binding AuxSegmentKinds}" SelectedItem="{Binding CurveSegKind.Value, Mode=TwoWay}" />
-                    <TextBlock Grid.Column="1" Text="out var:" VerticalAlignment="Center" FontSize="11.5" />
-                    <TextBox Grid.Column="2" Text="{Binding CurveSegAnchorId.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+                    <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" ItemsSource="{Binding AuxSegmentKinds}" SelectedItem="{Binding CurveSegKind.Value, Mode=TwoWay}">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="templates:JunctionCurveSegmentKind">
+                          <TextBlock Text="{Binding Converter={StaticResource EnumDisplayLabelConverter}}" />
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Grid.Column="1" Text="アンカーID:" VerticalAlignment="Center" FontSize="11.5" />
+                    <TextBox Grid.Column="2" Text="{Binding CurveSegAnchorId.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Watermark="例: c1 (省略可)" />
                   </Grid>
                   <Grid ColumnDefinitions="*,4,*,4,*">
                     <NumericUpDown Grid.Column="0" Value="{Binding CurveSegX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
@@ -461,15 +486,15 @@
                     <NumericUpDown Grid.Column="4" Value="{Binding CurveSegRotZ.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.##" />
                   </Grid>
                   <Grid ColumnDefinitions="100,*" IsVisible="{Binding CurveSegIsBezier.Value}">
-                    <TextBlock Grid.Column="0" Text="HandleScale" VerticalAlignment="Center" FontSize="11.5" />
+                    <TextBlock Grid.Column="0" Text="ハンドル倍率" VerticalAlignment="Center" FontSize="11.5" />
                     <NumericUpDown Grid.Column="1" Value="{Binding CurveSegHandleScale.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Minimum="0.05" FormatString="0.##" ShowButtonSpinner="False" />
                   </Grid>
                 </StackPanel>
 
                 <!-- Aux Curve Extrusions (Crosswalks & Stop-lines) -->
-                <TextBlock Text="押し出し (横断歩道・停止線等 PutExtrusion)" FontWeight="SemiBold" FontSize="12" Margin="0,4,0,0" />
+                <TextBlock Text="断面押し出し（横断歩道・停止線等）" FontWeight="SemiBold" FontSize="12" Margin="0,4,0,0" />
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                  <Button Content="+ Extrusion" Padding="6,2" Command="{Binding AddCurveExtrusionCommand}" />
+                  <Button Content="+ 押し出し" Padding="6,2" Command="{Binding AddCurveExtrusionCommand}" />
                   <Button Content="上へ" Padding="6,2" Command="{Binding MoveCurveExtrusionUpCommand}" />
                   <Button Content="下へ" Padding="6,2" Command="{Binding MoveCurveExtrusionDownCommand}" />
                   <Button Content="削除" Padding="6,2" Command="{Binding RemoveCurveExtrusionCommand}" />
@@ -484,30 +509,30 @@
                 <StackPanel Spacing="4" IsEnabled="{Binding HasSelectedCurveExtrusion.Value}">
                   <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
                     <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" ItemsSource="{Binding AvailableCrossSectionKeys}" SelectedItem="{Binding CurveExtCrossSectionKey.Value, Mode=TwoWay}" />
-                    <TextBox Grid.Column="1" Text="{Binding CurveExtKey.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Watermark="Rule Key" />
+                    <TextBox Grid.Column="1" Text="{Binding CurveExtKey.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Watermark="キー" />
                   </Grid>
                   <Grid ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="6">
-                    <TextBlock Grid.Column="0" Text="dx:" VerticalAlignment="Center" FontSize="11.5" />
+                    <TextBlock Grid.Column="0" Text="オフセット X:" VerticalAlignment="Center" FontSize="11.5" />
                     <NumericUpDown Grid.Column="1" Value="{Binding CurveExtOffsetX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
-                    <TextBlock Grid.Column="2" Text="dy:" VerticalAlignment="Center" FontSize="11.5" />
+                    <TextBlock Grid.Column="2" Text="オフセット Y:" VerticalAlignment="Center" FontSize="11.5" />
                     <NumericUpDown Grid.Column="3" Value="{Binding CurveExtOffsetY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
                   </Grid>
                   <Grid ColumnDefinitions="Auto,*,*" ColumnSpacing="6">
-                    <TextBlock Grid.Column="0" Text="From:" VerticalAlignment="Center" FontSize="11.5" />
+                    <TextBlock Grid.Column="0" Text="開始:" VerticalAlignment="Center" FontSize="11.5" />
                     <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding AvailableCurveAnchorOptions}" SelectedItem="{Binding CurveExtFromAnchor.Value, Mode=TwoWay}" />
                     <NumericUpDown Grid.Column="2" Value="{Binding CurveExtFromOffset.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
                   </Grid>
                   <Grid ColumnDefinitions="Auto,*,*" ColumnSpacing="6">
-                    <CheckBox Grid.Column="0" Content="To:" IsChecked="{Binding CurveExtHasTo.Value, Mode=TwoWay}" FontSize="11.5" />
+                    <CheckBox Grid.Column="0" Content="終了:" IsChecked="{Binding CurveExtHasTo.Value, Mode=TwoWay}" FontSize="11.5" />
                     <ComboBox Grid.Column="1" IsEnabled="{Binding CurveExtHasTo.Value}" HorizontalAlignment="Stretch" ItemsSource="{Binding AvailableCurveAnchorOptions}" SelectedItem="{Binding CurveExtToAnchor.Value, Mode=TwoWay}" />
                     <NumericUpDown Grid.Column="2" IsEnabled="{Binding CurveExtHasTo.Value}" Value="{Binding CurveExtToOffset.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
                   </Grid>
                 </StackPanel>
 
                 <!-- Aux Curve Props -->
-                <TextBlock Text="反復プロップ (PutProp)" FontWeight="SemiBold" FontSize="12" Margin="0,4,0,0" />
+                <TextBlock Text="プロップ" FontWeight="SemiBold" FontSize="12" Margin="0,4,0,0" />
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                  <Button Content="+ Prop" Padding="6,2" Command="{Binding AddCurvePropCommand}" />
+                  <Button Content="+ プロップ" Padding="6,2" Command="{Binding AddCurvePropCommand}" />
                   <Button Content="上へ" Padding="6,2" Command="{Binding MoveCurvePropUpCommand}" />
                   <Button Content="下へ" Padding="6,2" Command="{Binding MoveCurvePropDownCommand}" />
                   <Button Content="削除" Padding="6,2" Command="{Binding RemoveCurvePropCommand}" />
@@ -526,9 +551,9 @@
                     <NumericUpDown Grid.Column="1" Value="{Binding CurvePropFromOffset.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
                   </Grid>
                   <Grid ColumnDefinitions="*,4,*,4,*">
-                    <NumericUpDown Grid.Column="0" Value="{Binding CurvePropSpan.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
-                    <NumericUpDown Grid.Column="2" Value="{Binding CurvePropInterval.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
-                    <NumericUpDown Grid.Column="4" Value="{Binding CurvePropCount.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0" Minimum="0" />
+                    <NumericUpDown Grid.Column="0" Value="{Binding CurvePropSpan.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" Watermark="区間長" />
+                    <NumericUpDown Grid.Column="2" Value="{Binding CurvePropInterval.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" Watermark="間隔" />
+                    <NumericUpDown Grid.Column="4" Value="{Binding CurvePropCount.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0" Minimum="0" Watermark="最大個数(0=∞)" />
                   </Grid>
                 </StackPanel>
               </StackPanel>
@@ -537,10 +562,10 @@
         </TabItem>
 
         <!-- 5. Static Props Tab -->
-        <TabItem Header="静的プロップ">
+        <TabItem Header="プロップ (単発)">
           <Grid RowDefinitions="Auto,*" RowSpacing="6" Margin="0,6,0,0">
             <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="6">
-              <Button Content="+ Prop" Command="{Binding AddStaticPropCommand}" />
+              <Button Content="+ プロップ" Command="{Binding AddStaticPropCommand}" />
               <Button Content="上へ" Command="{Binding MoveStaticPropUpCommand}" />
               <Button Content="下へ" Command="{Binding MoveStaticPropDownCommand}" />
               <Button Content="削除" Command="{Binding RemoveStaticPropCommand}" />
@@ -557,15 +582,15 @@
 
               <ScrollViewer Grid.Column="1" IsEnabled="{Binding HasSelectedStaticProp.Value}">
                 <StackPanel Spacing="6" Margin="4">
-                  <TextBlock Text="ModelKey" FontSize="12" />
+                  <TextBlock Text="モデルキー" FontSize="12" />
                   <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding AvailableModelKeys}" SelectedItem="{Binding StaticPropModelKey.Value, Mode=TwoWay}" />
-                  <TextBlock Text="ローカル座標 (X, Y, Z)" FontSize="12" />
+                  <TextBlock Text="位置 (X, Y, Z)" FontSize="12" />
                   <Grid ColumnDefinitions="*,4,*,4,*">
                     <NumericUpDown Grid.Column="0" Value="{Binding StaticPropX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
                     <NumericUpDown Grid.Column="2" Value="{Binding StaticPropY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
                     <NumericUpDown Grid.Column="4" Value="{Binding StaticPropZ.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
                   </Grid>
-                  <TextBlock Text="回転角 (° RotationX, RotationY, RotationZ)" FontSize="12" />
+                  <TextBlock Text="回転 (° X, Y, Z)" FontSize="12" />
                   <Grid ColumnDefinitions="*,4,*,4,*">
                     <NumericUpDown Grid.Column="0" Value="{Binding StaticPropRotX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.##" />
                     <NumericUpDown Grid.Column="2" Value="{Binding StaticPropRotY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.##" />

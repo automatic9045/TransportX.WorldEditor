@@ -2532,7 +2532,7 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
         string defaultModel = AvailableModelKeys.FirstOrDefault() ?? string.Empty;
         Workspace.MutateJunctionTemplate(
             TemplateKey,
-            "静的プロップを追加",
+            "プロップ (単発) を追加",
             draft => draft.Props.Add(new JunctionStaticPropPlacement(defaultModel, PoseDegreesModel.Identity)));
         SelectedStaticProp.Value = StaticProps.LastOrDefault();
     }
@@ -2547,7 +2547,7 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
 
         Workspace.MutateJunctionTemplate(
             TemplateKey,
-            "静的プロップを削除",
+            "プロップ (単発) を削除",
             draft =>
             {
                 if (0 <= row.Index && row.Index < draft.Props.Count)
@@ -2569,7 +2569,7 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
             static doc => doc.Props,
             row.Index,
             delta,
-            "静的プロップの順序を変更",
+            "プロップ (単発) の順序を変更",
             out int nextIdx)
             && 0 <= nextIdx
             && nextIdx < StaticProps.Count)
@@ -2723,7 +2723,7 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
 
         Workspace.MutateJunctionTemplate(
             TemplateKey,
-            "静的プロップを編集",
+            "プロップ (単発) を編集",
             draft =>
             {
                 if (0 <= row.Index && row.Index < draft.Props.Count)
