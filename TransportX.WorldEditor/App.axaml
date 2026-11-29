@@ -55,6 +55,51 @@
             <Setter Property="Stretch" Value="Uniform" />
             <Setter Property="Margin" Value="0" />
         </Style>
+        <Style Selector="TabControl.compact-subtabs TabItem">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="MinHeight" Value="28" />
+        </Style>
+        <Style Selector="ToggleButton.tool-toggle, ToggleButton.preview-mode-toggle, ToggleButton.inspector-choice, ToggleButton.hierarchy-tab">
+            <Setter Property="Background" Value="#252A34" />
+            <Setter Property="BorderBrush" Value="#3E4554" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="#D6DCE8" />
+        </Style>
+        <Style Selector="ToggleButton.tool-toggle">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Padding" Value="7,3" />
+            <Setter Property="Background" Value="#2D3139" />
+            <Setter Property="BorderBrush" Value="#464C59" />
+            <Setter Property="Foreground" Value="#DCE2EC" />
+        </Style>
+        <Style Selector="ToggleButton.tool-toggle:disabled">
+            <Setter Property="Opacity" Value="0.42" />
+        </Style>
+        <Style Selector="ToggleButton.preview-mode-toggle">
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Padding" Value="8,2" />
+        </Style>
+        <Style Selector="ToggleButton.inspector-choice">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Padding" Value="6,3" />
+        </Style>
+        <Style Selector="ToggleButton.hierarchy-tab">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Padding" Value="4,3" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="ToggleButton.tool-toggle:checked, ToggleButton.preview-mode-toggle:checked, ToggleButton.inspector-choice:checked, ToggleButton.hierarchy-tab:checked">
+            <Setter Property="Background" Value="#0E639C" />
+            <Setter Property="BorderBrush" Value="#3794FF" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="ToggleButton.tool-toggle:checked /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.preview-mode-toggle:checked /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.inspector-choice:checked /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.hierarchy-tab:checked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#0E639C" />
+            <Setter Property="BorderBrush" Value="#3794FF" />
+        </Style>
     </Application.Styles>
 
     <Application.DataTemplates>

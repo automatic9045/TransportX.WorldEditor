@@ -5,32 +5,6 @@
              xmlns:controls="using:TransportX.WorldEditor.Views.Controls"
              x:Class="TransportX.WorldEditor.Views.Editors.JunctionTemplateEditorView"
              x:DataType="vm:JunctionTemplateEditorDocumentViewModel">
-  <UserControl.Styles>
-    <Style Selector="TabControl.compact-subtabs TabItem">
-      <Setter Property="FontSize" Value="12" />
-      <Setter Property="Padding" Value="8,4" />
-      <Setter Property="MinHeight" Value="28" />
-    </Style>
-    <Style Selector="ToggleButton.preview-mode-toggle">
-      <Setter Property="FontSize" Value="11.5" />
-      <Setter Property="Padding" Value="8,2" />
-      <Setter Property="Background" Value="#252A34" />
-      <Setter Property="BorderBrush" Value="#3E4554" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="Foreground" Value="#D6DCE8" />
-    </Style>
-    <Style Selector="ToggleButton.preview-mode-toggle:checked">
-      <Setter Property="Background" Value="#0E639C" />
-      <Setter Property="BorderBrush" Value="#3794FF" />
-      <Setter Property="Foreground" Value="#FFFFFF" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-    </Style>
-    <Style Selector="ToggleButton.preview-mode-toggle:checked /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="#0E639C" />
-      <Setter Property="BorderBrush" Value="#3794FF" />
-    </Style>
-  </UserControl.Styles>
-
   <Grid RowDefinitions="Auto,Auto,*" Margin="8" RowSpacing="6">
     <!-- Header -->
     <Border Grid.Row="0"

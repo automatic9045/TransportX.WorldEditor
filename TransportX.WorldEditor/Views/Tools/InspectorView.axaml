@@ -6,26 +6,6 @@
              xmlns:controls="using:TransportX.WorldEditor.Views.Controls"
              x:Class="TransportX.WorldEditor.Views.Tools.InspectorView"
              x:DataType="dockvm:InspectorToolViewModel">
-  <UserControl.Styles>
-    <Style Selector="ToggleButton.inspector-choice">
-      <Setter Property="FontSize" Value="11" />
-      <Setter Property="Padding" Value="6,3" />
-      <Setter Property="Background" Value="#252A34" />
-      <Setter Property="BorderBrush" Value="#3E4554" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="Foreground" Value="#D6DCE8" />
-    </Style>
-    <Style Selector="ToggleButton.inspector-choice:checked">
-      <Setter Property="Background" Value="#0E639C" />
-      <Setter Property="BorderBrush" Value="#3794FF" />
-      <Setter Property="Foreground" Value="#FFFFFF" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-    </Style>
-    <Style Selector="ToggleButton.inspector-choice:checked /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="#0E639C" />
-      <Setter Property="BorderBrush" Value="#3794FF" />
-    </Style>
-  </UserControl.Styles>
   <ScrollViewer>
     <StackPanel Spacing="10" Margin="8">
       <!-- Selected 3D Prop Inspector -->

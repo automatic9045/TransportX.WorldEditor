@@ -5,30 +5,6 @@
              xmlns:controls="using:TransportX.WorldEditor.Views.Controls"
              x:Class="TransportX.WorldEditor.Views.Documents.ViewportDocumentView"
              x:DataType="dockvm:ViewportDocumentViewModel">
-  <UserControl.Styles>
-    <Style Selector="ToggleButton.tool-toggle">
-      <Setter Property="FontSize" Value="12" />
-      <Setter Property="Padding" Value="7,3" />
-      <Setter Property="Background" Value="#2D3139" />
-      <Setter Property="BorderBrush" Value="#464C59" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="Foreground" Value="#DCE2EC" />
-    </Style>
-    <Style Selector="ToggleButton.tool-toggle:checked">
-      <Setter Property="Background" Value="#0E639C" />
-      <Setter Property="BorderBrush" Value="#3794FF" />
-      <Setter Property="Foreground" Value="#FFFFFF" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-    </Style>
-    <Style Selector="ToggleButton.tool-toggle:checked /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="#0E639C" />
-      <Setter Property="BorderBrush" Value="#3794FF" />
-    </Style>
-    <Style Selector="ToggleButton.tool-toggle:disabled">
-      <Setter Property="Opacity" Value="0.42" />
-    </Style>
-  </UserControl.Styles>
-
   <DockPanel>
     <!-- Top Viewport Toolbar (above HWND, zero Airspace conflict) -->
     <Border DockPanel.Dock="Top"

@@ -3,28 +3,6 @@
              xmlns:dockvm="using:TransportX.WorldEditor.ViewModels.Dock"
              x:Class="TransportX.WorldEditor.Views.Tools.SceneHierarchyView"
              x:DataType="dockvm:SceneHierarchyToolViewModel">
-  <UserControl.Styles>
-    <Style Selector="ToggleButton.hierarchy-tab">
-      <Setter Property="FontSize" Value="11" />
-      <Setter Property="Padding" Value="4,3" />
-      <Setter Property="HorizontalAlignment" Value="Stretch" />
-      <Setter Property="HorizontalContentAlignment" Value="Center" />
-      <Setter Property="Background" Value="#252A34" />
-      <Setter Property="BorderBrush" Value="#3E4554" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="Foreground" Value="#D6DCE8" />
-    </Style>
-    <Style Selector="ToggleButton.hierarchy-tab:checked">
-      <Setter Property="Background" Value="#0E639C" />
-      <Setter Property="BorderBrush" Value="#3794FF" />
-      <Setter Property="Foreground" Value="#FFFFFF" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-    </Style>
-    <Style Selector="ToggleButton.hierarchy-tab:checked /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="#0E639C" />
-      <Setter Property="BorderBrush" Value="#3794FF" />
-    </Style>
-  </UserControl.Styles>
   <DockPanel Margin="6">
     <StackPanel DockPanel.Dock="Top" Spacing="5" Margin="0,0,0,6">
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
