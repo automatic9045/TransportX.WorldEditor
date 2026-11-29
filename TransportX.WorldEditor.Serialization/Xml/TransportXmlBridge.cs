@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
@@ -17,12 +18,18 @@ namespace TransportX.WorldEditor.Serialization.Xml;
 /// </summary>
 internal static class TransportXmlBridge
 {
-    private static readonly UTF8Encoding Utf8NoBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+    private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
+    private static readonly ConcurrentDictionary<Type, XmlSerializer> SerializerCache = new();
+
+    private static XmlSerializer GetSerializer(Type dtoType)
+    {
+        return SerializerCache.GetOrAdd(dtoType, static t => new XmlSerializer(t));
+    }
 
     public static T? Deserialize<T>(string filePath, string xmlText, List<ParseDiagnostic> diagnostics)
         where T : class
     {
-        XmlSerializer serializer = new XmlSerializer(typeof(T));
+        XmlSerializer serializer = GetSerializer(typeof(T));
         try
         {
             using StringReader stringReader = new StringReader(xmlText);
@@ -63,8 +70,8 @@ internal static class TransportXmlBridge
 
     public static string Serialize<T>(T dto)
     {
-        XmlSerializer serializer = new XmlSerializer(typeof(T));
-        XmlWriterSettings settings = new XmlWriterSettings
+        XmlSerializer serializer = GetSerializer(typeof(T));
+        XmlWriterSettings settings = new()
         {
             Encoding = Utf8NoBom,
             Indent = true,
@@ -74,10 +81,10 @@ internal static class TransportXmlBridge
             OmitXmlDeclaration = false,
         };
 
-        using MemoryStream stream = new MemoryStream();
+        using MemoryStream stream = new();
         using (XmlWriter writer = XmlWriter.Create(stream, settings))
         {
-            XmlSerializerNamespaces namespaces = new XmlSerializerNamespaces();
+            XmlSerializerNamespaces namespaces = new();
             namespaces.Add(string.Empty, string.Empty);
             serializer.Serialize(writer, dto, namespaces);
         }
