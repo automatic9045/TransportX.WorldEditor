@@ -326,7 +326,7 @@ public static class WorldCsxSerializer
             {
                 InvocationExpressionSyntax call = calls[0];
                 SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
-                if (RoslynCsxHelpers.GetInvokedMethodName(call) == "PutProp"
+                if (RoslynCsxHelpers.GetInvokedMethodName(call) == CsxApiSymbols.PutProp
                     && (args.Count == 4 || args.Count == 7)
                     && RoslynCsxHelpers.TryGetString(args[0].Expression, out string modelKey)
                     && TryReadPose3Or6(args, 1, out PoseDegreesModel pose))
@@ -372,63 +372,62 @@ public static class WorldCsxSerializer
             AddLoad(extra);
         }
 
-        StringBuilder sb = new StringBuilder();
+        CsxCodeWriter writer = new();
 
         WorldPoseDegreesModel cam = document.Camera.Pose;
-        sb.Append("    Camera.Locate(")
-            .Append(cam.Chunk.X).Append(", ")
-            .Append(cam.Chunk.Z).Append(", ")
-            .Append(RoslynCsxHelpers.FormatPoseArgs(cam.LocalPose))
-            .Append(");\n");
+        writer.AppendCall(
+            CsxApiSymbols.Camera,
+            CsxApiSymbols.Locate,
+            CsxCodeWriter.FormatInt(cam.Chunk.X),
+            CsxCodeWriter.FormatInt(cam.Chunk.Z),
+            CsxCodeWriter.FormatPoseArgs(cam.LocalPose));
 
         if (document.Avatar is not null && !string.IsNullOrEmpty(document.Avatar.XmlPath))
         {
-            sb.Append("    Avatar.Load(").Append(RoslynCsxHelpers.FormatStringLiteral(document.Avatar.XmlPath)).Append(");\n");
+            writer.AppendCall(CsxApiSymbols.Avatar, CsxApiSymbols.Load, CsxCodeWriter.FormatString(document.Avatar.XmlPath));
             if (document.Avatar.InitialPose.HasValue)
             {
                 WorldPoseDegreesModel ap = document.Avatar.InitialPose.Value;
-                sb.Append("    Avatar.Locate(")
-                    .Append(ap.Chunk.X).Append(", ")
-                    .Append(ap.Chunk.Z).Append(", ")
-                    .Append(RoslynCsxHelpers.FormatPoseArgs(ap.LocalPose))
-                    .Append(");\n");
+                writer.AppendCall(
+                    CsxApiSymbols.Avatar,
+                    CsxApiSymbols.Locate,
+                    CsxCodeWriter.FormatInt(ap.Chunk.X),
+                    CsxCodeWriter.FormatInt(ap.Chunk.Z),
+                    CsxCodeWriter.FormatPoseArgs(ap.LocalPose));
             }
         }
 
         if (!string.IsNullOrEmpty(document.EnvironmentPath))
         {
-            sb.Append("    Environment.SetDefault(").Append(RoslynCsxHelpers.FormatStringLiteral(document.EnvironmentPath)).Append(");\n");
+            writer.AppendCall(CsxApiSymbols.Environment, CsxApiSymbols.SetDefault, CsxCodeWriter.FormatString(document.EnvironmentPath));
         }
 
         DirectionalLightModel light = document.DirectionalLight;
-        sb.Append("    DirectionalLight.SetColor(").Append(RoslynCsxHelpers.FormatStringLiteral(light.ColorHex)).Append(");\n");
-        sb.Append("    DirectionalLight.SetDirection(")
-            .Append(RoslynCsxHelpers.FormatNumber(light.DirectionX)).Append(", ")
-            .Append(RoslynCsxHelpers.FormatNumber(light.DirectionY)).Append(", ")
-            .Append(RoslynCsxHelpers.FormatNumber(light.DirectionZ)).Append(");\n");
-        sb.Append("    DirectionalLight.SetIntensity(").Append(RoslynCsxHelpers.FormatNumber(light.Intensity)).Append(");\n");
+        writer.AppendCall(CsxApiSymbols.DirectionalLight, CsxApiSymbols.SetColor, CsxCodeWriter.FormatString(light.ColorHex));
+        writer.AppendCall(
+            CsxApiSymbols.DirectionalLight,
+            CsxApiSymbols.SetDirection,
+            CsxCodeWriter.FormatNumber(light.DirectionX),
+            CsxCodeWriter.FormatNumber(light.DirectionY),
+            CsxCodeWriter.FormatNumber(light.DirectionZ));
+        writer.AppendCall(CsxApiSymbols.DirectionalLight, CsxApiSymbols.SetIntensity, CsxCodeWriter.FormatNumber(light.Intensity));
 
         foreach (string bg in document.BackgroundModels)
         {
-            sb.Append("    Background.Add(").Append(RoslynCsxHelpers.FormatStringLiteral(bg)).Append(");\n");
+            writer.AppendCall(CsxApiSymbols.Background, CsxApiSymbols.Add, CsxCodeWriter.FormatString(bg));
         }
 
         if (0 < document.Props.Count)
         {
-            sb.Append('\n');
+            writer.AppendBlankLine();
             foreach (ChunkPropPlacement prop in document.Props)
             {
-                if (!string.IsNullOrWhiteSpace(prop.DisplayName))
-                {
-                    sb.Append(RoslynCsxHelpers.FormatDisplayDirective("    ", prop.DisplayName));
-                }
-
-                sb.Append("    Chunks[")
-                    .Append(prop.Chunk.X).Append(", ").Append(prop.Chunk.Z)
-                    .Append("].PutProp(")
-                    .Append(RoslynCsxHelpers.FormatStringLiteral(prop.ModelKey)).Append(", ")
-                    .Append(RoslynCsxHelpers.FormatPoseArgs(prop.Pose))
-                    .Append(");\n");
+                writer.AppendDisplayDirective(prop.DisplayName);
+                writer.AppendCall(
+                    CsxCodeWriter.FormatIndexer(CsxApiSymbols.Chunks, CsxCodeWriter.FormatInt(prop.Chunk.X), CsxCodeWriter.FormatInt(prop.Chunk.Z)),
+                    CsxApiSymbols.PutProp,
+                    CsxCodeWriter.FormatString(prop.ModelKey),
+                    CsxCodeWriter.FormatPoseArgs(prop.Pose));
             }
         }
 
@@ -436,8 +435,8 @@ public static class WorldCsxSerializer
         Dictionary<string, JunctionPlacementNode> junctionById = document.Junctions.ToDictionary(j => j.Id, StringComparer.Ordinal);
         NetworkTopologicalSortResult sort = NetworkTopologicalSorter.Sort(document);
 
-        List<NetworkNodeRef> ordered = new List<NetworkNodeRef>(sort.OrderedNodes);
-        HashSet<string> emittedIds = new HashSet<string>(ordered.Select(n => n.Id), StringComparer.Ordinal);
+        List<NetworkNodeRef> ordered = new(sort.OrderedNodes);
+        HashSet<string> emittedIds = new(ordered.Select(n => n.Id), StringComparer.Ordinal);
         foreach (SplinePlacementNode s in document.Splines)
         {
             if (emittedIds.Add(s.Id))
@@ -454,9 +453,9 @@ public static class WorldCsxSerializer
             }
         }
 
-        HashSet<string> declaredAnchors = new HashSet<string>(StringComparer.Ordinal);
-        Dictionary<string, string> splineKeyById = new Dictionary<string, string>(StringComparer.Ordinal);
-        Dictionary<string, string> junctionKeyById = new Dictionary<string, string>(StringComparer.Ordinal);
+        HashSet<string> declaredAnchors = new(StringComparer.Ordinal);
+        Dictionary<string, string> splineKeyById = new(StringComparer.Ordinal);
+        Dictionary<string, string> junctionKeyById = new(StringComparer.Ordinal);
 
         foreach (SplinePlacementNode s in document.Splines)
         {
@@ -473,14 +472,14 @@ public static class WorldCsxSerializer
 
         foreach (NetworkNodeRef item in ordered)
         {
-            sb.Append('\n');
+            writer.AppendBlankLine();
             if (!item.IsJunction)
             {
                 SplinePlacementNode spline = splineById[item.Id];
                 string effectiveKey = splineKeyById[spline.Id];
                 bool declareFactory = !declaredSplineFactory;
                 declaredSplineFactory = true;
-                EmitSplineNode(sb, spline, "fSpline", declareFactory, effectiveKey, splineKeyById, junctionKeyById, declaredAnchors);
+                EmitSplineNode(writer, spline, CsxApiSymbols.SplineFactoryVar, declareFactory, effectiveKey, splineKeyById, junctionKeyById, declaredAnchors);
             }
             else
             {
@@ -488,34 +487,28 @@ public static class WorldCsxSerializer
                 string effectiveKey = junctionKeyById[junction.Id];
                 bool declareFactory = !declaredJunctionFactory;
                 declaredJunctionFactory = true;
-                EmitJunctionNode(sb, junction, "fJunction", declareFactory, effectiveKey, splineKeyById, junctionKeyById);
+                EmitJunctionNode(writer, junction, CsxApiSymbols.JunctionFactoryVar, declareFactory, effectiveKey, splineKeyById, junctionKeyById);
             }
         }
 
         if (0 < document.Connections.Count)
         {
-            sb.Append('\n');
+            writer.AppendBlankLine();
             foreach (ExplicitPortConnection conn in document.Connections)
             {
-                sb.Append("    Network.Connect(")
-                    .Append(FormatPortReference(conn.From, splineKeyById, junctionKeyById))
-                    .Append(", ")
-                    .Append(FormatPortReference(conn.To, splineKeyById, junctionKeyById))
-                    .Append(");\n");
+                writer.AppendCall(
+                    CsxApiSymbols.Network,
+                    CsxApiSymbols.Connect,
+                    FormatPortReference(conn.From, splineKeyById, junctionKeyById),
+                    FormatPortReference(conn.To, splineKeyById, junctionKeyById));
             }
         }
 
-        return RoslynCsxHelpers.WrapCanonicalCsxFile(loads, sb.ToString(), document.UserCode);
-    }
-
-    private static string FormatOutAnchor(string anchorId, HashSet<string> declaredAnchors)
-    {
-        string varName = DistanceExprCodec.FormatAnchorVariableName(anchorId);
-        return declaredAnchors.Add(varName) ? $"out var {varName}" : $"out {varName}";
+        return RoslynCsxHelpers.WrapCanonicalCsxFile(loads, writer.ToCode(), document.UserCode);
     }
 
     private static void EmitSplineNode(
-        StringBuilder sb,
+        CsxCodeWriter writer,
         SplinePlacementNode spline,
         string factoryVar,
         bool declareFactory,
@@ -524,197 +517,245 @@ public static class WorldCsxSerializer
         IReadOnlyDictionary<string, string> junctionKeys,
         HashSet<string> declaredAnchors)
     {
-        if (!string.IsNullOrWhiteSpace(spline.DisplayName))
+        writer.AppendDisplayDirective(spline.DisplayName);
+
+        string originExpr = spline.Origin.Kind switch
         {
-            sb.Append(RoslynCsxHelpers.FormatDisplayDirective("    ", spline.DisplayName));
-        }
+            SplineOriginKind.ChunkPose => CsxCodeWriter.FormatCallExpr(
+                CsxCodeWriter.FormatIndexer(CsxApiSymbols.Chunks, CsxCodeWriter.FormatInt(spline.Origin.Chunk.X), CsxCodeWriter.FormatInt(spline.Origin.Chunk.Z)),
+                CsxApiSymbols.BeginSpline,
+                CsxCodeWriter.FormatNullableString(spline.TemplateKey),
+                CsxCodeWriter.FormatPoseArgs(spline.Origin.Pose)),
 
-        sb.Append(declareFactory ? "    var " : "    ").Append(factoryVar).Append(" = ");
-        switch (spline.Origin.Kind)
-        {
-            case SplineOriginKind.ChunkPose:
-                sb.Append("Chunks[").Append(spline.Origin.Chunk.X).Append(", ").Append(spline.Origin.Chunk.Z).Append("].BeginSpline(")
-                    .Append(RoslynCsxHelpers.FormatNullableStringLiteral(spline.TemplateKey)).Append(", ")
-                    .Append(RoslynCsxHelpers.FormatPoseArgs(spline.Origin.Pose)).Append(')');
-                break;
+            SplineOriginKind.FromSplineOutlet => CsxCodeWriter.FormatCallExpr(
+                CsxCodeWriter.FormatIndexer(
+                    CsxApiSymbols.NetworkSplinesPath,
+                    CsxCodeWriter.FormatString(splineKeys.TryGetValue(spline.Origin.SourceNodeId ?? string.Empty, out string? sv)
+                        ? sv
+                        : (spline.Origin.SourceNodeId ?? string.Empty))),
+                CsxApiSymbols.IntoSpline,
+                CsxCodeWriter.FormatNullableString(spline.TemplateKey)),
 
-            case SplineOriginKind.FromSplineOutlet:
-                string srcSplineKey = splineKeys.TryGetValue(spline.Origin.SourceNodeId ?? string.Empty, out string? sv)
-                    ? sv
-                    : (spline.Origin.SourceNodeId ?? string.Empty);
-                sb.Append("Network.Splines[").Append(RoslynCsxHelpers.FormatStringLiteral(srcSplineKey)).Append("].IntoSpline(")
-                    .Append(RoslynCsxHelpers.FormatNullableStringLiteral(spline.TemplateKey)).Append(')');
-                break;
+            SplineOriginKind.FromJunctionPort => CsxCodeWriter.FormatCallExpr(
+                CsxCodeWriter.FormatIndexer(
+                    CsxApiSymbols.NetworkJunctionsPath,
+                    CsxCodeWriter.FormatString(junctionKeys.TryGetValue(spline.Origin.SourceNodeId ?? string.Empty, out string? jv)
+                        ? jv
+                        : (spline.Origin.SourceNodeId ?? string.Empty))),
+                CsxApiSymbols.IntoSpline,
+                CsxCodeWriter.FormatString(spline.Origin.SourcePortKey ?? string.Empty),
+                CsxCodeWriter.FormatNullableString(spline.TemplateKey)),
 
-            case SplineOriginKind.FromJunctionPort:
-                string srcJunKey = junctionKeys.TryGetValue(spline.Origin.SourceNodeId ?? string.Empty, out string? jv)
-                    ? jv
-                    : (spline.Origin.SourceNodeId ?? string.Empty);
-                sb.Append("Network.Junctions[").Append(RoslynCsxHelpers.FormatStringLiteral(srcJunKey)).Append("].IntoSpline(")
-                    .Append(RoslynCsxHelpers.FormatStringLiteral(spline.Origin.SourcePortKey ?? string.Empty)).Append(", ")
-                    .Append(RoslynCsxHelpers.FormatNullableStringLiteral(spline.TemplateKey)).Append(')');
-                break;
-        }
+            _ => throw new ArgumentOutOfRangeException(nameof(spline), spline.Origin.Kind, "未対応のスプライン起点種別です。"),
+        };
 
-        sb.Append(";\n");
-
-        sb.Append("    ").Append(factoryVar).Append(".Key = ")
-            .Append(RoslynCsxHelpers.FormatStringLiteral(effectiveKey)).Append(";\n");
+        writer.AppendVarOrAssign(declareFactory, factoryVar, originExpr);
+        writer.AppendAssignment($"{factoryVar}.{CsxApiSymbols.Key}", CsxCodeWriter.FormatString(effectiveKey));
 
         if (0 < spline.Curves.Count)
         {
-            sb.Append("    ").Append(factoryVar).Append(".Curves");
+            writer.BeginFluentChain($"{factoryVar}.{CsxApiSymbols.Curves}");
             foreach (SplineCurveSegment seg in spline.Curves)
             {
-                sb.Append("\n        .");
-                switch (seg.Kind)
+                string method = CsxApiSymbols.GetMethodName(seg.Kind);
+                bool hasAnchor = !string.IsNullOrEmpty(seg.OutputAnchorId);
+                string lenStr = CsxCodeWriter.FormatNumber(seg.Length);
+                if (seg.Kind == SplineCurveSegmentKind.Straight)
                 {
-                    case SplineCurveSegmentKind.Straight:
-                        sb.Append("Straight(").Append(RoslynCsxHelpers.FormatNumber(seg.Length));
-                        break;
-                    case SplineCurveSegmentKind.ByRadius:
-                        sb.Append("ByRadius(").Append(RoslynCsxHelpers.FormatNumber(seg.Value)).Append(", ")
-                            .Append(RoslynCsxHelpers.FormatNumber(seg.Length));
-                        break;
-                    case SplineCurveSegmentKind.ByCurvature:
-                        sb.Append("ByCurvature(").Append(RoslynCsxHelpers.FormatNumber(seg.Value)).Append(", ")
-                            .Append(RoslynCsxHelpers.FormatNumber(seg.Length));
-                        break;
+                    if (hasAnchor)
+                    {
+                        writer.AppendFluentStep(method, lenStr, CsxCodeWriter.FormatOutAnchor(seg.OutputAnchorId!, declaredAnchors));
+                    }
+                    else
+                    {
+                        writer.AppendFluentStep(method, lenStr);
+                    }
                 }
-
-                if (!string.IsNullOrEmpty(seg.OutputAnchorId))
+                else
                 {
-                    sb.Append(", ").Append(FormatOutAnchor(seg.OutputAnchorId, declaredAnchors));
+                    string valStr = CsxCodeWriter.FormatNumber(seg.Value);
+                    if (hasAnchor)
+                    {
+                        writer.AppendFluentStep(method, valStr, lenStr, CsxCodeWriter.FormatOutAnchor(seg.OutputAnchorId!, declaredAnchors));
+                    }
+                    else
+                    {
+                        writer.AppendFluentStep(method, valStr, lenStr);
+                    }
                 }
-
-                sb.Append(')');
             }
 
-            sb.Append(";\n");
+            writer.EndStatement();
         }
 
         if (0 < spline.Gradients.Count)
         {
-            sb.Append("    ").Append(factoryVar).Append(".Gradients");
+            writer.BeginFluentChain($"{factoryVar}.{CsxApiSymbols.Gradients}");
             foreach (SplineGradientSegment seg in spline.Gradients)
             {
-                sb.Append("\n        .");
+                string method = CsxApiSymbols.GetMethodName(seg.Kind);
+                bool hasAnchor = !string.IsNullOrEmpty(seg.OutputAnchorId);
+                string lenStr = CsxCodeWriter.FormatNumber(seg.Length);
                 if (seg.Kind == SplineGradientSegmentKind.Constant)
                 {
-                    sb.Append("Constant(").Append(RoslynCsxHelpers.FormatNumber(seg.Length));
+                    if (hasAnchor)
+                    {
+                        writer.AppendFluentStep(method, lenStr, CsxCodeWriter.FormatOutAnchor(seg.OutputAnchorId!, declaredAnchors));
+                    }
+                    else
+                    {
+                        writer.AppendFluentStep(method, lenStr);
+                    }
                 }
                 else
                 {
-                    sb.Append(seg.Kind.ToString()).Append('(')
-                        .Append(RoslynCsxHelpers.FormatNumber(seg.Delta)).Append(", ")
-                        .Append(RoslynCsxHelpers.FormatNumber(seg.Length));
+                    string deltaStr = CsxCodeWriter.FormatNumber(seg.Delta);
+                    if (hasAnchor)
+                    {
+                        writer.AppendFluentStep(method, deltaStr, lenStr, CsxCodeWriter.FormatOutAnchor(seg.OutputAnchorId!, declaredAnchors));
+                    }
+                    else
+                    {
+                        writer.AppendFluentStep(method, deltaStr, lenStr);
+                    }
                 }
-
-                if (!string.IsNullOrEmpty(seg.OutputAnchorId))
-                {
-                    sb.Append(", ").Append(FormatOutAnchor(seg.OutputAnchorId, declaredAnchors));
-                }
-
-                sb.Append(')');
             }
 
-            sb.Append(";\n");
+            writer.EndStatement();
         }
 
         if (0 < spline.Cants.Count)
         {
-            sb.Append("    ").Append(factoryVar).Append(".Cants");
+            writer.BeginFluentChain($"{factoryVar}.{CsxApiSymbols.Cants}");
             foreach (SplineCantSegment seg in spline.Cants)
             {
-                sb.Append("\n        .");
+                string method = CsxApiSymbols.GetMethodName(seg.Kind);
+                bool hasAnchor = !string.IsNullOrEmpty(seg.OutputAnchorId);
+                string lenStr = CsxCodeWriter.FormatNumber(seg.Length);
                 if (seg.Kind == SplineCantSegmentKind.Constant)
                 {
-                    sb.Append("Constant(").Append(RoslynCsxHelpers.FormatNumber(seg.Length));
+                    if (hasAnchor)
+                    {
+                        writer.AppendFluentStep(method, lenStr, CsxCodeWriter.FormatOutAnchor(seg.OutputAnchorId!, declaredAnchors));
+                    }
+                    else
+                    {
+                        writer.AppendFluentStep(method, lenStr);
+                    }
                 }
                 else if (seg.Kind == SplineCantSegmentKind.TransitionToHeight)
                 {
-                    sb.Append("TransitionToHeight(")
-                        .Append(RoslynCsxHelpers.FormatNumber(seg.Target)).Append(", ")
-                        .Append(RoslynCsxHelpers.FormatNumber(seg.Gauge)).Append(", ")
-                        .Append(RoslynCsxHelpers.FormatNumber(seg.Length));
+                    string targetStr = CsxCodeWriter.FormatNumber(seg.Target);
+                    string gaugeStr = CsxCodeWriter.FormatNumber(seg.Gauge);
+                    if (hasAnchor)
+                    {
+                        writer.AppendFluentStep(method, targetStr, gaugeStr, lenStr, CsxCodeWriter.FormatOutAnchor(seg.OutputAnchorId!, declaredAnchors));
+                    }
+                    else
+                    {
+                        writer.AppendFluentStep(method, targetStr, gaugeStr, lenStr);
+                    }
                 }
                 else
                 {
-                    sb.Append(seg.Kind.ToString()).Append('(')
-                        .Append(RoslynCsxHelpers.FormatNumber(seg.Target)).Append(", ")
-                        .Append(RoslynCsxHelpers.FormatNumber(seg.Length));
+                    string targetStr = CsxCodeWriter.FormatNumber(seg.Target);
+                    if (hasAnchor)
+                    {
+                        writer.AppendFluentStep(method, targetStr, lenStr, CsxCodeWriter.FormatOutAnchor(seg.OutputAnchorId!, declaredAnchors));
+                    }
+                    else
+                    {
+                        writer.AppendFluentStep(method, targetStr, lenStr);
+                    }
                 }
-
-                if (!string.IsNullOrEmpty(seg.OutputAnchorId))
-                {
-                    sb.Append(", ").Append(FormatOutAnchor(seg.OutputAnchorId, declaredAnchors));
-                }
-
-                sb.Append(')');
             }
 
-            sb.Append(";\n");
+            writer.EndStatement();
         }
 
         if (spline.ConnectBezier is not null)
         {
             SplineConnectBezierModel cb = spline.ConnectBezier;
-            sb.Append("    ").Append(factoryVar).Append(".ConnectBezier(")
-                .Append(FormatPortReference(cb.TargetPort, splineKeys, junctionKeys));
-            if (!string.IsNullOrEmpty(cb.OutputAnchorId))
+            string portExpr = FormatPortReference(cb.TargetPort, splineKeys, junctionKeys);
+            bool hasAnchor = !string.IsNullOrEmpty(cb.OutputAnchorId);
+            bool hasScale = cb.HandleScale != 0.5;
+            if (hasAnchor && hasScale)
             {
-                sb.Append(", ").Append(FormatOutAnchor(cb.OutputAnchorId, declaredAnchors));
+                writer.AppendCall(factoryVar, CsxApiSymbols.ConnectBezier, portExpr, CsxCodeWriter.FormatOutAnchor(cb.OutputAnchorId!, declaredAnchors), CsxCodeWriter.FormatNumber(cb.HandleScale));
             }
-
-            if (cb.HandleScale != 0.5)
+            else if (hasAnchor)
             {
-                sb.Append(", ").Append(RoslynCsxHelpers.FormatNumber(cb.HandleScale));
+                writer.AppendCall(factoryVar, CsxApiSymbols.ConnectBezier, portExpr, CsxCodeWriter.FormatOutAnchor(cb.OutputAnchorId!, declaredAnchors));
             }
-
-            sb.Append(");\n");
+            else if (hasScale)
+            {
+                writer.AppendCall(factoryVar, CsxApiSymbols.ConnectBezier, portExpr, CsxCodeWriter.FormatNumber(cb.HandleScale));
+            }
+            else
+            {
+                writer.AppendCall(factoryVar, CsxApiSymbols.ConnectBezier, portExpr);
+            }
         }
 
         foreach (SplineSkipRule skip in spline.ExtrusionSkips)
         {
-            EmitSkip(sb, factoryVar, "SkipExtrusion", skip);
+            EmitSkip(writer, factoryVar, CsxApiSymbols.SkipExtrusion, skip);
         }
 
         foreach (SplineSkipRule skip in spline.PropSkips)
         {
-            EmitSkip(sb, factoryVar, "SkipProp", skip);
+            EmitSkip(writer, factoryVar, CsxApiSymbols.SkipProp, skip);
         }
 
         foreach (CurveExtrusionPlacementRule ext in spline.Extrusions)
         {
-            sb.Append(CurveRuleCsxCodec.FormatCurveExtrusion("    ", factoryVar, ext));
+            writer.AppendRaw(CurveRuleCsxCodec.FormatCurveExtrusion(CsxCodeWriter.DefaultIndent, factoryVar, ext));
         }
 
         foreach (SplineInstancePropRule prop in spline.Props)
         {
-            sb.Append("    ").Append(factoryVar).Append(".PutProp(");
-            if (prop.Key is not null)
-            {
-                sb.Append(RoslynCsxHelpers.FormatStringLiteral(prop.Key)).Append(", ");
-            }
-
-            sb.Append(RoslynCsxHelpers.FormatStringArray(prop.ModelKeys)).Append(", ")
-                .Append(RoslynCsxHelpers.FormatPoseArgs(prop.Pose)).Append(", ")
-                .Append(DistanceExprCodec.Format(prop.From)).Append(", ")
-                .Append(RoslynCsxHelpers.FormatNumber(prop.Span)).Append(", ")
-                .Append(RoslynCsxHelpers.FormatNumber(prop.Interval));
-            if (prop.Count < int.MaxValue)
-            {
-                sb.Append(", ").Append(prop.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            }
-
-            sb.Append(");\n");
+            EmitSplineProp(writer, factoryVar, prop);
         }
 
-        EmitPreBuildAndBuild(sb, spline.PreBuildUserCode, factoryVar);
+        EmitPreBuildAndBuild(writer, spline.PreBuildUserCode, factoryVar);
+    }
+
+    private static void EmitSplineProp(CsxCodeWriter writer, string factoryVar, SplineInstancePropRule prop)
+    {
+        string modelsArg = CsxCodeWriter.FormatStringArray(prop.ModelKeys);
+        string poseArg = CsxCodeWriter.FormatPoseArgs(prop.Pose);
+        string fromArg = DistanceExprCodec.Format(prop.From);
+        string spanArg = CsxCodeWriter.FormatNumber(prop.Span);
+        string intervalArg = CsxCodeWriter.FormatNumber(prop.Interval);
+        bool hasCount = prop.Count < int.MaxValue;
+
+        if (prop.Key is null)
+        {
+            if (hasCount)
+            {
+                writer.AppendCall(factoryVar, CsxApiSymbols.PutProp, modelsArg, poseArg, fromArg, spanArg, intervalArg, CsxCodeWriter.FormatInt(prop.Count));
+            }
+            else
+            {
+                writer.AppendCall(factoryVar, CsxApiSymbols.PutProp, modelsArg, poseArg, fromArg, spanArg, intervalArg);
+            }
+        }
+        else
+        {
+            string keyArg = CsxCodeWriter.FormatString(prop.Key);
+            if (hasCount)
+            {
+                writer.AppendCall(factoryVar, CsxApiSymbols.PutProp, keyArg, modelsArg, poseArg, fromArg, spanArg, intervalArg, CsxCodeWriter.FormatInt(prop.Count));
+            }
+            else
+            {
+                writer.AppendCall(factoryVar, CsxApiSymbols.PutProp, keyArg, modelsArg, poseArg, fromArg, spanArg, intervalArg);
+            }
+        }
     }
 
     private static void EmitJunctionNode(
-        StringBuilder sb,
+        CsxCodeWriter writer,
         JunctionPlacementNode junction,
         string factoryVar,
         bool declareFactory,
@@ -722,112 +763,105 @@ public static class WorldCsxSerializer
         IReadOnlyDictionary<string, string> splineKeys,
         IReadOnlyDictionary<string, string> junctionKeys)
     {
-        if (!string.IsNullOrWhiteSpace(junction.DisplayName))
+        writer.AppendDisplayDirective(junction.DisplayName);
+
+        string originExpr = junction.Origin.Kind switch
         {
-            sb.Append(RoslynCsxHelpers.FormatDisplayDirective("    ", junction.DisplayName));
-        }
+            JunctionOriginKind.ChunkPose => CsxCodeWriter.FormatCallExpr(
+                CsxCodeWriter.FormatIndexer(CsxApiSymbols.Chunks, CsxCodeWriter.FormatInt(junction.Origin.Chunk.X), CsxCodeWriter.FormatInt(junction.Origin.Chunk.Z)),
+                CsxApiSymbols.PutJunction,
+                CsxCodeWriter.FormatString(junction.TemplateKey),
+                CsxCodeWriter.FormatPoseArgs(junction.Origin.Pose)),
 
-        sb.Append(declareFactory ? "    var " : "    ").Append(factoryVar).Append(" = ");
-        switch (junction.Origin.Kind)
-        {
-            case JunctionOriginKind.ChunkPose:
-                sb.Append("Chunks[").Append(junction.Origin.Chunk.X).Append(", ").Append(junction.Origin.Chunk.Z).Append("].PutJunction(")
-                    .Append(RoslynCsxHelpers.FormatStringLiteral(junction.TemplateKey)).Append(", ")
-                    .Append(RoslynCsxHelpers.FormatPoseArgs(junction.Origin.Pose)).Append(')');
-                break;
+            JunctionOriginKind.FromSplineOutlet => CsxCodeWriter.FormatCallExpr(
+                CsxCodeWriter.FormatIndexer(
+                    CsxApiSymbols.NetworkSplinesPath,
+                    CsxCodeWriter.FormatString(splineKeys.TryGetValue(junction.Origin.SourceNodeId ?? string.Empty, out string? sv)
+                        ? sv
+                        : (junction.Origin.SourceNodeId ?? string.Empty))),
+                CsxApiSymbols.IntoJunction,
+                CsxCodeWriter.FormatString(junction.TemplateKey),
+                CsxCodeWriter.FormatString(junction.Origin.TargetPortKey ?? string.Empty)),
 
-            case JunctionOriginKind.FromSplineOutlet:
-                string srcSplineKey = splineKeys.TryGetValue(junction.Origin.SourceNodeId ?? string.Empty, out string? sv)
-                    ? sv
-                    : (junction.Origin.SourceNodeId ?? string.Empty);
-                sb.Append("Network.Splines[").Append(RoslynCsxHelpers.FormatStringLiteral(srcSplineKey)).Append("].IntoJunction(")
-                    .Append(RoslynCsxHelpers.FormatStringLiteral(junction.TemplateKey)).Append(", ")
-                    .Append(RoslynCsxHelpers.FormatStringLiteral(junction.Origin.TargetPortKey ?? string.Empty)).Append(')');
-                break;
+            JunctionOriginKind.FromJunctionPort => CsxCodeWriter.FormatCallExpr(
+                CsxCodeWriter.FormatIndexer(
+                    CsxApiSymbols.NetworkJunctionsPath,
+                    CsxCodeWriter.FormatString(junctionKeys.TryGetValue(junction.Origin.SourceNodeId ?? string.Empty, out string? jv)
+                        ? jv
+                        : (junction.Origin.SourceNodeId ?? string.Empty))),
+                CsxApiSymbols.IntoJunction,
+                CsxCodeWriter.FormatString(junction.Origin.SourcePortKey ?? string.Empty),
+                CsxCodeWriter.FormatString(junction.TemplateKey),
+                CsxCodeWriter.FormatString(junction.Origin.TargetPortKey ?? string.Empty)),
 
-            case JunctionOriginKind.FromJunctionPort:
-                string srcJunKey = junctionKeys.TryGetValue(junction.Origin.SourceNodeId ?? string.Empty, out string? jv)
-                    ? jv
-                    : (junction.Origin.SourceNodeId ?? string.Empty);
-                sb.Append("Network.Junctions[").Append(RoslynCsxHelpers.FormatStringLiteral(srcJunKey)).Append("].IntoJunction(")
-                    .Append(RoslynCsxHelpers.FormatStringLiteral(junction.Origin.SourcePortKey ?? string.Empty)).Append(", ")
-                    .Append(RoslynCsxHelpers.FormatStringLiteral(junction.TemplateKey)).Append(", ")
-                    .Append(RoslynCsxHelpers.FormatStringLiteral(junction.Origin.TargetPortKey ?? string.Empty)).Append(')');
-                break;
-        }
+            _ => throw new ArgumentOutOfRangeException(nameof(junction), junction.Origin.Kind, "未対応のジャンクション起点種別です。"),
+        };
 
-        sb.Append(";\n");
-
-        sb.Append("    ").Append(factoryVar).Append(".Key = ")
-            .Append(RoslynCsxHelpers.FormatStringLiteral(effectiveKey)).Append(";\n");
+        writer.AppendVarOrAssign(declareFactory, factoryVar, originExpr);
+        writer.AppendAssignment($"{factoryVar}.{CsxApiSymbols.Key}", CsxCodeWriter.FormatString(effectiveKey));
 
         foreach (JunctionStaticPropPlacement prop in junction.Props)
         {
-            sb.Append("    ").Append(factoryVar).Append(".PutProp(")
-                .Append(RoslynCsxHelpers.FormatStringLiteral(prop.ModelKey)).Append(", ")
-                .Append(RoslynCsxHelpers.FormatPoseArgs(prop.Pose)).Append(");\n");
+            writer.AppendCall(
+                factoryVar,
+                CsxApiSymbols.PutProp,
+                CsxCodeWriter.FormatString(prop.ModelKey),
+                CsxCodeWriter.FormatPoseArgs(prop.Pose));
         }
 
         foreach (JunctionPathOverrideModel pathOverride in junction.PathOverrides)
         {
-            string targetExpr = $"{factoryVar}.Paths[{RoslynCsxHelpers.FormatStringLiteral(pathOverride.PathKey)}]";
+            string targetExpr = CsxCodeWriter.FormatIndexer($"{factoryVar}.{CsxApiSymbols.Paths}", CsxCodeWriter.FormatString(pathOverride.PathKey));
             if (pathOverride.TrafficDensityFactor.HasValue)
             {
-                sb.Append("    ").Append(targetExpr).Append(".TrafficDensity(")
-                    .Append(RoslynCsxHelpers.FormatNumber(pathOverride.TrafficDensityFactor.Value)).Append(");\n");
+                writer.AppendCall(targetExpr, CsxApiSymbols.TrafficDensity, CsxCodeWriter.FormatNumber(pathOverride.TrafficDensityFactor.Value));
             }
 
             foreach (CurveExtrusionPlacementRule ext in pathOverride.Extrusions)
             {
-                sb.Append(CurveRuleCsxCodec.FormatCurveExtrusion("    ", targetExpr, ext));
+                writer.AppendRaw(CurveRuleCsxCodec.FormatCurveExtrusion(CsxCodeWriter.DefaultIndent, targetExpr, ext));
             }
 
             foreach (CurvePropPlacementRule prop in pathOverride.Props)
             {
-                sb.Append(CurveRuleCsxCodec.FormatCurveProp("    ", targetExpr, prop));
+                writer.AppendRaw(CurveRuleCsxCodec.FormatCurveProp(CsxCodeWriter.DefaultIndent, targetExpr, prop));
             }
         }
 
         foreach (JunctionCurveOverrideModel curveOverride in junction.CurveOverrides)
         {
-            string targetExpr = $"{factoryVar}.Curves[{RoslynCsxHelpers.FormatStringLiteral(curveOverride.CurveKey)}]";
+            string targetExpr = CsxCodeWriter.FormatIndexer($"{factoryVar}.{CsxApiSymbols.Curves}", CsxCodeWriter.FormatString(curveOverride.CurveKey));
             foreach (CurveExtrusionPlacementRule ext in curveOverride.Extrusions)
             {
-                sb.Append(CurveRuleCsxCodec.FormatCurveExtrusion("    ", targetExpr, ext));
+                writer.AppendRaw(CurveRuleCsxCodec.FormatCurveExtrusion(CsxCodeWriter.DefaultIndent, targetExpr, ext));
             }
 
             foreach (CurvePropPlacementRule prop in curveOverride.Props)
             {
-                sb.Append(CurveRuleCsxCodec.FormatCurveProp("    ", targetExpr, prop));
+                writer.AppendRaw(CurveRuleCsxCodec.FormatCurveProp(CsxCodeWriter.DefaultIndent, targetExpr, prop));
             }
         }
 
-        EmitPreBuildAndBuild(sb, junction.PreBuildUserCode, factoryVar);
+        EmitPreBuildAndBuild(writer, junction.PreBuildUserCode, factoryVar);
     }
 
-    private static void EmitPreBuildAndBuild(StringBuilder sb, string? preBuildCode, string factoryVar)
+    private static void EmitPreBuildAndBuild(CsxCodeWriter writer, string? preBuildCode, string factoryVar)
     {
-        if (preBuildCode is not null)
-        {
-            sb.Append("    // <user-prebuild>\n");
-            RoslynCsxHelpers.AppendIndentedUserBlock(sb, preBuildCode);
-            sb.Append("    // </user-prebuild>\n");
-        }
-
-        sb.Append("    ").Append(factoryVar).Append(".Build();\n");
+        writer.AppendPreBuildBlock(preBuildCode);
+        writer.AppendCall(factoryVar, CsxApiSymbols.Build);
     }
 
-    private static void EmitSkip(StringBuilder sb, string factoryVar, string method, SplineSkipRule skip)
+    private static void EmitSkip(CsxCodeWriter writer, string factoryVar, string method, SplineSkipRule skip)
     {
-        sb.Append("    ").Append(factoryVar).Append('.').Append(method).Append('(')
-            .Append(RoslynCsxHelpers.FormatStringLiteral(skip.Key));
+        string keyArg = CsxCodeWriter.FormatString(skip.Key);
         if (skip.From.HasValue && skip.To.HasValue)
         {
-            sb.Append(", ").Append(DistanceExprCodec.Format(skip.From.Value))
-                .Append(", ").Append(DistanceExprCodec.Format(skip.To.Value));
+            writer.AppendCall(factoryVar, method, keyArg, DistanceExprCodec.Format(skip.From.Value), DistanceExprCodec.Format(skip.To.Value));
         }
-
-        sb.Append(");\n");
+        else
+        {
+            writer.AppendCall(factoryVar, method, keyArg);
+        }
     }
 
     private static string FormatPortReference(
@@ -840,14 +874,16 @@ public static class WorldCsxSerializer
             string sKey = splineKeys.TryGetValue(portRef.ElementId, out string? resolved)
                 ? resolved
                 : portRef.ElementId;
-            string sExpr = $"Network.Splines[{RoslynCsxHelpers.FormatStringLiteral(sKey)}]";
-            return portRef.Kind == PortTargetKind.SplineInlet ? $"{sExpr}.Inlet" : $"{sExpr}.Outlet";
+            string sExpr = CsxCodeWriter.FormatIndexer(CsxApiSymbols.NetworkSplinesPath, CsxCodeWriter.FormatString(sKey));
+            string endProp = portRef.Kind == PortTargetKind.SplineInlet ? CsxApiSymbols.Inlet : CsxApiSymbols.Outlet;
+            return $"{sExpr}.{endProp}";
         }
 
         string jKey = junctionKeys.TryGetValue(portRef.ElementId, out string? jResolved)
             ? jResolved
             : portRef.ElementId;
-        return $"Network.Junctions[{RoslynCsxHelpers.FormatStringLiteral(jKey)}].Junction.Ports[{RoslynCsxHelpers.FormatStringLiteral(portRef.PortKey ?? string.Empty)}]";
+        string jExpr = CsxCodeWriter.FormatIndexer(CsxApiSymbols.NetworkJunctionsPath, CsxCodeWriter.FormatString(jKey));
+        return CsxCodeWriter.FormatIndexer($"{jExpr}.{CsxApiSymbols.Junction}.{CsxApiSymbols.Ports}", CsxCodeWriter.FormatString(portRef.PortKey ?? string.Empty));
     }
 
     private static string? ResolvePreBuildForBuildStatement(
@@ -907,7 +943,7 @@ public static class WorldCsxSerializer
     {
         factory = null;
         if (invocation.Expression is not MemberAccessExpressionSyntax ma
-            || ma.Name.Identifier.ValueText != "Build"
+            || ma.Name.Identifier.ValueText != CsxApiSymbols.Build
             || invocation.ArgumentList.Arguments.Count != 0
             || ma.Expression is not IdentifierNameSyntax ident)
         {
@@ -927,19 +963,19 @@ public static class WorldCsxSerializer
             || !RoslynCsxHelpers.TryGetString(elem.ArgumentList.Arguments[0].Expression, out nodeKey)
             || elem.Expression is not MemberAccessExpressionSyntax ma
             || ma.Expression is not IdentifierNameSyntax netIdent
-            || netIdent.Identifier.ValueText != "Network")
+            || netIdent.Identifier.ValueText != CsxApiSymbols.Network)
         {
             return false;
         }
 
         string collName = ma.Name.Identifier.ValueText;
-        if (collName == "Splines")
+        if (collName == CsxApiSymbols.Splines)
         {
             isJunction = false;
             return true;
         }
 
-        if (collName == "Junctions")
+        if (collName == CsxApiSymbols.Junctions)
         {
             isJunction = true;
             return true;
@@ -964,7 +1000,7 @@ public static class WorldCsxSerializer
         string method = ma.Name.Identifier.ValueText;
         SeparatedSyntaxList<ArgumentSyntax> args = inv.ArgumentList.Arguments;
 
-        if (method == "BeginSpline" && TryParseChunksIndexer(ma.Expression, out ChunkIndexModel splineChunk))
+        if (method == CsxApiSymbols.BeginSpline && TryParseChunksIndexer(ma.Expression, out ChunkIndexModel splineChunk))
         {
             if (!TryParseBeginSplineArgs(args, out string? templateKey, out PoseDegreesModel pose))
             {
@@ -980,7 +1016,7 @@ public static class WorldCsxSerializer
             return true;
         }
 
-        if (method == "IntoSpline" && TryParseNetworkNodeIndexer(ma.Expression, out bool srcIsJunction, out string srcKey))
+        if (method == CsxApiSymbols.IntoSpline && TryParseNetworkNodeIndexer(ma.Expression, out bool srcIsJunction, out string srcKey))
         {
             if (!srcIsJunction
                 && args.Count == 1
@@ -1012,7 +1048,7 @@ public static class WorldCsxSerializer
             }
         }
 
-        if (method == "PutJunction" && TryParseChunksIndexer(ma.Expression, out ChunkIndexModel junChunk))
+        if (method == CsxApiSymbols.PutJunction && TryParseChunksIndexer(ma.Expression, out ChunkIndexModel junChunk))
         {
             if ((args.Count != 4 && args.Count != 7)
                 || !RoslynCsxHelpers.TryGetString(args[0].Expression, out string tplKey)
@@ -1030,7 +1066,7 @@ public static class WorldCsxSerializer
             return true;
         }
 
-        if (method == "IntoJunction" && TryParseNetworkNodeIndexer(ma.Expression, out bool jSrcIsJunction, out string jSrcKey))
+        if (method == CsxApiSymbols.IntoJunction && TryParseNetworkNodeIndexer(ma.Expression, out bool jSrcIsJunction, out string jSrcKey))
         {
             if (!jSrcIsJunction
                 && args.Count == 2
@@ -1127,7 +1163,7 @@ public static class WorldCsxSerializer
         chunk = ChunkIndexModel.Zero;
         if (expr is not ElementAccessExpressionSyntax elemAccess
             || elemAccess.Expression is not IdentifierNameSyntax ident
-            || ident.Identifier.ValueText != "Chunks"
+            || ident.Identifier.ValueText != CsxApiSymbols.Chunks
             || elemAccess.ArgumentList.Arguments.Count != 2)
         {
             return false;
@@ -1178,7 +1214,7 @@ public static class WorldCsxSerializer
         if (expr is AssignmentExpressionSyntax assign
             && assign.IsKind(SyntaxKind.SimpleAssignmentExpression)
             && assign.Left is MemberAccessExpressionSyntax leftMa
-            && leftMa.Name.Identifier.ValueText == "Key"
+            && leftMa.Name.Identifier.ValueText == CsxApiSymbols.Key
             && leftMa.Expression is IdentifierNameSyntax targetVar
             && activeFactories.TryGetValue(targetVar.Identifier.ValueText, out PendingFactoryNode? factory)
             && RoslynCsxHelpers.TryGetNullableString(assign.Right, out string? assignedKey))
@@ -1218,7 +1254,7 @@ public static class WorldCsxSerializer
         {
             InvocationExpressionSyntax call = calls[0];
             SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
-            if (RoslynCsxHelpers.GetInvokedMethodName(call) == "PutProp"
+            if (RoslynCsxHelpers.GetInvokedMethodName(call) == CsxApiSymbols.PutProp
                 && (args.Count == 4 || args.Count == 7)
                 && RoslynCsxHelpers.TryGetString(args[0].Expression, out string modelKey)
                 && TryReadPose3Or6(args, 1, out PoseDegreesModel pose))
@@ -1253,17 +1289,17 @@ public static class WorldCsxSerializer
             && tlFactory is PendingSplineFactory tlSpline)
         {
             string tlName = timelineAccess.Name.Identifier.ValueText;
-            if (tlName == "Curves")
+            if (tlName == CsxApiSymbols.Curves)
             {
                 return ApplySplineCurveCalls(calls, tlSpline.Node);
             }
 
-            if (tlName == "Gradients")
+            if (tlName == CsxApiSymbols.Gradients)
             {
                 return ApplySplineGradientCalls(calls, tlSpline.Node);
             }
 
-            if (tlName == "Cants")
+            if (tlName == CsxApiSymbols.Cants)
             {
                 return ApplySplineCantCalls(calls, tlSpline.Node);
             }
@@ -1280,12 +1316,12 @@ public static class WorldCsxSerializer
             && jNode is PendingJunctionFactory pJunction)
         {
             string collName = collectionAccess.Name.Identifier.ValueText;
-            if (collName == "Paths")
+            if (collName == CsxApiSymbols.Paths)
             {
                 return ApplyJunctionPathOverrideCalls(subKey, calls, pJunction.Node);
             }
 
-            if (collName == "Curves")
+            if (collName == CsxApiSymbols.Curves)
             {
                 return ApplyJunctionCurveOverrideCalls(subKey, calls, pJunction.Node);
             }
@@ -1306,8 +1342,8 @@ public static class WorldCsxSerializer
 
         switch (receiverName)
         {
-            case "Camera":
-                if (method == "Locate"
+            case CsxApiSymbols.Camera:
+                if (method == CsxApiSymbols.Locate
                     && args.Count == 8
                     && RoslynCsxHelpers.TryGetInt(args[0].Expression, out int camCx)
                     && RoslynCsxHelpers.TryGetInt(args[1].Expression, out int camCz)
@@ -1318,15 +1354,15 @@ public static class WorldCsxSerializer
                 }
                 return false;
 
-            case "Avatar":
-                if (method == "Load" && args.Count == 1 && RoslynCsxHelpers.TryGetString(args[0].Expression, out string avatarPath))
+            case CsxApiSymbols.Avatar:
+                if (method == CsxApiSymbols.Load && args.Count == 1 && RoslynCsxHelpers.TryGetString(args[0].Expression, out string avatarPath))
                 {
                     doc.Avatar ??= new AvatarSettingsModel();
                     doc.Avatar.XmlPath = avatarPath;
                     return true;
                 }
 
-                if (method == "Locate"
+                if (method == CsxApiSymbols.Locate
                     && (args.Count == 5 || args.Count == 8)
                     && RoslynCsxHelpers.TryGetInt(args[0].Expression, out int avCx)
                     && RoslynCsxHelpers.TryGetInt(args[1].Expression, out int avCz)
@@ -1338,22 +1374,22 @@ public static class WorldCsxSerializer
                 }
                 return false;
 
-            case "Environment":
-                if (method == "SetDefault" && args.Count == 1 && RoslynCsxHelpers.TryGetString(args[0].Expression, out string envPath))
+            case CsxApiSymbols.Environment:
+                if (method == CsxApiSymbols.SetDefault && args.Count == 1 && RoslynCsxHelpers.TryGetString(args[0].Expression, out string envPath))
                 {
                     doc.EnvironmentPath = envPath;
                     return true;
                 }
                 return false;
 
-            case "DirectionalLight":
-                if (method == "SetColor" && args.Count == 1 && RoslynCsxHelpers.TryGetString(args[0].Expression, out string colorHex))
+            case CsxApiSymbols.DirectionalLight:
+                if (method == CsxApiSymbols.SetColor && args.Count == 1 && RoslynCsxHelpers.TryGetString(args[0].Expression, out string colorHex))
                 {
                     doc.DirectionalLight.ColorHex = colorHex;
                     return true;
                 }
 
-                if (method == "SetDirection"
+                if (method == CsxApiSymbols.SetDirection
                     && args.Count == 3
                     && RoslynCsxHelpers.TryGetDouble(args[0].Expression, out double dx)
                     && RoslynCsxHelpers.TryGetDouble(args[1].Expression, out double dy)
@@ -1365,23 +1401,23 @@ public static class WorldCsxSerializer
                     return true;
                 }
 
-                if (method == "SetIntensity" && args.Count == 1 && RoslynCsxHelpers.TryGetDouble(args[0].Expression, out double intensity))
+                if (method == CsxApiSymbols.SetIntensity && args.Count == 1 && RoslynCsxHelpers.TryGetDouble(args[0].Expression, out double intensity))
                 {
                     doc.DirectionalLight.Intensity = intensity;
                     return true;
                 }
                 return false;
 
-            case "Background":
-                if (method == "Add" && args.Count == 1 && RoslynCsxHelpers.TryGetString(args[0].Expression, out string bgKey))
+            case CsxApiSymbols.Background:
+                if (method == CsxApiSymbols.Add && args.Count == 1 && RoslynCsxHelpers.TryGetString(args[0].Expression, out string bgKey))
                 {
                     doc.BackgroundModels.Add(bgKey);
                     return true;
                 }
                 return false;
 
-            case "Network":
-                if (method == "Connect"
+            case CsxApiSymbols.Network:
+                if (method == CsxApiSymbols.Connect
                     && args.Count == 2
                     && TryParsePortReference(args[0].Expression, builtSplineKeys, builtJunctionKeys, out PortReferenceModel? portA)
                     && TryParsePortReference(args[1].Expression, builtSplineKeys, builtJunctionKeys, out PortReferenceModel? portB))
@@ -1409,13 +1445,13 @@ public static class WorldCsxSerializer
             && builtSplineKeys.Contains(splineKey))
         {
             string prop = ma.Name.Identifier.ValueText;
-            if (prop == "Inlet")
+            if (prop == CsxApiSymbols.Inlet)
             {
                 portRef = new PortReferenceModel(splineKey, PortTargetKind.SplineInlet);
                 return true;
             }
 
-            if (prop == "Outlet")
+            if (prop == CsxApiSymbols.Outlet)
             {
                 portRef = new PortReferenceModel(splineKey, PortTargetKind.SplineOutlet);
                 return true;
@@ -1426,9 +1462,9 @@ public static class WorldCsxSerializer
             && elem.ArgumentList.Arguments.Count == 1
             && RoslynCsxHelpers.TryGetString(elem.ArgumentList.Arguments[0].Expression, out string portKey)
             && elem.Expression is MemberAccessExpressionSyntax portsAccess
-            && portsAccess.Name.Identifier.ValueText == "Ports"
+            && portsAccess.Name.Identifier.ValueText == CsxApiSymbols.Ports
             && portsAccess.Expression is MemberAccessExpressionSyntax junctionProp
-            && junctionProp.Name.Identifier.ValueText == "Junction"
+            && junctionProp.Name.Identifier.ValueText == CsxApiSymbols.Junction
             && TryParseNetworkNodeIndexer(junctionProp.Expression, out bool jIsJunction, out string junctionKey)
             && jIsJunction
             && builtJunctionKeys.Contains(junctionKey))
@@ -1449,7 +1485,7 @@ public static class WorldCsxSerializer
         string? method = RoslynCsxHelpers.GetInvokedMethodName(call);
         SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
 
-        if (method == "ConnectBezier")
+        if (method == CsxApiSymbols.ConnectBezier)
         {
             if (args.Count < 1 || 3 < args.Count)
             {
@@ -1487,7 +1523,7 @@ public static class WorldCsxSerializer
             return true;
         }
 
-        if (method == "PutProp")
+        if (method == CsxApiSymbols.PutProp)
         {
             string? key = null;
             int bodyStartIdx = 0;
@@ -1526,19 +1562,19 @@ public static class WorldCsxSerializer
             return true;
         }
 
-        if (method == "SkipProp" && TryParseSkipRule(args, out SplineSkipRule? propSkip))
+        if (method == CsxApiSymbols.SkipProp && TryParseSkipRule(args, out SplineSkipRule? propSkip))
         {
             node.PropSkips.Add(propSkip!);
             return true;
         }
 
-        if (method == "PutExtrusion" && CurveRuleCsxCodec.TryParseCurveExtrusion(args, out CurveExtrusionPlacementRule? extRule))
+        if (method == CsxApiSymbols.PutExtrusion && CurveRuleCsxCodec.TryParseCurveExtrusion(args, out CurveExtrusionPlacementRule? extRule))
         {
             node.Extrusions.Add(extRule!);
             return true;
         }
 
-        if (method == "SkipExtrusion" && TryParseSkipRule(args, out SplineSkipRule? extSkip))
+        if (method == CsxApiSymbols.SkipExtrusion && TryParseSkipRule(args, out SplineSkipRule? extSkip))
         {
             node.ExtrusionSkips.Add(extSkip!);
             return true;
@@ -1574,9 +1610,14 @@ public static class WorldCsxSerializer
         foreach (InvocationExpressionSyntax call in calls)
         {
             string? method = RoslynCsxHelpers.GetInvokedMethodName(call);
+            if (method is null || !CsxApiSymbols.TryParseSplineCurveKind(method, out SplineCurveSegmentKind kind))
+            {
+                return false;
+            }
+
             SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
 
-            if (method == "Straight" && (args.Count == 1 || args.Count == 2)
+            if (kind == SplineCurveSegmentKind.Straight && (args.Count == 1 || args.Count == 2)
                 && RoslynCsxHelpers.TryGetDouble(args[0].Expression, out double len))
             {
                 string? anchor = null;
@@ -1589,7 +1630,8 @@ public static class WorldCsxSerializer
                 continue;
             }
 
-            if ((method == "ByRadius" || method == "ByCurvature") && (args.Count == 2 || args.Count == 3)
+            if ((kind == SplineCurveSegmentKind.ByRadius || kind == SplineCurveSegmentKind.ByCurvature)
+                && (args.Count == 2 || args.Count == 3)
                 && RoslynCsxHelpers.TryGetDouble(args[0].Expression, out double val)
                 && RoslynCsxHelpers.TryGetDouble(args[1].Expression, out double arcLen))
             {
@@ -1599,9 +1641,6 @@ public static class WorldCsxSerializer
                     return false;
                 }
 
-                SplineCurveSegmentKind kind = method == "ByRadius"
-                    ? SplineCurveSegmentKind.ByRadius
-                    : SplineCurveSegmentKind.ByCurvature;
                 node.Curves.Add(new SplineCurveSegment(kind, val, arcLen, anchor));
                 continue;
             }
@@ -1617,9 +1656,14 @@ public static class WorldCsxSerializer
         foreach (InvocationExpressionSyntax call in calls)
         {
             string? method = RoslynCsxHelpers.GetInvokedMethodName(call);
+            if (method is null || !CsxApiSymbols.TryParseSplineGradientKind(method, out SplineGradientSegmentKind kind))
+            {
+                return false;
+            }
+
             SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
 
-            if (method == "Constant" && (args.Count == 1 || args.Count == 2)
+            if (kind == SplineGradientSegmentKind.Constant && (args.Count == 1 || args.Count == 2)
                 && RoslynCsxHelpers.TryGetDouble(args[0].Expression, out double cLen))
             {
                 string? anchor = null;
@@ -1632,16 +1676,7 @@ public static class WorldCsxSerializer
                 continue;
             }
 
-            SplineGradientSegmentKind? kind = method switch
-            {
-                "TransitionByRadian" => SplineGradientSegmentKind.TransitionByRadian,
-                "TransitionByDegree" => SplineGradientSegmentKind.TransitionByDegree,
-                "TransitionByPercent" => SplineGradientSegmentKind.TransitionByPercent,
-                "TransitionByPermil" => SplineGradientSegmentKind.TransitionByPermil,
-                _ => null,
-            };
-
-            if (kind.HasValue && (args.Count == 2 || args.Count == 3)
+            if (kind != SplineGradientSegmentKind.Constant && (args.Count == 2 || args.Count == 3)
                 && RoslynCsxHelpers.TryGetDouble(args[0].Expression, out double delta)
                 && RoslynCsxHelpers.TryGetDouble(args[1].Expression, out double tLen))
             {
@@ -1651,7 +1686,7 @@ public static class WorldCsxSerializer
                     return false;
                 }
 
-                node.Gradients.Add(new SplineGradientSegment(kind.Value, delta, tLen, anchor));
+                node.Gradients.Add(new SplineGradientSegment(kind, delta, tLen, anchor));
                 continue;
             }
 
@@ -1666,9 +1701,14 @@ public static class WorldCsxSerializer
         foreach (InvocationExpressionSyntax call in calls)
         {
             string? method = RoslynCsxHelpers.GetInvokedMethodName(call);
+            if (method is null || !CsxApiSymbols.TryParseSplineCantKind(method, out SplineCantSegmentKind kind))
+            {
+                return false;
+            }
+
             SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
 
-            if (method == "Constant" && (args.Count == 1 || args.Count == 2)
+            if (kind == SplineCantSegmentKind.Constant && (args.Count == 1 || args.Count == 2)
                 && RoslynCsxHelpers.TryGetDouble(args[0].Expression, out double cLen))
             {
                 string? anchor = null;
@@ -1681,7 +1721,7 @@ public static class WorldCsxSerializer
                 continue;
             }
 
-            if (method == "TransitionToHeight" && (args.Count == 3 || args.Count == 4)
+            if (kind == SplineCantSegmentKind.TransitionToHeight && (args.Count == 3 || args.Count == 4)
                 && RoslynCsxHelpers.TryGetDouble(args[0].Expression, out double height)
                 && RoslynCsxHelpers.TryGetDouble(args[1].Expression, out double gauge)
                 && RoslynCsxHelpers.TryGetDouble(args[2].Expression, out double hLen))
@@ -1696,15 +1736,8 @@ public static class WorldCsxSerializer
                 continue;
             }
 
-            SplineCantSegmentKind? kind = method switch
-            {
-                "TransitionToRadian" => SplineCantSegmentKind.TransitionToRadian,
-                "TransitionToDegree" => SplineCantSegmentKind.TransitionToDegree,
-                "TransitionToPercent" => SplineCantSegmentKind.TransitionToPercent,
-                _ => null,
-            };
-
-            if (kind.HasValue && (args.Count == 2 || args.Count == 3)
+            if (kind != SplineCantSegmentKind.Constant && kind != SplineCantSegmentKind.TransitionToHeight
+                && (args.Count == 2 || args.Count == 3)
                 && RoslynCsxHelpers.TryGetDouble(args[0].Expression, out double target)
                 && RoslynCsxHelpers.TryGetDouble(args[1].Expression, out double tLen))
             {
@@ -1714,7 +1747,7 @@ public static class WorldCsxSerializer
                     return false;
                 }
 
-                node.Cants.Add(new SplineCantSegment(kind.Value, target, 0.0, tLen, anchor));
+                node.Cants.Add(new SplineCantSegment(kind, target, 0.0, tLen, anchor));
                 continue;
             }
 
@@ -1726,7 +1759,7 @@ public static class WorldCsxSerializer
 
     private static bool ApplyJunctionFactorySingleCall(InvocationExpressionSyntax call, JunctionPlacementNode node)
     {
-        if (RoslynCsxHelpers.GetInvokedMethodName(call) == "PutProp"
+        if (RoslynCsxHelpers.GetInvokedMethodName(call) == CsxApiSymbols.PutProp
             && (call.ArgumentList.Arguments.Count == 4 || call.ArgumentList.Arguments.Count == 7)
             && RoslynCsxHelpers.TryGetString(call.ArgumentList.Arguments[0].Expression, out string modelKey)
             && TryReadPose3Or6(call.ArgumentList.Arguments, 1, out PoseDegreesModel pose))
@@ -1755,20 +1788,20 @@ public static class WorldCsxSerializer
             string? method = RoslynCsxHelpers.GetInvokedMethodName(call);
             SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
 
-            if (method == "TrafficDensity" && args.Count == 1
+            if (method == CsxApiSymbols.TrafficDensity && args.Count == 1
                 && RoslynCsxHelpers.TryGetDouble(args[0].Expression, out double factor))
             {
                 ov.TrafficDensityFactor = factor;
                 continue;
             }
 
-            if (method == "PutProp" && CurveRuleCsxCodec.TryParseCurveProp(args, out CurvePropPlacementRule? prop))
+            if (method == CsxApiSymbols.PutProp && CurveRuleCsxCodec.TryParseCurveProp(args, out CurvePropPlacementRule? prop))
             {
                 ov.Props.Add(prop!);
                 continue;
             }
 
-            if (method == "PutExtrusion" && CurveRuleCsxCodec.TryParseCurveExtrusion(args, out CurveExtrusionPlacementRule? ext))
+            if (method == CsxApiSymbols.PutExtrusion && CurveRuleCsxCodec.TryParseCurveExtrusion(args, out CurveExtrusionPlacementRule? ext))
             {
                 ov.Extrusions.Add(ext!);
                 continue;
@@ -1797,13 +1830,13 @@ public static class WorldCsxSerializer
             string? method = RoslynCsxHelpers.GetInvokedMethodName(call);
             SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
 
-            if (method == "PutProp" && CurveRuleCsxCodec.TryParseCurveProp(args, out CurvePropPlacementRule? prop))
+            if (method == CsxApiSymbols.PutProp && CurveRuleCsxCodec.TryParseCurveProp(args, out CurvePropPlacementRule? prop))
             {
                 ov.Props.Add(prop!);
                 continue;
             }
 
-            if (method == "PutExtrusion" && CurveRuleCsxCodec.TryParseCurveExtrusion(args, out CurveExtrusionPlacementRule? ext))
+            if (method == CsxApiSymbols.PutExtrusion && CurveRuleCsxCodec.TryParseCurveExtrusion(args, out CurveExtrusionPlacementRule? ext))
             {
                 ov.Extrusions.Add(ext!);
                 continue;
