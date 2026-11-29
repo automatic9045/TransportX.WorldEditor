@@ -488,7 +488,7 @@ internal sealed class CsxScriptImportEngine
                 && assign.IsKind(SyntaxKind.SimpleAssignmentExpression))
             {
                 if (assign.Left is MemberAccessExpressionSyntax leftMa
-                    && leftMa.Name.Identifier.ValueText == "Key"
+                    && leftMa.Name.Identifier.ValueText == CsxApiSymbols.Key
                     && leftMa.Expression is IdentifierNameSyntax keyTargetIdent
                     && TryGetBinding(keyTargetIdent.Identifier.ValueText, out BoundValue? keyBinding)
                     && Evaluator.TryEvalNullableString(assign.Right, out string? explicitKey))
@@ -772,12 +772,12 @@ internal sealed class CsxScriptImportEngine
             if (0 < calls.Count)
             {
                 // 1. Template creation: Network.Templates.CreateSpline(...) / CreateJunction(...)
-                if (rootReceiver.ToString() == "Network.Templates")
+                if (rootReceiver.ToString() == CsxApiSymbols.NetworkTemplatesPath)
                 {
                     string? firstMethod = RoslynCsxHelpers.GetInvokedMethodName(calls[0]);
                     SeparatedSyntaxList<ArgumentSyntax> firstArgs = calls[0].ArgumentList.Arguments;
 
-                    if (firstMethod == "CreateSpline"
+                    if (firstMethod == CsxApiSymbols.CreateSpline
                         && firstArgs.Count == 2
                         && Evaluator.TryEvalString(firstArgs[0].Expression, out string splineKey)
                         && Evaluator.TryEvalString(firstArgs[1].Expression, out string layoutKey))
@@ -800,7 +800,7 @@ internal sealed class CsxScriptImportEngine
                         return true;
                     }
 
-                    if (firstMethod == "CreateJunction"
+                    if (firstMethod == CsxApiSymbols.CreateJunction
                         && firstArgs.Count == 1
                         && Evaluator.TryEvalString(firstArgs[0].Expression, out string juncKey))
                     {
@@ -830,7 +830,7 @@ internal sealed class CsxScriptImportEngine
                     string? firstMethod = RoslynCsxHelpers.GetInvokedMethodName(calls[0]);
                     SeparatedSyntaxList<ArgumentSyntax> firstArgs = calls[0].ArgumentList.Arguments;
 
-                    if (firstMethod == "Wire"
+                    if (firstMethod == CsxApiSymbols.Wire
                         && firstArgs.Count == 5
                         && Evaluator.TryEvalString(firstArgs[0].Expression, out string pathKey)
                         && Evaluator.TryEvalString(firstArgs[1].Expression, out string fromPort)
@@ -848,7 +848,7 @@ internal sealed class CsxScriptImportEngine
                         };
                         junBinding.Document.Paths.Add(path);
 
-                        string canonicalPathVar = JunctionTemplateCsxSerializer.AllocateUniqueVarName("tPath", pathKey, junBinding.UsedVarNames);
+                        string canonicalPathVar = JunctionTemplateCsxSerializer.AllocateUniqueVarName(CsxApiSymbols.PathVarPrefix, pathKey, junBinding.UsedVarNames);
                         JunctionPathBinding pathBinding = new(junBinding, path, canonicalPathVar);
                         SetBinding(targetVarName, pathBinding, preferExisting);
 
@@ -857,7 +857,7 @@ internal sealed class CsxScriptImportEngine
                         return true;
                     }
 
-                    if (firstMethod == "AddCurve"
+                    if (firstMethod == CsxApiSymbols.AddCurve
                         && TryParseJunctionAddCurveArgs(firstArgs, out string curveKey, out JunctionCurveOriginModel? origin))
                     {
                         JunctionCurveTemplateModel curve = new()
@@ -867,7 +867,7 @@ internal sealed class CsxScriptImportEngine
                         };
                         junBinding.Document.Curves.Add(curve);
 
-                        string canonicalCurveVar = JunctionTemplateCsxSerializer.AllocateUniqueVarName("tCurve", curveKey, junBinding.UsedVarNames);
+                        string canonicalCurveVar = JunctionTemplateCsxSerializer.AllocateUniqueVarName(CsxApiSymbols.CurveVarPrefix, curveKey, junBinding.UsedVarNames);
                         JunctionCurveBinding curveBinding = new(junBinding, curve, canonicalCurveVar);
                         SetBinding(targetVarName, curveBinding, preferExisting);
 
@@ -879,7 +879,7 @@ internal sealed class CsxScriptImportEngine
 
                 // 3. Build statement: var spline = fSpline.Build(); / var junc = fJunction.Build();
                 if (calls.Count == 1
-                    && RoslynCsxHelpers.GetInvokedMethodName(calls[0]) == "Build"
+                    && RoslynCsxHelpers.GetInvokedMethodName(calls[0]) == CsxApiSymbols.Build
                     && calls[0].ArgumentList.Arguments.Count == 0
                     && rootReceiver is IdentifierNameSyntax buildTargetIdent
                     && TryGetBinding(buildTargetIdent.Identifier.ValueText, out BoundValue? factoryBound))
@@ -970,7 +970,7 @@ internal sealed class CsxScriptImportEngine
         {
             InvocationExpressionSyntax call = calls[0];
             SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
-            if (RoslynCsxHelpers.GetInvokedMethodName(call) == "PutProp"
+            if (RoslynCsxHelpers.GetInvokedMethodName(call) == CsxApiSymbols.PutProp
                 && (args.Count == 4 || args.Count == 7)
                 && Evaluator.TryEvalString(args[0].Expression, out string modelKey)
                 && TryReadPose3Or6(args, 1, out PoseDegreesModel pose))
@@ -993,25 +993,25 @@ internal sealed class CsxScriptImportEngine
             {
                 if (ownerBound is PendingSplineFactoryBinding ps)
                 {
-                    if (memberName == "Curves" && TryApplySplineCurveCalls(calls, ps.Node))
+                    if (memberName == CsxApiSymbols.Curves && TryApplySplineCurveCalls(calls, ps.Node))
                     {
                         recognizedCount++;
                         return true;
                     }
 
-                    if (memberName == "Gradients" && TryApplySplineGradientCalls(calls, ps.Node))
+                    if (memberName == CsxApiSymbols.Gradients && TryApplySplineGradientCalls(calls, ps.Node))
                     {
                         recognizedCount++;
                         return true;
                     }
 
-                    if (memberName == "Cants" && TryApplySplineCantCalls(calls, ps.Node))
+                    if (memberName == CsxApiSymbols.Cants && TryApplySplineCantCalls(calls, ps.Node))
                     {
                         recognizedCount++;
                         return true;
                     }
 
-                    if (memberName is "Curves" or "Gradients" or "Cants")
+                    if (memberName is CsxApiSymbols.Curves or CsxApiSymbols.Gradients or CsxApiSymbols.Cants)
                     {
                         ps.PendingPreBuildRawLines.Add($".{memberName}{FormatChainBody(calls, CreateWorldAndTemplateIdentifierMap(null))}");
                         recognizedCount++;
@@ -1019,7 +1019,7 @@ internal sealed class CsxScriptImportEngine
                     }
                 }
 
-                if (ownerBound is JunctionPathBinding jp && memberName == "Width")
+                if (ownerBound is JunctionPathBinding jp && memberName == CsxApiSymbols.Width)
                 {
                     ApplyJunctionWidthCallChain(calls, jp);
                     recognizedCount++;
@@ -1037,14 +1037,14 @@ internal sealed class CsxScriptImportEngine
             && junFactBound is PendingJunctionFactoryBinding pjOverride)
         {
             string collName = collMa.Name.Identifier.ValueText;
-            if (collName == "Paths")
+            if (collName == CsxApiSymbols.Paths)
             {
                 ApplyJunctionPathOverrideCalls(subKey, calls, pjOverride);
                 recognizedCount++;
                 return true;
             }
 
-            if (collName == "Curves")
+            if (collName == CsxApiSymbols.Curves)
             {
                 ApplyJunctionCurveOverrideCalls(subKey, calls, pjOverride);
                 recognizedCount++;
@@ -1087,7 +1087,7 @@ internal sealed class CsxScriptImportEngine
             if (targetBound is PendingSplineFactoryBinding psf)
             {
                 if (calls.Count == 1
-                    && RoslynCsxHelpers.GetInvokedMethodName(calls[0]) == "Build"
+                    && RoslynCsxHelpers.GetInvokedMethodName(calls[0]) == CsxApiSymbols.Build
                     && calls[0].ArgumentList.Arguments.Count == 0)
                 {
                     FinalizeBuiltSpline(psf, targetIdent.Identifier.ValueText, statementDisplayName);
@@ -1103,7 +1103,7 @@ internal sealed class CsxScriptImportEngine
             if (targetBound is PendingJunctionFactoryBinding pjf)
             {
                 if (calls.Count == 1
-                    && RoslynCsxHelpers.GetInvokedMethodName(calls[0]) == "Build"
+                    && RoslynCsxHelpers.GetInvokedMethodName(calls[0]) == CsxApiSymbols.Build
                     && calls[0].ArgumentList.Arguments.Count == 0)
                 {
                     FinalizeBuiltJunction(pjf, targetIdent.Identifier.ValueText, statementDisplayName);
@@ -1131,7 +1131,7 @@ internal sealed class CsxScriptImportEngine
         string methodName = ma.Name.Identifier.ValueText;
         SeparatedSyntaxList<ArgumentSyntax> args = invocation.ArgumentList.Arguments;
 
-        if ((receiverPath == "Models" || receiverPath == "Sounds") && methodName == "LoadList")
+        if ((receiverPath == CsxApiSymbols.Models || receiverPath == CsxApiSymbols.Sounds) && methodName == CsxApiSymbols.LoadList)
         {
             string? bundleKey = null;
             string path;
@@ -1151,7 +1151,7 @@ internal sealed class CsxScriptImportEngine
                 return false;
             }
 
-            if (receiverPath == "Models")
+            if (receiverPath == CsxApiSymbols.Models)
             {
                 TargetProject.Init.ModelLists.Add(new AssetListLoadReference(bundleKey, path));
             }
@@ -1163,14 +1163,14 @@ internal sealed class CsxScriptImportEngine
             return true;
         }
 
-        if (receiverPath == "CrossSections" && methodName == "LoadList" && args.Count == 1
+        if (receiverPath == CsxApiSymbols.CrossSections && methodName == CsxApiSymbols.LoadList && args.Count == 1
             && Evaluator.TryEvalString(args[0].Expression, out string csListPath))
         {
             TargetProject.Init.CrossSectionLists.Add(ResolveScriptAssetPath(csListPath, filePath));
             return true;
         }
 
-        if (receiverPath == "CrossSections" && methodName == "Load" && args.Count == 2
+        if (receiverPath == CsxApiSymbols.CrossSections && methodName == CsxApiSymbols.Load && args.Count == 2
             && Evaluator.TryEvalString(args[0].Expression, out string csKey)
             && Evaluator.TryEvalString(args[1].Expression, out string csPath))
         {
@@ -1178,7 +1178,7 @@ internal sealed class CsxScriptImportEngine
             return true;
         }
 
-        if (receiverPath == "Network.LaneLayouts" && methodName == "Load" && args.Count == 2
+        if (receiverPath == CsxApiSymbols.NetworkLaneLayoutsPath && methodName == CsxApiSymbols.Load && args.Count == 2
             && Evaluator.TryEvalString(args[0].Expression, out string llKey)
             && Evaluator.TryEvalString(args[1].Expression, out string llPath))
         {
@@ -1186,7 +1186,7 @@ internal sealed class CsxScriptImportEngine
             return true;
         }
 
-        if (receiverPath == "Network.LaneTraffic" && methodName == "AddType" && args.Count == 3
+        if (receiverPath == CsxApiSymbols.NetworkLaneTrafficPath && methodName == CsxApiSymbols.AddType && args.Count == 3
             && Evaluator.TryEvalString(args[0].Expression, out string tKey)
             && Evaluator.TryEvalString(args[1].Expression, out string tName)
             && Evaluator.TryEvalString(args[2].Expression, out string tColor))
@@ -1195,7 +1195,7 @@ internal sealed class CsxScriptImportEngine
             return true;
         }
 
-        if (receiverPath == "Network.LaneTraffic" && methodName == "AddGroup" && args.Count == 3
+        if (receiverPath == CsxApiSymbols.NetworkLaneTrafficPath && methodName == CsxApiSymbols.AddGroup && args.Count == 3
             && Evaluator.TryEvalString(args[0].Expression, out string gKey)
             && Evaluator.TryEvalString(args[1].Expression, out string gTypes)
             && Evaluator.TryEvalString(args[2].Expression, out string gColor))
@@ -1223,8 +1223,8 @@ internal sealed class CsxScriptImportEngine
 
         switch (receiverName)
         {
-            case "Camera":
-                if (method == "Locate"
+            case CsxApiSymbols.Camera:
+                if (method == CsxApiSymbols.Locate
                     && args.Count == 8
                     && Evaluator.TryEvalInt(args[0].Expression, out int camCx)
                     && Evaluator.TryEvalInt(args[1].Expression, out int camCz)
@@ -1235,15 +1235,15 @@ internal sealed class CsxScriptImportEngine
                 }
                 return false;
 
-            case "Avatar":
-                if (method == "Load" && args.Count == 1 && Evaluator.TryEvalString(args[0].Expression, out string avatarPath))
+            case CsxApiSymbols.Avatar:
+                if (method == CsxApiSymbols.Load && args.Count == 1 && Evaluator.TryEvalString(args[0].Expression, out string avatarPath))
                 {
                     TargetProject.Placement.Avatar ??= new AvatarSettingsModel();
                     TargetProject.Placement.Avatar.XmlPath = ResolveScriptAssetPath(avatarPath, filePath);
                     return true;
                 }
 
-                if (method == "Locate"
+                if (method == CsxApiSymbols.Locate
                     && (args.Count == 5 || args.Count == 8)
                     && Evaluator.TryEvalInt(args[0].Expression, out int avCx)
                     && Evaluator.TryEvalInt(args[1].Expression, out int avCz)
@@ -1255,22 +1255,22 @@ internal sealed class CsxScriptImportEngine
                 }
                 return false;
 
-            case "Environment":
-                if (method == "SetDefault" && args.Count == 1 && Evaluator.TryEvalString(args[0].Expression, out string envPath))
+            case CsxApiSymbols.Environment:
+                if (method == CsxApiSymbols.SetDefault && args.Count == 1 && Evaluator.TryEvalString(args[0].Expression, out string envPath))
                 {
                     TargetProject.Placement.EnvironmentPath = ResolveScriptAssetPath(envPath, filePath);
                     return true;
                 }
                 return false;
 
-            case "DirectionalLight":
-                if (method == "SetColor" && args.Count == 1 && Evaluator.TryEvalString(args[0].Expression, out string hex))
+            case CsxApiSymbols.DirectionalLight:
+                if (method == CsxApiSymbols.SetColor && args.Count == 1 && Evaluator.TryEvalString(args[0].Expression, out string hex))
                 {
                     TargetProject.Placement.DirectionalLight.ColorHex = hex;
                     return true;
                 }
 
-                if (method == "SetDirection"
+                if (method == CsxApiSymbols.SetDirection
                     && args.Count == 3
                     && Evaluator.TryEvalDouble(args[0].Expression, out double dx)
                     && Evaluator.TryEvalDouble(args[1].Expression, out double dy)
@@ -1282,23 +1282,23 @@ internal sealed class CsxScriptImportEngine
                     return true;
                 }
 
-                if (method == "SetIntensity" && args.Count == 1 && Evaluator.TryEvalDouble(args[0].Expression, out double intensity))
+                if (method == CsxApiSymbols.SetIntensity && args.Count == 1 && Evaluator.TryEvalDouble(args[0].Expression, out double intensity))
                 {
                     TargetProject.Placement.DirectionalLight.Intensity = intensity;
                     return true;
                 }
                 return false;
 
-            case "Background":
-                if (method == "Add" && args.Count == 1 && Evaluator.TryEvalString(args[0].Expression, out string bgKey))
+            case CsxApiSymbols.Background:
+                if (method == CsxApiSymbols.Add && args.Count == 1 && Evaluator.TryEvalString(args[0].Expression, out string bgKey))
                 {
                     TargetProject.Placement.BackgroundModels.Add(bgKey);
                     return true;
                 }
                 return false;
 
-            case "Network":
-                if (method == "Connect"
+            case CsxApiSymbols.Network:
+                if (method == CsxApiSymbols.Connect
                     && args.Count == 2
                     && TryParsePortReference(args[0].Expression, out PortReferenceModel? portA)
                     && TryParsePortReference(args[1].Expression, out PortReferenceModel? portB))
@@ -1328,7 +1328,7 @@ internal sealed class CsxScriptImportEngine
                 return;
             }
 
-            AppendRewrittenChain(binding.UserCodeBuilder, "tSpline", pendingUnrecognized, CreateWorldAndTemplateIdentifierMap(null));
+            AppendRewrittenChain(binding.UserCodeBuilder, CsxApiSymbols.SplineTemplateVar, pendingUnrecognized, CreateWorldAndTemplateIdentifierMap(null));
             pendingUnrecognized.Clear();
         }
 
@@ -1338,14 +1338,14 @@ internal sealed class CsxScriptImportEngine
             string? method = RoslynCsxHelpers.GetInvokedMethodName(call);
             SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
 
-            if (method == "PutExtrusion" && TryParseSplineTemplateExtrusion(args, out SplineTemplateExtrusionRule? extRule))
+            if (method == CsxApiSymbols.PutExtrusion && TryParseSplineTemplateExtrusion(args, out SplineTemplateExtrusionRule? extRule))
             {
                 FlushUnrecognized();
                 binding.Document.Extrusions.Add(extRule!);
                 continue;
             }
 
-            if (method == "PutProp" && TryParseSplineTemplateProp(args, out SplineTemplatePropRule? propRule))
+            if (method == CsxApiSymbols.PutProp && TryParseSplineTemplateProp(args, out SplineTemplatePropRule? propRule))
             {
                 FlushUnrecognized();
                 binding.Document.Props.Add(propRule!);
@@ -1396,7 +1396,7 @@ internal sealed class CsxScriptImportEngine
         string? method = RoslynCsxHelpers.GetInvokedMethodName(call);
         SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
 
-        if (method == "AddPort" && args.Count == 8
+        if (method == CsxApiSymbols.AddPort && args.Count == 8
             && Evaluator.TryEvalString(args[0].Expression, out string portKey)
             && Evaluator.TryEvalString(args[1].Expression, out string portLayout)
             && TryReadPose6(args, 2, out PoseDegreesModel portPose))
@@ -1405,7 +1405,7 @@ internal sealed class CsxScriptImportEngine
             return true;
         }
 
-        if (method == "AddRelay" && args.Count == 9
+        if (method == CsxApiSymbols.AddRelay && args.Count == 9
             && Evaluator.TryEvalString(args[0].Expression, out string inKey)
             && Evaluator.TryEvalString(args[1].Expression, out string outKey)
             && Evaluator.TryEvalString(args[2].Expression, out string relayLayout)
@@ -1415,7 +1415,7 @@ internal sealed class CsxScriptImportEngine
             return true;
         }
 
-        if (method == "PutProp" && (args.Count == 4 || args.Count == 7)
+        if (method == CsxApiSymbols.PutProp && (args.Count == 4 || args.Count == 7)
             && Evaluator.TryEvalString(args[0].Expression, out string modelKey)
             && TryReadPose3Or6(args, 1, out PoseDegreesModel pose))
         {
@@ -1461,7 +1461,7 @@ internal sealed class CsxScriptImportEngine
             string? method = RoslynCsxHelpers.GetInvokedMethodName(call);
             SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
 
-            if (method == "TrafficDensity" && args.Count == 1
+            if (method == CsxApiSymbols.TrafficDensity && args.Count == 1
                 && Evaluator.TryEvalDouble(args[0].Expression, out double factor))
             {
                 FlushUnrecognized();
@@ -1469,14 +1469,14 @@ internal sealed class CsxScriptImportEngine
                 continue;
             }
 
-            if (method == "PutProp" && TryParseCurveProp(args, binding.ParentTemplate.AnchorAliases, out CurvePropPlacementRule? propRule))
+            if (method == CsxApiSymbols.PutProp && TryParseCurveProp(args, binding.ParentTemplate.AnchorAliases, out CurvePropPlacementRule? propRule))
             {
                 FlushUnrecognized();
                 binding.Path.Props.Add(propRule!);
                 continue;
             }
 
-            if (method == "PutExtrusion" && TryParseCurveExtrusion(args, binding.ParentTemplate.AnchorAliases, out CurveExtrusionPlacementRule? extRule))
+            if (method == CsxApiSymbols.PutExtrusion && TryParseCurveExtrusion(args, binding.ParentTemplate.AnchorAliases, out CurveExtrusionPlacementRule? extRule))
             {
                 FlushUnrecognized();
                 binding.Path.Extrusions.Add(extRule!);
@@ -1506,33 +1506,36 @@ internal sealed class CsxScriptImportEngine
             string? method = RoslynCsxHelpers.GetInvokedMethodName(call);
             SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
 
-            if (method == "Constant" && (args.Count == 1 || args.Count == 2))
+            if (method is not null && CsxApiSymbols.TryParseJunctionWidthKind(method, out JunctionWidthSegmentKind kind))
             {
-                if (Evaluator.TryEvalAnchoredDistance(args[0].Expression, binding.ParentTemplate.AnchorAliases, out AnchoredDistance length, out bool isMax)
-                    && !isMax)
+                if (kind == JunctionWidthSegmentKind.Constant && (args.Count == 1 || args.Count == 2))
                 {
-                    string? anchor = null;
-                    bool anchorOk = args.Count == 1 || TryReadOutAnchor(args[1], out anchor, binding.ParentTemplate);
-                    if (anchorOk)
+                    if (Evaluator.TryEvalAnchoredDistance(args[0].Expression, binding.ParentTemplate.AnchorAliases, out AnchoredDistance length, out bool isMax)
+                        && !isMax)
                     {
-                        binding.Path.WidthSegments.Add(new JunctionWidthSegment(JunctionWidthSegmentKind.Constant, 0.0, 0.0, length, anchor));
-                        continue;
+                        string? anchor = null;
+                        bool anchorOk = args.Count == 1 || TryReadOutAnchor(args[1], out anchor, binding.ParentTemplate);
+                        if (anchorOk)
+                        {
+                            binding.Path.WidthSegments.Add(new JunctionWidthSegment(JunctionWidthSegmentKind.Constant, 0.0, 0.0, length, anchor));
+                            continue;
+                        }
                     }
                 }
-            }
-            else if (method == "TransitionTo" && (args.Count == 3 || args.Count == 4))
-            {
-                if (Evaluator.TryEvalDouble(args[0].Expression, out double left)
-                    && Evaluator.TryEvalDouble(args[1].Expression, out double right)
-                    && Evaluator.TryEvalAnchoredDistance(args[2].Expression, binding.ParentTemplate.AnchorAliases, out AnchoredDistance length, out bool isMax)
-                    && !isMax)
+                else if (kind == JunctionWidthSegmentKind.TransitionTo && (args.Count == 3 || args.Count == 4))
                 {
-                    string? anchor = null;
-                    bool anchorOk = args.Count == 3 || TryReadOutAnchor(args[3], out anchor, binding.ParentTemplate);
-                    if (anchorOk)
+                    if (Evaluator.TryEvalDouble(args[0].Expression, out double left)
+                        && Evaluator.TryEvalDouble(args[1].Expression, out double right)
+                        && Evaluator.TryEvalAnchoredDistance(args[2].Expression, binding.ParentTemplate.AnchorAliases, out AnchoredDistance length, out bool isMax)
+                        && !isMax)
                     {
-                        binding.Path.WidthSegments.Add(new JunctionWidthSegment(JunctionWidthSegmentKind.TransitionTo, left, right, length, anchor));
-                        continue;
+                        string? anchor = null;
+                        bool anchorOk = args.Count == 3 || TryReadOutAnchor(args[3], out anchor, binding.ParentTemplate);
+                        if (anchorOk)
+                        {
+                            binding.Path.WidthSegments.Add(new JunctionWidthSegment(JunctionWidthSegmentKind.TransitionTo, left, right, length, anchor));
+                            continue;
+                        }
                     }
                 }
             }
@@ -1545,7 +1548,7 @@ internal sealed class CsxScriptImportEngine
         {
             AppendRewrittenChain(
                 binding.ParentTemplate.UserCodeBuilder,
-                $"{binding.CanonicalVarName}.Width",
+                $"{binding.CanonicalVarName}.{CsxApiSymbols.Width}",
                 fallbackTail,
                 CreateWorldAndTemplateIdentifierMap(binding.ParentTemplate));
         }
@@ -1586,14 +1589,14 @@ internal sealed class CsxScriptImportEngine
             string? method = RoslynCsxHelpers.GetInvokedMethodName(call);
             SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
 
-            if (method == "PutProp" && TryParseCurveProp(args, binding.ParentTemplate.AnchorAliases, out CurvePropPlacementRule? propRule))
+            if (method == CsxApiSymbols.PutProp && TryParseCurveProp(args, binding.ParentTemplate.AnchorAliases, out CurvePropPlacementRule? propRule))
             {
                 FlushUnrecognized();
                 binding.Curve.Props.Add(propRule!);
                 continue;
             }
 
-            if (method == "PutExtrusion" && TryParseCurveExtrusion(args, binding.ParentTemplate.AnchorAliases, out CurveExtrusionPlacementRule? extRule))
+            if (method == CsxApiSymbols.PutExtrusion && TryParseCurveExtrusion(args, binding.ParentTemplate.AnchorAliases, out CurveExtrusionPlacementRule? extRule))
             {
                 FlushUnrecognized();
                 binding.Curve.Extrusions.Add(extRule!);
@@ -1621,7 +1624,7 @@ internal sealed class CsxScriptImportEngine
         string? method = RoslynCsxHelpers.GetInvokedMethodName(firstCall);
         SeparatedSyntaxList<ArgumentSyntax> args = firstCall.ArgumentList.Arguments;
 
-        if (method == "BeginSpline" && TryParseChunksIndexer(rootReceiver, out ChunkIndexModel splineChunk))
+        if (method == CsxApiSymbols.BeginSpline && TryParseChunksIndexer(rootReceiver, out ChunkIndexModel splineChunk))
         {
             if (!TryParseBeginSplineArgs(args, out string? templateKey, out PoseDegreesModel pose))
             {
@@ -1644,7 +1647,7 @@ internal sealed class CsxScriptImportEngine
             return true;
         }
 
-        if (method == "IntoSpline" && TryResolveBuiltNodeReceiver(rootReceiver, out bool srcIsJunction, out string srcNodeId))
+        if (method == CsxApiSymbols.IntoSpline && TryResolveBuiltNodeReceiver(rootReceiver, out bool srcIsJunction, out string srcNodeId))
         {
             SplinePlacementNode? node = null;
             if (!srcIsJunction
@@ -1685,7 +1688,7 @@ internal sealed class CsxScriptImportEngine
             return true;
         }
 
-        if (method == "PutJunction" && TryParseChunksIndexer(rootReceiver, out ChunkIndexModel junChunk))
+        if (method == CsxApiSymbols.PutJunction && TryParseChunksIndexer(rootReceiver, out ChunkIndexModel junChunk))
         {
             if ((args.Count != 4 && args.Count != 7)
                 || !Evaluator.TryEvalString(args[0].Expression, out string tplKey)
@@ -1710,7 +1713,7 @@ internal sealed class CsxScriptImportEngine
             return true;
         }
 
-        if (method == "IntoJunction" && TryResolveBuiltNodeReceiver(rootReceiver, out bool jSrcIsJunction, out string jSrcNodeId))
+        if (method == CsxApiSymbols.IntoJunction && TryResolveBuiltNodeReceiver(rootReceiver, out bool jSrcIsJunction, out string jSrcNodeId))
         {
             JunctionPlacementNode? node = null;
             if (!jSrcIsJunction
@@ -1802,7 +1805,7 @@ internal sealed class CsxScriptImportEngine
 
         foreach (InvocationExpressionSyntax call in calls)
         {
-            if (RoslynCsxHelpers.GetInvokedMethodName(call) == "PutProp"
+            if (RoslynCsxHelpers.GetInvokedMethodName(call) == CsxApiSymbols.PutProp
                 && (call.ArgumentList.Arguments.Count == 4 || call.ArgumentList.Arguments.Count == 7)
                 && Evaluator.TryEvalString(call.ArgumentList.Arguments[0].Expression, out string modelKey)
                 && TryReadPose3Or6(call.ArgumentList.Arguments, 1, out PoseDegreesModel pose))
@@ -1836,7 +1839,7 @@ internal sealed class CsxScriptImportEngine
                 return;
             }
 
-            string targetExpr = $".Paths[{RoslynCsxHelpers.FormatStringLiteral(pathKey)}]";
+            string targetExpr = $".{CsxApiSymbols.Paths}[{RoslynCsxHelpers.FormatStringLiteral(pathKey)}]";
             binding.PendingPreBuildRawLines.Add(targetExpr + FormatChainBody(pendingUnrecognized, CreateWorldAndTemplateIdentifierMap(null)));
             pendingUnrecognized.Clear();
         }
@@ -1846,21 +1849,21 @@ internal sealed class CsxScriptImportEngine
             string? method = RoslynCsxHelpers.GetInvokedMethodName(call);
             SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
 
-            if (method == "TrafficDensity" && args.Count == 1 && Evaluator.TryEvalDouble(args[0].Expression, out double factor))
+            if (method == CsxApiSymbols.TrafficDensity && args.Count == 1 && Evaluator.TryEvalDouble(args[0].Expression, out double factor))
             {
                 FlushUnrecognized();
                 ov.TrafficDensityFactor = factor;
                 continue;
             }
 
-            if (method == "PutProp" && TryParseCurveProp(args, WorldAnchorAliases, out CurvePropPlacementRule? prop))
+            if (method == CsxApiSymbols.PutProp && TryParseCurveProp(args, WorldAnchorAliases, out CurvePropPlacementRule? prop))
             {
                 FlushUnrecognized();
                 ov.Props.Add(prop!);
                 continue;
             }
 
-            if (method == "PutExtrusion" && TryParseCurveExtrusion(args, WorldAnchorAliases, out CurveExtrusionPlacementRule? ext))
+            if (method == CsxApiSymbols.PutExtrusion && TryParseCurveExtrusion(args, WorldAnchorAliases, out CurveExtrusionPlacementRule? ext))
             {
                 FlushUnrecognized();
                 ov.Extrusions.Add(ext!);
@@ -1891,7 +1894,7 @@ internal sealed class CsxScriptImportEngine
                 return;
             }
 
-            string targetExpr = $".Curves[{RoslynCsxHelpers.FormatStringLiteral(curveKey)}]";
+            string targetExpr = $".{CsxApiSymbols.Curves}[{RoslynCsxHelpers.FormatStringLiteral(curveKey)}]";
             binding.PendingPreBuildRawLines.Add(targetExpr + FormatChainBody(pendingUnrecognized, CreateWorldAndTemplateIdentifierMap(null)));
             pendingUnrecognized.Clear();
         }
@@ -1901,14 +1904,14 @@ internal sealed class CsxScriptImportEngine
             string? method = RoslynCsxHelpers.GetInvokedMethodName(call);
             SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
 
-            if (method == "PutProp" && TryParseCurveProp(args, WorldAnchorAliases, out CurvePropPlacementRule? prop))
+            if (method == CsxApiSymbols.PutProp && TryParseCurveProp(args, WorldAnchorAliases, out CurvePropPlacementRule? prop))
             {
                 FlushUnrecognized();
                 ov.Props.Add(prop!);
                 continue;
             }
 
-            if (method == "PutExtrusion" && TryParseCurveExtrusion(args, WorldAnchorAliases, out CurveExtrusionPlacementRule? ext))
+            if (method == CsxApiSymbols.PutExtrusion && TryParseCurveExtrusion(args, WorldAnchorAliases, out CurveExtrusionPlacementRule? ext))
             {
                 FlushUnrecognized();
                 ov.Extrusions.Add(ext!);
@@ -2186,7 +2189,7 @@ internal sealed class CsxScriptImportEngine
         string? method = RoslynCsxHelpers.GetInvokedMethodName(call);
         SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
 
-        if (method == "ConnectBezier")
+        if (method == CsxApiSymbols.ConnectBezier)
         {
             if (args.Count < 1 || 3 < args.Count || !TryParsePortReference(args[0].Expression, out PortReferenceModel? targetPort))
             {
@@ -2217,7 +2220,7 @@ internal sealed class CsxScriptImportEngine
             return true;
         }
 
-        if (method == "PutProp")
+        if (method == CsxApiSymbols.PutProp)
         {
             string? key = null;
             int bodyStartIdx = 0;
@@ -2257,19 +2260,19 @@ internal sealed class CsxScriptImportEngine
             return true;
         }
 
-        if (method == "SkipProp" && TryParseSkipRule(args, out SplineSkipRule? propSkip))
+        if (method == CsxApiSymbols.SkipProp && TryParseSkipRule(args, out SplineSkipRule? propSkip))
         {
             node.PropSkips.Add(propSkip!);
             return true;
         }
 
-        if (method == "PutExtrusion" && TryParseCurveExtrusion(args, WorldAnchorAliases, out CurveExtrusionPlacementRule? extRule))
+        if (method == CsxApiSymbols.PutExtrusion && TryParseCurveExtrusion(args, WorldAnchorAliases, out CurveExtrusionPlacementRule? extRule))
         {
             node.Extrusions.Add(extRule!);
             return true;
         }
 
-        if (method == "SkipExtrusion" && TryParseSkipRule(args, out SplineSkipRule? extSkip))
+        if (method == CsxApiSymbols.SkipExtrusion && TryParseSkipRule(args, out SplineSkipRule? extSkip))
         {
             node.ExtrusionSkips.Add(extSkip!);
             return true;
@@ -2283,9 +2286,14 @@ internal sealed class CsxScriptImportEngine
         foreach (InvocationExpressionSyntax call in calls)
         {
             string? method = RoslynCsxHelpers.GetInvokedMethodName(call);
+            if (method is null || !CsxApiSymbols.TryParseSplineCurveKind(method, out SplineCurveSegmentKind kind))
+            {
+                return false;
+            }
+
             SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
 
-            if (method == "Straight" && (args.Count == 1 || args.Count == 2)
+            if (kind == SplineCurveSegmentKind.Straight && (args.Count == 1 || args.Count == 2)
                 && Evaluator.TryEvalDouble(args[0].Expression, out double len))
             {
                 string? anchor = null;
@@ -2298,7 +2306,8 @@ internal sealed class CsxScriptImportEngine
                 continue;
             }
 
-            if ((method == "ByRadius" || method == "ByCurvature") && (args.Count == 2 || args.Count == 3)
+            if ((kind == SplineCurveSegmentKind.ByRadius || kind == SplineCurveSegmentKind.ByCurvature)
+                && (args.Count == 2 || args.Count == 3)
                 && Evaluator.TryEvalDouble(args[0].Expression, out double val)
                 && Evaluator.TryEvalDouble(args[1].Expression, out double arcLen))
             {
@@ -2308,9 +2317,6 @@ internal sealed class CsxScriptImportEngine
                     return false;
                 }
 
-                SplineCurveSegmentKind kind = method == "ByRadius"
-                    ? SplineCurveSegmentKind.ByRadius
-                    : SplineCurveSegmentKind.ByCurvature;
                 node.Curves.Add(new SplineCurveSegment(kind, val, arcLen, anchor));
                 continue;
             }
@@ -2326,9 +2332,14 @@ internal sealed class CsxScriptImportEngine
         foreach (InvocationExpressionSyntax call in calls)
         {
             string? method = RoslynCsxHelpers.GetInvokedMethodName(call);
+            if (method is null || !CsxApiSymbols.TryParseSplineGradientKind(method, out SplineGradientSegmentKind kind))
+            {
+                return false;
+            }
+
             SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
 
-            if (method == "Constant" && (args.Count == 1 || args.Count == 2)
+            if (kind == SplineGradientSegmentKind.Constant && (args.Count == 1 || args.Count == 2)
                 && Evaluator.TryEvalDouble(args[0].Expression, out double cLen))
             {
                 string? anchor = null;
@@ -2341,16 +2352,7 @@ internal sealed class CsxScriptImportEngine
                 continue;
             }
 
-            SplineGradientSegmentKind? kind = method switch
-            {
-                "TransitionByRadian" => SplineGradientSegmentKind.TransitionByRadian,
-                "TransitionByDegree" => SplineGradientSegmentKind.TransitionByDegree,
-                "TransitionByPercent" => SplineGradientSegmentKind.TransitionByPercent,
-                "TransitionByPermil" => SplineGradientSegmentKind.TransitionByPermil,
-                _ => null,
-            };
-
-            if (kind.HasValue && (args.Count == 2 || args.Count == 3)
+            if (kind != SplineGradientSegmentKind.Constant && (args.Count == 2 || args.Count == 3)
                 && Evaluator.TryEvalDouble(args[0].Expression, out double delta)
                 && Evaluator.TryEvalDouble(args[1].Expression, out double tLen))
             {
@@ -2360,7 +2362,7 @@ internal sealed class CsxScriptImportEngine
                     return false;
                 }
 
-                node.Gradients.Add(new SplineGradientSegment(kind.Value, delta, tLen, anchor));
+                node.Gradients.Add(new SplineGradientSegment(kind, delta, tLen, anchor));
                 continue;
             }
 
@@ -2375,9 +2377,14 @@ internal sealed class CsxScriptImportEngine
         foreach (InvocationExpressionSyntax call in calls)
         {
             string? method = RoslynCsxHelpers.GetInvokedMethodName(call);
+            if (method is null || !CsxApiSymbols.TryParseSplineCantKind(method, out SplineCantSegmentKind kind))
+            {
+                return false;
+            }
+
             SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
 
-            if (method == "Constant" && (args.Count == 1 || args.Count == 2)
+            if (kind == SplineCantSegmentKind.Constant && (args.Count == 1 || args.Count == 2)
                 && Evaluator.TryEvalDouble(args[0].Expression, out double cLen))
             {
                 string? anchor = null;
@@ -2390,7 +2397,7 @@ internal sealed class CsxScriptImportEngine
                 continue;
             }
 
-            if (method == "TransitionToHeight" && (args.Count == 3 || args.Count == 4)
+            if (kind == SplineCantSegmentKind.TransitionToHeight && (args.Count == 3 || args.Count == 4)
                 && Evaluator.TryEvalDouble(args[0].Expression, out double height)
                 && Evaluator.TryEvalDouble(args[1].Expression, out double gauge)
                 && Evaluator.TryEvalDouble(args[2].Expression, out double hLen))
@@ -2405,15 +2412,8 @@ internal sealed class CsxScriptImportEngine
                 continue;
             }
 
-            SplineCantSegmentKind? kind = method switch
-            {
-                "TransitionToRadian" => SplineCantSegmentKind.TransitionToRadian,
-                "TransitionToDegree" => SplineCantSegmentKind.TransitionToDegree,
-                "TransitionToPercent" => SplineCantSegmentKind.TransitionToPercent,
-                _ => null,
-            };
-
-            if (kind.HasValue && (args.Count == 2 || args.Count == 3)
+            if (kind != SplineCantSegmentKind.Constant && kind != SplineCantSegmentKind.TransitionToHeight
+                && (args.Count == 2 || args.Count == 3)
                 && Evaluator.TryEvalDouble(args[0].Expression, out double target)
                 && Evaluator.TryEvalDouble(args[1].Expression, out double tLen))
             {
@@ -2423,7 +2423,7 @@ internal sealed class CsxScriptImportEngine
                     return false;
                 }
 
-                node.Cants.Add(new SplineCantSegment(kind.Value, target, 0.0, tLen, anchor));
+                node.Cants.Add(new SplineCantSegment(kind, target, 0.0, tLen, anchor));
                 continue;
             }
 
@@ -2474,17 +2474,17 @@ internal sealed class CsxScriptImportEngine
             && Evaluator.TryEvalString(elem.ArgumentList.Arguments[0].Expression, out string keyStr)
             && elem.Expression is MemberAccessExpressionSyntax ma
             && ma.Expression is IdentifierNameSyntax netIdent
-            && netIdent.Identifier.ValueText == "Network")
+            && netIdent.Identifier.ValueText == CsxApiSymbols.Network)
         {
             string collName = ma.Name.Identifier.ValueText;
-            if (collName == "Splines" && BuiltSplineIdByKey.TryGetValue(keyStr, out string? splineId))
+            if (collName == CsxApiSymbols.Splines && BuiltSplineIdByKey.TryGetValue(keyStr, out string? splineId))
             {
                 isJunction = false;
                 nodeId = splineId;
                 return true;
             }
 
-            if (collName == "Junctions" && BuiltJunctionIdByKey.TryGetValue(keyStr, out string? junctionId))
+            if (collName == CsxApiSymbols.Junctions && BuiltJunctionIdByKey.TryGetValue(keyStr, out string? junctionId))
             {
                 isJunction = true;
                 nodeId = junctionId;
@@ -2501,11 +2501,11 @@ internal sealed class CsxScriptImportEngine
         if (expr is MemberAccessExpressionSyntax ma)
         {
             string portName = ma.Name.Identifier.ValueText;
-            if ((portName == "Inlet" || portName == "Outlet")
+            if ((portName == CsxApiSymbols.Inlet || portName == CsxApiSymbols.Outlet)
                 && TryResolveBuiltNodeReceiver(ma.Expression, out bool sIsJunction, out string sNodeId)
                 && !sIsJunction)
             {
-                PortTargetKind kind = portName == "Inlet" ? PortTargetKind.SplineInlet : PortTargetKind.SplineOutlet;
+                PortTargetKind kind = portName == CsxApiSymbols.Inlet ? PortTargetKind.SplineInlet : PortTargetKind.SplineOutlet;
                 portRef = new PortReferenceModel(sNodeId, kind);
                 return true;
             }
@@ -2515,9 +2515,9 @@ internal sealed class CsxScriptImportEngine
             && elem.ArgumentList.Arguments.Count == 1
             && Evaluator.TryEvalString(elem.ArgumentList.Arguments[0].Expression, out string portKey)
             && elem.Expression is MemberAccessExpressionSyntax portsAccess
-            && portsAccess.Name.Identifier.ValueText == "Ports"
+            && portsAccess.Name.Identifier.ValueText == CsxApiSymbols.Ports
             && portsAccess.Expression is MemberAccessExpressionSyntax junctionProp
-            && junctionProp.Name.Identifier.ValueText == "Junction"
+            && junctionProp.Name.Identifier.ValueText == CsxApiSymbols.Junction
             && TryResolveBuiltNodeReceiver(junctionProp.Expression, out bool jIsJunction, out string jNodeId)
             && jIsJunction)
         {
@@ -2926,14 +2926,14 @@ internal sealed class CsxScriptImportEngine
     {
         segment = null;
         string? method = RoslynCsxHelpers.GetInvokedMethodName(call);
-        if (method is null)
+        if (method is null || !CsxApiSymbols.TryParseJunctionCurveKind(method, out JunctionCurveSegmentKind kind))
         {
             return false;
         }
 
         SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
 
-        if (method == "StraightTo")
+        if (kind == JunctionCurveSegmentKind.StraightTo)
         {
             if ((args.Count != 6 && args.Count != 7) || !TryReadPose6(args, 0, out PoseDegreesModel pose))
             {
@@ -2950,7 +2950,7 @@ internal sealed class CsxScriptImportEngine
             return true;
         }
 
-        if (method == "BezierTo")
+        if (kind == JunctionCurveSegmentKind.BezierTo)
         {
             if (args.Count < 6 || 8 < args.Count || !TryReadPose6(args, 0, out PoseDegreesModel pose))
             {
@@ -2982,7 +2982,7 @@ internal sealed class CsxScriptImportEngine
             return true;
         }
 
-        if (allowToEnd && method == "StraightToEnd")
+        if (allowToEnd && kind == JunctionCurveSegmentKind.StraightToEnd)
         {
             string? anchorId = null;
             if (args.Count == 1 && !TryReadOutAnchor(args[0], out anchorId, templateBinding))
@@ -2999,7 +2999,7 @@ internal sealed class CsxScriptImportEngine
             return true;
         }
 
-        if (allowToEnd && method == "BezierToEnd")
+        if (allowToEnd && kind == JunctionCurveSegmentKind.BezierToEnd)
         {
             if (2 < args.Count)
             {
@@ -3150,7 +3150,7 @@ internal sealed class CsxScriptImportEngine
         chunk = ChunkIndexModel.Zero;
         if (expr is not ElementAccessExpressionSyntax elemAccess
             || elemAccess.Expression is not IdentifierNameSyntax chunksIdent
-            || chunksIdent.Identifier.ValueText != "Chunks"
+            || chunksIdent.Identifier.ValueText != CsxApiSymbols.Chunks
             || elemAccess.ArgumentList.Arguments.Count != 2
             || !Evaluator.TryEvalInt(elemAccess.ArgumentList.Arguments[0].Expression, out int cx)
             || !Evaluator.TryEvalInt(elemAccess.ArgumentList.Arguments[1].Expression, out int cz))
