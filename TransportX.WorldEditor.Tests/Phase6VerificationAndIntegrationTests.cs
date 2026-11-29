@@ -880,14 +880,14 @@ public sealed class Phase6VerificationAndIntegrationTests
             Assert.False(File.Exists(sideEffectSentinelPath));
             Assert.NotEmpty(errors);
             Assert.Contains(errors, static e => e.Level == TransportX.Diagnostics.ErrorLevel.Error);
-            Assert.Contains(shell.DiagnosticsTool.Items, static item => item.Source.StartsWith("[スクリプト]", StringComparison.Ordinal));
+            Assert.Contains(shell.DiagnosticsTool.Items, static item => item.Origin == DiagnosticOrigin.BackgroundScript);
 
             // Fixing the syntax error clears background script diagnostics while STILL never executing user code
             project.Placement.UserCode = $"System.IO.File.WriteAllText(@\"{sideEffectSentinelPath}\", \"ran\");\nint validValue = 42;\n_ = validValue;";
             IReadOnlyList<TransportX.Diagnostics.Error> cleanErrors = await ws.RunBackgroundScriptCompileNowAsync();
             Assert.False(File.Exists(sideEffectSentinelPath));
             Assert.DoesNotContain(cleanErrors, static e => e.Level == TransportX.Diagnostics.ErrorLevel.Error);
-            Assert.DoesNotContain(shell.DiagnosticsTool.Items, static item => item.Source.StartsWith("[スクリプト]", StringComparison.Ordinal));
+            Assert.DoesNotContain(shell.DiagnosticsTool.Items, static item => item.Origin == DiagnosticOrigin.BackgroundScript);
         }
         finally
         {

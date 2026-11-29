@@ -3831,6 +3831,18 @@ public sealed class InspectorToolViewModel : Tool, IDisposable
 }
 
 /// <summary>
+/// Origin category of a diagnostic entry shown in <see cref="DiagnosticsToolViewModel"/>.
+/// </summary>
+public enum DiagnosticOrigin
+{
+    Parse,
+    Validation,
+    Runtime,
+    Verification,
+    BackgroundScript,
+}
+
+/// <summary>
 /// Row item in <see cref="DiagnosticsToolViewModel"/> unifying parse diagnostics, validation issues, and runtime errors.
 /// </summary>
 public sealed record DiagnosticEntryViewModel(
@@ -3840,7 +3852,8 @@ public sealed record DiagnosticEntryViewModel(
     string? FilePath = null,
     int Line = 0,
     int Column = 0,
-    string? ElementId = null);
+    string? ElementId = null,
+    DiagnosticOrigin Origin = DiagnosticOrigin.Parse);
 
 /// <summary>
 /// Tool ViewModel displaying parse diagnostics, tampering protection warnings, static validation issues,
@@ -3902,11 +3915,6 @@ public sealed class DiagnosticsToolViewModel : Tool, IDisposable
         string? rawPath = entry.FilePath;
         if (string.IsNullOrWhiteSpace(rawPath))
         {
-            TryParseLocation(entry.Source, out rawPath, out _, out _);
-        }
-
-        if (string.IsNullOrWhiteSpace(rawPath))
-        {
             Workspace.LastStatusMessage.Value = "外部エディタで開けるソースファイルパスがありません。";
             return;
         }
@@ -3959,7 +3967,8 @@ public sealed class DiagnosticsToolViewModel : Tool, IDisposable
                 pd.FilePath,
                 pd.Line,
                 pd.Column,
-                TryExtractElementId(project, pd.FilePath, pd.Message)));
+                TryExtractElementId(project, pd.FilePath, pd.Message),
+                DiagnosticOrigin.Parse));
         }
 
         foreach (ValidationIssue vi in Workspace.ValidationIssues.Value)
@@ -3977,99 +3986,21 @@ public sealed class DiagnosticsToolViewModel : Tool, IDisposable
                 parsedPath ?? vi.SourcePath,
                 line,
                 col,
-                TryExtractElementId(project, vi.SourcePath, vi.Message)));
+                TryExtractElementId(project, vi.SourcePath, vi.Message),
+                DiagnosticOrigin.Validation));
         }
 
-        foreach (TransportX.Diagnostics.Error re in Workspace.RuntimeErrors.Value)
-        {
-            if (re.Level == TransportX.Diagnostics.ErrorLevel.Error || re.Level == TransportX.Diagnostics.ErrorLevel.Fatal)
-            {
-                errorCount++;
-            }
-
-            TryParseLocation(re.Location, out string? parsedPath, out int line, out int col);
-            if (line <= 0 && 0 < re.LineNumber)
-            {
-                line = re.LineNumber;
-                col = re.LinePosition;
-            }
-
-            string sourceLabel = re.Location ?? "Viewport/Runtime";
-            if (0 < re.LineNumber && !string.IsNullOrWhiteSpace(re.Location))
-            {
-                sourceLabel = $"{re.Location}({re.LineNumber},{re.LinePosition})";
-            }
-
-            Items.Add(new DiagnosticEntryViewModel(
-                re.Level.ToString(),
-                sourceLabel,
-                re.Message,
-                parsedPath,
-                line,
-                col,
-                TryExtractElementId(project, re.Location, re.Message)));
-        }
-
-        foreach (TransportX.Diagnostics.Error ve in Workspace.VerificationErrors.Value)
-        {
-            if (ve.Level == TransportX.Diagnostics.ErrorLevel.Error || ve.Level == TransportX.Diagnostics.ErrorLevel.Fatal)
-            {
-                errorCount++;
-            }
-
-            TryParseLocation(ve.Location, out string? parsedPath, out int line, out int col);
-            if (line <= 0 && 0 < ve.LineNumber)
-            {
-                line = ve.LineNumber;
-                col = ve.LinePosition;
-            }
-
-            string baseLoc = string.IsNullOrWhiteSpace(ve.Location)
-                ? string.Empty
-                : (0 < ve.LineNumber ? $"{ve.Location}({ve.LineNumber},{ve.LinePosition})" : ve.Location);
-            string sourceLabel = string.IsNullOrWhiteSpace(baseLoc) ? "[検証]" : $"[検証] {baseLoc}";
-            Items.Add(new DiagnosticEntryViewModel(
-                ve.Level.ToString(),
-                sourceLabel,
-                ve.Message,
-                parsedPath,
-                line,
-                col,
-                TryExtractElementId(project, ve.Location, ve.Message)));
-        }
+        AddTransportErrors(Workspace.RuntimeErrors.Value, DiagnosticOrigin.Runtime, project, ref errorCount);
+        AddTransportErrors(Workspace.VerificationErrors.Value, DiagnosticOrigin.Verification, project, ref errorCount);
 
         int scriptDiagCount = 0;
         if (verificationCount == 0)
         {
-            foreach (TransportX.Diagnostics.Error se in Workspace.BackgroundScriptDiagnostics.Value)
-            {
-                scriptDiagCount++;
-                if (se.Level == TransportX.Diagnostics.ErrorLevel.Error || se.Level == TransportX.Diagnostics.ErrorLevel.Fatal)
-                {
-                    errorCount++;
-                }
-
-                TryParseLocation(se.Location, out string? parsedPath, out int line, out int col);
-                if (line <= 0 && 0 < se.LineNumber)
-                {
-                    line = se.LineNumber;
-                    col = se.LinePosition;
-                }
-
-                string baseLoc = string.IsNullOrWhiteSpace(se.Location)
-                    ? string.Empty
-                    : (0 < se.LineNumber ? $"{se.Location}({se.LineNumber},{se.LinePosition})" : se.Location);
-                string sourceLabel = string.IsNullOrWhiteSpace(baseLoc) ? "[スクリプト]" : $"[スクリプト] {baseLoc}";
-                string codePrefix = string.IsNullOrWhiteSpace(se.Code) ? string.Empty : $"[{se.Code}] ";
-                Items.Add(new DiagnosticEntryViewModel(
-                    se.Level.ToString(),
-                    sourceLabel,
-                    $"{codePrefix}{se.Message}",
-                    parsedPath,
-                    line,
-                    col,
-                    TryExtractElementId(project, se.Location, se.Message)));
-            }
+            scriptDiagCount = AddTransportErrors(
+                Workspace.BackgroundScriptDiagnostics.Value,
+                DiagnosticOrigin.BackgroundScript,
+                project,
+                ref errorCount);
         }
 
         Title = 0 < Items.Count ? $"診断 / エラー ({Items.Count})" : "診断 / エラー";
@@ -4087,6 +4018,58 @@ public sealed class DiagnosticsToolViewModel : Tool, IDisposable
         }
     }
 
+    private int AddTransportErrors(
+        IReadOnlyList<TransportX.Diagnostics.Error> errors,
+        DiagnosticOrigin origin,
+        WorldProject? project,
+        ref int errorCount)
+    {
+        int count = 0;
+        foreach (TransportX.Diagnostics.Error err in errors)
+        {
+            count++;
+            if (err.Level == TransportX.Diagnostics.ErrorLevel.Error || err.Level == TransportX.Diagnostics.ErrorLevel.Fatal)
+            {
+                errorCount++;
+            }
+
+            TryParseLocation(err.Location, out string? parsedPath, out int line, out int col);
+            if (line <= 0 && 0 < err.LineNumber)
+            {
+                line = err.LineNumber;
+                col = err.LinePosition;
+            }
+
+            string baseLoc = string.IsNullOrWhiteSpace(err.Location)
+                ? string.Empty
+                : (0 < err.LineNumber ? $"{err.Location}({err.LineNumber},{err.LinePosition})" : err.Location);
+
+            string sourceLabel = origin switch
+            {
+                DiagnosticOrigin.Runtime => string.IsNullOrWhiteSpace(baseLoc) ? "Viewport/Runtime" : baseLoc,
+                DiagnosticOrigin.Verification => string.IsNullOrWhiteSpace(baseLoc) ? "[検証]" : $"[検証] {baseLoc}",
+                DiagnosticOrigin.BackgroundScript => string.IsNullOrWhiteSpace(baseLoc) ? "[スクリプト]" : $"[スクリプト] {baseLoc}",
+                _ => baseLoc,
+            };
+
+            string message = origin == DiagnosticOrigin.BackgroundScript && !string.IsNullOrWhiteSpace(err.Code)
+                ? $"[{err.Code}] {err.Message}"
+                : err.Message;
+
+            Items.Add(new DiagnosticEntryViewModel(
+                err.Level.ToString(),
+                sourceLabel,
+                message,
+                parsedPath,
+                line,
+                col,
+                TryExtractElementId(project, err.Location, err.Message),
+                origin));
+        }
+
+        return count;
+    }
+
     private static bool TryParseLocation(string? location, out string? filePath, out int line, out int column)
     {
         filePath = null;
@@ -4098,14 +4081,6 @@ public sealed class DiagnosticsToolViewModel : Tool, IDisposable
         }
 
         string trimmed = location.Trim();
-        if (trimmed.StartsWith("[検証]", StringComparison.Ordinal))
-        {
-            trimmed = trimmed["[検証]".Length..].Trim();
-        }
-        else if (trimmed.StartsWith("[スクリプト]", StringComparison.Ordinal))
-        {
-            trimmed = trimmed["[スクリプト]".Length..].Trim();
-        }
 
         int openParen = trimmed.LastIndexOf('(');
         if (0 < openParen && openParen < trimmed.Length - 2 && trimmed.EndsWith(')'))
