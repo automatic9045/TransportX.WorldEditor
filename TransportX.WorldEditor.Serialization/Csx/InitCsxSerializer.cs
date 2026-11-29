@@ -123,84 +123,90 @@ public static class InitCsxSerializer
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(editorCsxLoadPath);
 
-        StringBuilder sb = new StringBuilder();
+        CsxCodeWriter writer = new();
         foreach (AssetListLoadReference list in document.ModelLists)
         {
-            sb.Append("    Models.LoadList(");
-            if (!string.IsNullOrEmpty(list.BundleKey))
+            if (string.IsNullOrEmpty(list.BundleKey))
             {
-                sb.Append(RoslynCsxHelpers.FormatStringLiteral(list.BundleKey)).Append(", ");
+                writer.AppendCall(CsxApiSymbols.Models, CsxApiSymbols.LoadList, CsxCodeWriter.FormatString(list.RelativePath));
             }
-
-            sb.Append(RoslynCsxHelpers.FormatStringLiteral(list.RelativePath)).Append(");\n");
+            else
+            {
+                writer.AppendCall(
+                    CsxApiSymbols.Models,
+                    CsxApiSymbols.LoadList,
+                    CsxCodeWriter.FormatString(list.BundleKey),
+                    CsxCodeWriter.FormatString(list.RelativePath));
+            }
         }
 
         foreach (AssetListLoadReference list in document.SoundLists)
         {
-            sb.Append("    Sounds.LoadList(");
-            if (!string.IsNullOrEmpty(list.BundleKey))
+            if (string.IsNullOrEmpty(list.BundleKey))
             {
-                sb.Append(RoslynCsxHelpers.FormatStringLiteral(list.BundleKey)).Append(", ");
+                writer.AppendCall(CsxApiSymbols.Sounds, CsxApiSymbols.LoadList, CsxCodeWriter.FormatString(list.RelativePath));
             }
-
-            sb.Append(RoslynCsxHelpers.FormatStringLiteral(list.RelativePath)).Append(");\n");
+            else
+            {
+                writer.AppendCall(
+                    CsxApiSymbols.Sounds,
+                    CsxApiSymbols.LoadList,
+                    CsxCodeWriter.FormatString(list.BundleKey),
+                    CsxCodeWriter.FormatString(list.RelativePath));
+            }
         }
 
-        if (0 < document.CrossSectionLists.Count && 0 < sb.Length)
+        if (0 < document.CrossSectionLists.Count)
         {
-            sb.Append('\n');
+            writer.AppendBlankLineIfNotEmpty();
         }
 
         foreach (string csListPath in document.CrossSectionLists)
         {
-            sb.Append("    CrossSections.LoadList(")
-                .Append(RoslynCsxHelpers.FormatStringLiteral(csListPath))
-                .Append(");\n");
+            writer.AppendCall(CsxApiSymbols.CrossSections, CsxApiSymbols.LoadList, CsxCodeWriter.FormatString(csListPath));
         }
 
-        if ((0 < document.LaneTraffic.Types.Count || 0 < document.LaneTraffic.Groups.Count) && 0 < sb.Length)
+        if (0 < document.LaneTraffic.Types.Count || 0 < document.LaneTraffic.Groups.Count)
         {
-            sb.Append('\n');
+            writer.AppendBlankLineIfNotEmpty();
         }
 
         foreach (LaneTrafficTypeDefinition typeDef in document.LaneTraffic.Types)
         {
-            sb.Append("    Network.LaneTraffic.AddType(")
-                .Append(RoslynCsxHelpers.FormatStringLiteral(typeDef.Key))
-                .Append(", ")
-                .Append(RoslynCsxHelpers.FormatStringLiteral(typeDef.DisplayName))
-                .Append(", ")
-                .Append(RoslynCsxHelpers.FormatStringLiteral(typeDef.ColorHex))
-                .Append(");\n");
+            writer.AppendCall(
+                CsxApiSymbols.NetworkLaneTrafficPath,
+                CsxApiSymbols.AddType,
+                CsxCodeWriter.FormatString(typeDef.Key),
+                CsxCodeWriter.FormatString(typeDef.DisplayName),
+                CsxCodeWriter.FormatString(typeDef.ColorHex));
         }
 
         foreach (LaneTrafficGroupDefinition groupDef in document.LaneTraffic.Groups)
         {
             string joined = string.Join("|", groupDef.TypeKeys);
-            sb.Append("    Network.LaneTraffic.AddGroup(")
-                .Append(RoslynCsxHelpers.FormatStringLiteral(groupDef.Key))
-                .Append(", ")
-                .Append(RoslynCsxHelpers.FormatStringLiteral(joined))
-                .Append(", ")
-                .Append(RoslynCsxHelpers.FormatStringLiteral(groupDef.ColorHex))
-                .Append(");\n");
+            writer.AppendCall(
+                CsxApiSymbols.NetworkLaneTrafficPath,
+                CsxApiSymbols.AddGroup,
+                CsxCodeWriter.FormatString(groupDef.Key),
+                CsxCodeWriter.FormatString(joined),
+                CsxCodeWriter.FormatString(groupDef.ColorHex));
         }
 
-        if (0 < document.LaneLayouts.Count && 0 < sb.Length)
+        if (0 < document.LaneLayouts.Count)
         {
-            sb.Append('\n');
+            writer.AppendBlankLineIfNotEmpty();
         }
 
         foreach (ResourceLoadReference layout in document.LaneLayouts)
         {
-            sb.Append("    Network.LaneLayouts.Load(")
-                .Append(RoslynCsxHelpers.FormatStringLiteral(layout.Key))
-                .Append(", ")
-                .Append(RoslynCsxHelpers.FormatStringLiteral(layout.RelativePath))
-                .Append(");\n");
+            writer.AppendCall(
+                CsxApiSymbols.NetworkLaneLayoutsPath,
+                CsxApiSymbols.Load,
+                CsxCodeWriter.FormatString(layout.Key),
+                CsxCodeWriter.FormatString(layout.RelativePath));
         }
 
-        return RoslynCsxHelpers.WrapCanonicalCsxFile([editorCsxLoadPath], sb.ToString(), document.UserCode);
+        return RoslynCsxHelpers.WrapCanonicalCsxFile([editorCsxLoadPath], writer.ToCode(), document.UserCode);
     }
 
     private static bool TryParseInitInvocation(InvocationExpressionSyntax invocation, InitDocument doc)
@@ -214,7 +220,7 @@ public static class InitCsxSerializer
         string methodName = memberAccess.Name.Identifier.ValueText;
         Microsoft.CodeAnalysis.SeparatedSyntaxList<ArgumentSyntax> args = invocation.ArgumentList.Arguments;
 
-        if ((receiverPath == "Models" || receiverPath == "Sounds") && methodName == "LoadList")
+        if ((receiverPath == CsxApiSymbols.Models || receiverPath == CsxApiSymbols.Sounds) && methodName == CsxApiSymbols.LoadList)
         {
             string? bundleKey = null;
             string? path = null;
@@ -234,7 +240,7 @@ public static class InitCsxSerializer
                 return false;
             }
 
-            if (receiverPath == "Models")
+            if (receiverPath == CsxApiSymbols.Models)
             {
                 doc.ModelLists.Add(new AssetListLoadReference(bundleKey, path));
             }
@@ -246,14 +252,14 @@ public static class InitCsxSerializer
             return true;
         }
 
-        if (receiverPath == "CrossSections" && methodName == "LoadList" && args.Count == 1
+        if (receiverPath == CsxApiSymbols.CrossSections && methodName == CsxApiSymbols.LoadList && args.Count == 1
             && RoslynCsxHelpers.TryGetString(args[0].Expression, out string csListPath))
         {
             doc.CrossSectionLists.Add(csListPath);
             return true;
         }
 
-        if (receiverPath == "Network.LaneLayouts" && methodName == "Load" && args.Count == 2
+        if (receiverPath == CsxApiSymbols.NetworkLaneLayoutsPath && methodName == CsxApiSymbols.Load && args.Count == 2
             && RoslynCsxHelpers.TryGetString(args[0].Expression, out string llKey)
             && RoslynCsxHelpers.TryGetString(args[1].Expression, out string llPath))
         {
@@ -261,7 +267,7 @@ public static class InitCsxSerializer
             return true;
         }
 
-        if (receiverPath == "Network.LaneTraffic" && methodName == "AddType" && args.Count == 3
+        if (receiverPath == CsxApiSymbols.NetworkLaneTrafficPath && methodName == CsxApiSymbols.AddType && args.Count == 3
             && RoslynCsxHelpers.TryGetString(args[0].Expression, out string tKey)
             && RoslynCsxHelpers.TryGetString(args[1].Expression, out string tName)
             && RoslynCsxHelpers.TryGetString(args[2].Expression, out string tColor))
@@ -270,7 +276,7 @@ public static class InitCsxSerializer
             return true;
         }
 
-        if (receiverPath == "Network.LaneTraffic" && methodName == "AddGroup" && args.Count == 3
+        if (receiverPath == CsxApiSymbols.NetworkLaneTrafficPath && methodName == CsxApiSymbols.AddGroup && args.Count == 3
             && RoslynCsxHelpers.TryGetString(args[0].Expression, out string gKey)
             && RoslynCsxHelpers.TryGetString(args[1].Expression, out string gTypes)
             && RoslynCsxHelpers.TryGetString(args[2].Expression, out string gColor))

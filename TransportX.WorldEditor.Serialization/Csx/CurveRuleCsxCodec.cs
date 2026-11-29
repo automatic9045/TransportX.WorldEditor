@@ -241,27 +241,27 @@ internal static class CurveRuleCsxCodec
     public static string FormatCurveProp(string indent, string targetExpr, CurvePropPlacementRule prop)
     {
         string countArg = prop.Count < int.MaxValue
-            ? $", {prop.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)}"
+            ? $", {CsxCodeWriter.FormatInt(prop.Count)}"
             : string.Empty;
-        return $"{indent}{targetExpr}.PutProp({RoslynCsxHelpers.FormatStringArray(prop.ModelKeys)}, "
-            + $"{RoslynCsxHelpers.FormatPoseArgs(prop.Pose)}, "
+        return $"{indent}{targetExpr}.{CsxApiSymbols.PutProp}({CsxCodeWriter.FormatStringArray(prop.ModelKeys)}, "
+            + $"{CsxCodeWriter.FormatPoseArgs(prop.Pose)}, "
             + $"{DistanceExprCodec.Format(prop.From)}, "
-            + $"{RoslynCsxHelpers.FormatNumber(prop.Span)}, "
-            + $"{RoslynCsxHelpers.FormatNumber(prop.Interval)}{countArg});\n";
+            + $"{CsxCodeWriter.FormatNumber(prop.Span)}, "
+            + $"{CsxCodeWriter.FormatNumber(prop.Interval)}{countArg});\n";
     }
 
     public static string FormatCurveExtrusion(string indent, string targetExpr, CurveExtrusionPlacementRule ext)
     {
-        string keyPrefix = ext.Key is null ? string.Empty : $"{RoslynCsxHelpers.FormatStringLiteral(ext.Key)}, ";
-        return $"{indent}{targetExpr}.PutExtrusion({keyPrefix}"
-            + $"{RoslynCsxHelpers.FormatStringLiteral(ext.CrossSectionKey)}, "
-            + $"{RoslynCsxHelpers.FormatNumber(ext.OffsetX)}, "
-            + $"{RoslynCsxHelpers.FormatNumber(ext.OffsetY)}, "
-            + $"{RoslynCsxHelpers.FormatNumber(ext.BaseInterval)}, "
-            + $"{RoslynCsxHelpers.FormatNumber(ext.MaxDeviation)}, "
-            + $"{RoslynCsxHelpers.FormatNumber(ext.MaxAngleDeltaDeg)}, "
-            + $"{RoslynCsxHelpers.FormatNumber(ext.VIntervalScale)}, "
-            + $"{RoslynCsxHelpers.FormatNumber(ext.VOffset)}, "
+        string keyPrefix = ext.Key is null ? string.Empty : $"{CsxCodeWriter.FormatString(ext.Key)}, ";
+        return $"{indent}{targetExpr}.{CsxApiSymbols.PutExtrusion}({keyPrefix}"
+            + $"{CsxCodeWriter.FormatString(ext.CrossSectionKey)}, "
+            + $"{CsxCodeWriter.FormatNumber(ext.OffsetX)}, "
+            + $"{CsxCodeWriter.FormatNumber(ext.OffsetY)}, "
+            + $"{CsxCodeWriter.FormatNumber(ext.BaseInterval)}, "
+            + $"{CsxCodeWriter.FormatNumber(ext.MaxDeviation)}, "
+            + $"{CsxCodeWriter.FormatNumber(ext.MaxAngleDeltaDeg)}, "
+            + $"{CsxCodeWriter.FormatNumber(ext.VIntervalScale)}, "
+            + $"{CsxCodeWriter.FormatNumber(ext.VOffset)}, "
             + $"{DistanceExprCodec.Format(ext.From)}, "
             + $"{DistanceExprCodec.FormatNullableUpperBound(ext.To)});\n";
     }
@@ -273,14 +273,14 @@ internal static class CurveRuleCsxCodec
     {
         segment = null;
         string? method = RoslynCsxHelpers.GetInvokedMethodName(call);
-        if (method is null)
+        if (method is null || !CsxApiSymbols.TryParseJunctionCurveKind(method, out JunctionCurveSegmentKind kind))
         {
             return false;
         }
 
         SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
 
-        if (method == "StraightTo")
+        if (kind == JunctionCurveSegmentKind.StraightTo)
         {
             if (args.Count != 6 && args.Count != 7)
             {
@@ -302,7 +302,7 @@ internal static class CurveRuleCsxCodec
             return true;
         }
 
-        if (method == "BezierTo")
+        if (kind == JunctionCurveSegmentKind.BezierTo)
         {
             if (args.Count < 6 || 8 < args.Count)
             {
@@ -340,7 +340,7 @@ internal static class CurveRuleCsxCodec
             return true;
         }
 
-        if (allowToEnd && method == "StraightToEnd")
+        if (allowToEnd && kind == JunctionCurveSegmentKind.StraightToEnd)
         {
             string? anchorId = null;
             if (args.Count == 1 && !RoslynCsxHelpers.IsCanonicalOutAnchorArgument(args[0], out anchorId))
@@ -357,7 +357,7 @@ internal static class CurveRuleCsxCodec
             return true;
         }
 
-        if (allowToEnd && method == "BezierToEnd")
+        if (allowToEnd && kind == JunctionCurveSegmentKind.BezierToEnd)
         {
             if (2 < args.Count)
             {

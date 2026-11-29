@@ -84,13 +84,13 @@ public static class SplineTemplateCsxSerializer
                 string method = ma.Name.Identifier.ValueText;
                 SeparatedSyntaxList<ArgumentSyntax> args = inv.ArgumentList.Arguments;
 
-                if (method == "PutProp" && TryParseSplineTemplateProp(args, out SplineTemplatePropRule? propRule))
+                if (method == CsxApiSymbols.PutProp && TryParseSplineTemplateProp(args, out SplineTemplatePropRule? propRule))
                 {
                     doc.Props.Add(propRule!);
                     continue;
                 }
 
-                if (method == "PutExtrusion" && TryParseSplineTemplateExtrusion(args, out SplineTemplateExtrusionRule? extRule))
+                if (method == CsxApiSymbols.PutExtrusion && TryParseSplineTemplateExtrusion(args, out SplineTemplateExtrusionRule? extRule))
                 {
                     doc.Extrusions.Add(extRule!);
                     continue;
@@ -123,50 +123,78 @@ public static class SplineTemplateCsxSerializer
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(editorCsxLoadPath);
 
-        StringBuilder sb = new StringBuilder();
-        sb.Append("    var tSpline = Network.Templates.CreateSpline(")
-            .Append(RoslynCsxHelpers.FormatStringLiteral(document.Key))
-            .Append(", ")
-            .Append(RoslynCsxHelpers.FormatStringLiteral(document.OutletLayoutKey))
-            .Append(");\n");
+        CsxCodeWriter writer = new();
+        writer.AppendDeclaration(
+            CsxApiSymbols.SplineTemplateVar,
+            CsxCodeWriter.FormatCallExpr(
+                CsxApiSymbols.NetworkTemplatesPath,
+                CsxApiSymbols.CreateSpline,
+                CsxCodeWriter.FormatString(document.Key),
+                CsxCodeWriter.FormatString(document.OutletLayoutKey)));
 
         foreach (SplineTemplateExtrusionRule extrusion in document.Extrusions)
         {
-            sb.Append("    tSpline.PutExtrusion(");
-            if (extrusion.Key is not null)
+            if (extrusion.Key is null)
             {
-                sb.Append(RoslynCsxHelpers.FormatStringLiteral(extrusion.Key)).Append(", ");
+                writer.AppendCall(
+                    CsxApiSymbols.SplineTemplateVar,
+                    CsxApiSymbols.PutExtrusion,
+                    CsxCodeWriter.FormatString(extrusion.CrossSectionKey),
+                    CsxCodeWriter.FormatNumber(extrusion.OffsetX),
+                    CsxCodeWriter.FormatNumber(extrusion.OffsetY),
+                    CsxCodeWriter.FormatNumber(extrusion.BaseInterval),
+                    CsxCodeWriter.FormatNumber(extrusion.MaxDeviation),
+                    CsxCodeWriter.FormatNumber(extrusion.MaxAngleDeltaDeg),
+                    CsxCodeWriter.FormatNumber(extrusion.VIntervalScale),
+                    CsxCodeWriter.FormatNumber(extrusion.VOffset),
+                    CsxCodeWriter.FormatNumber(extrusion.From));
             }
-
-            sb.Append(RoslynCsxHelpers.FormatStringLiteral(extrusion.CrossSectionKey)).Append(", ")
-                .Append(RoslynCsxHelpers.FormatNumber(extrusion.OffsetX)).Append(", ")
-                .Append(RoslynCsxHelpers.FormatNumber(extrusion.OffsetY)).Append(", ")
-                .Append(RoslynCsxHelpers.FormatNumber(extrusion.BaseInterval)).Append(", ")
-                .Append(RoslynCsxHelpers.FormatNumber(extrusion.MaxDeviation)).Append(", ")
-                .Append(RoslynCsxHelpers.FormatNumber(extrusion.MaxAngleDeltaDeg)).Append(", ")
-                .Append(RoslynCsxHelpers.FormatNumber(extrusion.VIntervalScale)).Append(", ")
-                .Append(RoslynCsxHelpers.FormatNumber(extrusion.VOffset)).Append(", ")
-                .Append(RoslynCsxHelpers.FormatNumber(extrusion.From))
-                .Append(");\n");
+            else
+            {
+                writer.AppendCall(
+                    CsxApiSymbols.SplineTemplateVar,
+                    CsxApiSymbols.PutExtrusion,
+                    CsxCodeWriter.FormatString(extrusion.Key),
+                    CsxCodeWriter.FormatString(extrusion.CrossSectionKey),
+                    CsxCodeWriter.FormatNumber(extrusion.OffsetX),
+                    CsxCodeWriter.FormatNumber(extrusion.OffsetY),
+                    CsxCodeWriter.FormatNumber(extrusion.BaseInterval),
+                    CsxCodeWriter.FormatNumber(extrusion.MaxDeviation),
+                    CsxCodeWriter.FormatNumber(extrusion.MaxAngleDeltaDeg),
+                    CsxCodeWriter.FormatNumber(extrusion.VIntervalScale),
+                    CsxCodeWriter.FormatNumber(extrusion.VOffset),
+                    CsxCodeWriter.FormatNumber(extrusion.From));
+            }
         }
 
         foreach (SplineTemplatePropRule prop in document.Props)
         {
-            sb.Append("    tSpline.PutProp(");
-            if (prop.Key is not null)
+            if (prop.Key is null)
             {
-                sb.Append(RoslynCsxHelpers.FormatStringLiteral(prop.Key)).Append(", ");
+                writer.AppendCall(
+                    CsxApiSymbols.SplineTemplateVar,
+                    CsxApiSymbols.PutProp,
+                    CsxCodeWriter.FormatStringArray(prop.ModelKeys),
+                    CsxCodeWriter.FormatPoseArgs(prop.Pose),
+                    CsxCodeWriter.FormatNumber(prop.From),
+                    CsxCodeWriter.FormatNumber(prop.Span),
+                    CsxCodeWriter.FormatNumber(prop.Interval));
             }
-
-            sb.Append(RoslynCsxHelpers.FormatStringArray(prop.ModelKeys)).Append(", ")
-                .Append(RoslynCsxHelpers.FormatPoseArgs(prop.Pose)).Append(", ")
-                .Append(RoslynCsxHelpers.FormatNumber(prop.From)).Append(", ")
-                .Append(RoslynCsxHelpers.FormatNumber(prop.Span)).Append(", ")
-                .Append(RoslynCsxHelpers.FormatNumber(prop.Interval))
-                .Append(");\n");
+            else
+            {
+                writer.AppendCall(
+                    CsxApiSymbols.SplineTemplateVar,
+                    CsxApiSymbols.PutProp,
+                    CsxCodeWriter.FormatString(prop.Key),
+                    CsxCodeWriter.FormatStringArray(prop.ModelKeys),
+                    CsxCodeWriter.FormatPoseArgs(prop.Pose),
+                    CsxCodeWriter.FormatNumber(prop.From),
+                    CsxCodeWriter.FormatNumber(prop.Span),
+                    CsxCodeWriter.FormatNumber(prop.Interval));
+            }
         }
 
-        return RoslynCsxHelpers.WrapCanonicalCsxFile([editorCsxLoadPath], sb.ToString(), document.UserCode);
+        return RoslynCsxHelpers.WrapCanonicalCsxFile([editorCsxLoadPath], writer.ToCode(), document.UserCode);
     }
 
     private static bool TryParseCreateSpline(InvocationExpressionSyntax invocation, out string key, out string layoutKey)
@@ -175,8 +203,8 @@ public static class SplineTemplateCsxSerializer
         layoutKey = string.Empty;
 
         if (invocation.Expression is not MemberAccessExpressionSyntax ma
-            || ma.Name.Identifier.ValueText != "CreateSpline"
-            || ma.Expression.ToString() != "Network.Templates")
+            || ma.Name.Identifier.ValueText != CsxApiSymbols.CreateSpline
+            || ma.Expression.ToString() != CsxApiSymbols.NetworkTemplatesPath)
         {
             return false;
         }
