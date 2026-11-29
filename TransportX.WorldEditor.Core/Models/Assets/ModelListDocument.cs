@@ -48,6 +48,18 @@ public sealed record ModelColliderSpec
     public bool HasRotationOffset { get; init; }
     public PoseDegreesModel OffsetPose { get; init; } = PoseDegreesModel.Identity;
 
+    /// <summary>
+    /// Returns <see langword="true"/> if the given collider kind requires a visual model file
+    /// (i.e. <c>NONE</c> is forbidden by TransportX).
+    /// </summary>
+    public static bool RequiresVisualModel(ModelColliderKind kind)
+    {
+        return kind is ModelColliderKind.BoundingBox
+            or ModelColliderKind.ConvexHull
+            or ModelColliderKind.ClosedModel
+            or ModelColliderKind.OpenModel;
+    }
+
     public static ModelColliderSpec NonCollision(bool makeLeftHanded = true)
     {
         return new ModelColliderSpec

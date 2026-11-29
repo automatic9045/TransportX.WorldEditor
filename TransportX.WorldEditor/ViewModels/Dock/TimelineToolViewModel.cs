@@ -496,23 +496,10 @@ public sealed class TimelineToolViewModel : Tool, IDisposable
                 ? $"{spline.Id} (Tpl:{spline.TemplateKey ?? "なし"}, L={totalLength:0.##}m)"
                 : $"{spline.Key} [{spline.Id}] (Tpl:{spline.TemplateKey ?? "なし"}, L={totalLength:0.##}m)";
 
-            List<string> nextCsKeys = project.CrossSections.Keys
-                .OrderBy(static k => k, StringComparer.OrdinalIgnoreCase)
-                .ToList();
+            List<string> nextCsKeys = project.CollectCrossSectionKeys();
             SyncStringCollection(AvailableCrossSectionKeys, nextCsKeys);
 
-            List<string> nextModelKeys = new();
-            foreach (ModelListDocument list in project.ModelLists.Values)
-            {
-                foreach (ModelListEntry entry in list.Entries)
-                {
-                    if (!string.IsNullOrWhiteSpace(entry.Key) && !nextModelKeys.Contains(entry.Key))
-                    {
-                        nextModelKeys.Add(entry.Key);
-                    }
-                }
-            }
-
+            List<string> nextModelKeys = project.CollectModelKeys();
             SyncStringCollection(AvailableModelKeys, nextModelKeys);
 
             if (string.IsNullOrEmpty(PropModelKeyToAdd.Value) && 0 < AvailableModelKeys.Count)

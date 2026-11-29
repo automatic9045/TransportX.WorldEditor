@@ -3211,14 +3211,6 @@ internal sealed class CsxScriptImportEngine
     private static string AllocateUniqueAnchor(string requestedName, HashSet<string> usedAnchors)
     {
         string baseName = CSharpIdentifierUtilities.SanitizeOrFallback(requestedName, "s");
-        string candidate = baseName;
-        int suffix = 2;
-        while (!usedAnchors.Add(candidate))
-        {
-            candidate = $"{baseName}_{suffix}";
-            suffix++;
-        }
-
-        return candidate;
+        return UniqueKeyUtilities.AllocateUniqueName(baseName, usedAnchors);
     }
 }

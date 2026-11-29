@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using TransportX.WorldEditor.Core.Models.Primitives;
 using TransportX.WorldEditor.Core.Models.Templates;
+using TransportX.WorldEditor.Core.Validation;
 using TransportX.WorldEditor.Serialization.Diagnostics;
 using DiagnosticSeverity = TransportX.WorldEditor.Serialization.Diagnostics.DiagnosticSeverity;
 
@@ -271,15 +272,7 @@ public static class JunctionTemplateCsxSerializer
         string baseName = string.IsNullOrEmpty(key)
             ? $"{prefix}_Anon"
             : $"{prefix}_{RoslynCsxHelpers.SanitizeIdentifier(key)}";
-        string candidate = baseName;
-        int suffix = 2;
-        while (!usedNames.Add(candidate))
-        {
-            candidate = $"{baseName}_{suffix}";
-            suffix++;
-        }
-
-        return candidate;
+        return UniqueKeyUtilities.AllocateUniqueName(baseName, usedNames);
     }
 
     private static string FormatOutAnchor(string anchorId, HashSet<string> declaredAnchors)

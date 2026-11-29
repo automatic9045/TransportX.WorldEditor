@@ -360,13 +360,13 @@ public sealed class SplineTemplateEditorDocumentViewModel : EditorDocumentBase
                 return;
             }
 
-            List<string> nextLaneKeys = project.LaneLayouts.Keys.OrderBy(static k => k, StringComparer.OrdinalIgnoreCase).ToList();
+            List<string> nextLaneKeys = project.CollectLaneLayoutKeys();
             if (!string.IsNullOrEmpty(doc.OutletLayoutKey) && !nextLaneKeys.Contains(doc.OutletLayoutKey))
             {
                 nextLaneKeys.Add(doc.OutletLayoutKey);
             }
 
-            List<string> nextCsKeys = project.CrossSections.Keys.OrderBy(static k => k, StringComparer.OrdinalIgnoreCase).ToList();
+            List<string> nextCsKeys = project.CollectCrossSectionKeys();
             for (int i = 0; i < doc.Extrusions.Count; i++)
             {
                 string extCs = doc.Extrusions[i].CrossSectionKey;
@@ -376,17 +376,7 @@ public sealed class SplineTemplateEditorDocumentViewModel : EditorDocumentBase
                 }
             }
 
-            List<string> nextModelKeys = new();
-            foreach (ModelListDocument list in project.ModelLists.Values)
-            {
-                foreach (ModelListEntry entry in list.Entries)
-                {
-                    if (!string.IsNullOrWhiteSpace(entry.Key) && !nextModelKeys.Contains(entry.Key))
-                    {
-                        nextModelKeys.Add(entry.Key);
-                    }
-                }
-            }
+            List<string> nextModelKeys = project.CollectModelKeys();
 
             SyncStringCollection(AvailableLaneLayoutKeys, nextLaneKeys);
             SyncStringCollection(AvailableCrossSectionKeys, nextCsKeys);
@@ -877,25 +867,10 @@ public sealed class SplineTemplateEditorDocumentViewModel : EditorDocumentBase
 
     private static string GenerateUniqueRuleKey(IEnumerable<string?> existingKeys, string prefix)
     {
-        HashSet<string> used = new(StringComparer.OrdinalIgnoreCase);
-        foreach (string? k in existingKeys)
-        {
-            if (!string.IsNullOrWhiteSpace(k))
-            {
-                used.Add(k.Trim());
-            }
-        }
-
-        int n = 1;
-        while (true)
-        {
-            string candidate = $"{prefix}{n}";
-            if (!used.Contains(candidate))
-            {
-                return candidate;
-            }
-
-            n++;
-        }
+        return UniqueKeyUtilities.GenerateNumberedKey(
+            prefix,
+            existingKeys,
+            startIndex: 1,
+            comparer: StringComparer.OrdinalIgnoreCase);
     }
 }

@@ -38,10 +38,7 @@ public static class WorldValidator
             ModelListDocument list = kvp.Value;
             foreach (ModelListEntry entry in list.Entries)
             {
-                bool requiresModelFile = entry.Collider.Kind == ModelColliderKind.BoundingBox
-                    || entry.Collider.Kind == ModelColliderKind.ConvexHull
-                    || entry.Collider.Kind == ModelColliderKind.ClosedModel
-                    || entry.Collider.Kind == ModelColliderKind.OpenModel;
+                bool requiresModelFile = ModelColliderSpec.RequiresVisualModel(entry.Collider.Kind);
 
                 if (requiresModelFile && string.IsNullOrWhiteSpace(entry.ModelPath))
                 {

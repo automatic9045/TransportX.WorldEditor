@@ -2946,44 +2946,20 @@ public sealed class WorldWorkspaceService : IDisposable
 
     private static string GenerateNextNodeIdentifier(WorldProject project, string prefix)
     {
-        HashSet<string> used = new(StringComparer.Ordinal);
+        List<string?> existing = new();
         foreach (SplinePlacementNode s in project.Placement.Splines)
         {
-            if (!string.IsNullOrEmpty(s.Id))
-            {
-                used.Add(s.Id);
-            }
-
-            if (!string.IsNullOrEmpty(s.Key))
-            {
-                used.Add(s.Key);
-            }
+            existing.Add(s.Id);
+            existing.Add(s.Key);
         }
 
         foreach (JunctionPlacementNode j in project.Placement.Junctions)
         {
-            if (!string.IsNullOrEmpty(j.Id))
-            {
-                used.Add(j.Id);
-            }
-
-            if (!string.IsNullOrEmpty(j.Key))
-            {
-                used.Add(j.Key);
-            }
+            existing.Add(j.Id);
+            existing.Add(j.Key);
         }
 
-        int n = 1;
-        while (true)
-        {
-            string candidate = $"{prefix}{n:000}";
-            if (!used.Contains(candidate))
-            {
-                return candidate;
-            }
-
-            n++;
-        }
+        return UniqueKeyUtilities.GenerateNumberedKey(prefix, existing, startIndex: 1, numberFormat: "000");
     }
 
     private string? ResolvePlacementTemplateKey(string? explicitKey)
@@ -3010,23 +2986,11 @@ public sealed class WorldWorkspaceService : IDisposable
 
     private static string GenerateNextPropId(WorldProject project)
     {
-        HashSet<string> used = new HashSet<string>(StringComparer.Ordinal);
-        foreach (ChunkPropPlacement p in project.Placement.Props)
-        {
-            used.Add(p.Id);
-        }
-
-        int n = 1;
-        while (true)
-        {
-            string candidate = $"prop_{n:000}";
-            if (!used.Contains(candidate))
-            {
-                return candidate;
-            }
-
-            n++;
-        }
+        return UniqueKeyUtilities.GenerateNumberedKey(
+            "prop_",
+            project.Placement.Props.Select(static p => p.Id),
+            startIndex: 1,
+            numberFormat: "000");
     }
 
     public bool AddNewLaneLayout(string key, string relativePath)

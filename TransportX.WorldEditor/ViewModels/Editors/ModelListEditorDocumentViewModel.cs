@@ -665,10 +665,7 @@ public sealed class ModelListEditorDocumentViewModel : EditorDocumentBase
         HasUppercaseCollisionPathWarning.Value = !string.IsNullOrEmpty(col.CollisionModelPath)
             && col.CollisionModelPath.Any(char.IsUpper);
 
-        bool requiresModel = kind == ModelColliderKind.BoundingBox
-            || kind == ModelColliderKind.ConvexHull
-            || kind == ModelColliderKind.ClosedModel
-            || kind == ModelColliderKind.OpenModel;
+        bool requiresModel = ModelColliderSpec.RequiresVisualModel(kind);
         HasNoneModelError.Value = requiresModel && string.IsNullOrWhiteSpace(modelPath);
     }
 

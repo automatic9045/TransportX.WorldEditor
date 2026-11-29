@@ -562,24 +562,9 @@ internal static class SceneElementCreationHelper
         out List<string> splineKeys,
         out List<string> junctionKeys)
     {
-        modelKeys = new List<string>();
-        foreach (ModelListDocument list in project.ModelLists.Values)
-        {
-            foreach (ModelListEntry entry in list.Entries)
-            {
-                if (!string.IsNullOrWhiteSpace(entry.Key) && !modelKeys.Contains(entry.Key))
-                {
-                    modelKeys.Add(entry.Key);
-                }
-            }
-        }
-
-        splineKeys = project.SplineTemplates.Keys
-            .OrderBy(static k => k, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-        junctionKeys = project.JunctionTemplates.Keys
-            .OrderBy(static k => k, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        modelKeys = project.CollectModelKeys();
+        splineKeys = project.CollectSplineTemplateKeys();
+        junctionKeys = project.CollectJunctionTemplateKeys();
     }
 
     public static void PlaceDefaultProp(
@@ -1739,15 +1724,7 @@ public sealed class AssetBrowserToolViewModel : Tool, IDisposable
             return WorldProject.NormalizeRelativePath(withExt);
         }
 
-        string candidate = $"{baseName}.txt";
-        int n = 2;
-        while (exists(candidate))
-        {
-            candidate = $"{baseName}{n}.txt";
-            n++;
-        }
-
-        return candidate;
+        return UniqueKeyUtilities.BuildUniqueFileName(baseName, ".txt", exists);
     }
 
     private void CreateNewLaneLayout()
@@ -1761,13 +1738,7 @@ public sealed class AssetBrowserToolViewModel : Tool, IDisposable
         string key = NewResourceKey.Value.Trim();
         if (string.IsNullOrEmpty(key))
         {
-            int n = project.LaneLayouts.Count + 1;
-            key = $"Layout{n}";
-            while (project.LaneLayouts.ContainsKey(key))
-            {
-                n++;
-                key = $"Layout{n}";
-            }
+            key = UniqueKeyUtilities.GenerateNumberedKey("Layout", project.LaneLayouts.Keys, startIndex: project.LaneLayouts.Count + 1);
         }
 
         string relPath = $"LaneLayouts/{key}.xml";
@@ -1789,13 +1760,7 @@ public sealed class AssetBrowserToolViewModel : Tool, IDisposable
         string key = NewResourceKey.Value.Trim();
         if (string.IsNullOrEmpty(key))
         {
-            int n = project.CrossSections.Count + 1;
-            key = $"RoadSection{n}";
-            while (project.CrossSections.ContainsKey(key))
-            {
-                n++;
-                key = $"RoadSection{n}";
-            }
+            key = UniqueKeyUtilities.GenerateNumberedKey("RoadSection", project.CrossSections.Keys, startIndex: project.CrossSections.Count + 1);
         }
 
         string relPath = $"CrossSections/{key}.xml";
@@ -1817,13 +1782,7 @@ public sealed class AssetBrowserToolViewModel : Tool, IDisposable
         string key = NewResourceKey.Value.Trim();
         if (string.IsNullOrEmpty(key))
         {
-            int n = project.SplineTemplates.Count + 1;
-            key = $"Spline{n}";
-            while (project.SplineTemplates.ContainsKey(key))
-            {
-                n++;
-                key = $"Spline{n}";
-            }
+            key = UniqueKeyUtilities.GenerateNumberedKey("Spline", project.SplineTemplates.Keys, startIndex: project.SplineTemplates.Count + 1);
         }
 
         string relPath = Serialization.Storage.WorldProjectStorage.BuildSplineTemplateRelativePath(key);
@@ -2580,17 +2539,7 @@ public sealed class InspectorToolViewModel : Tool, IDisposable
                 return;
             }
 
-            List<string> nextModelKeys = new();
-            foreach (ModelListDocument list in project.ModelLists.Values)
-            {
-                foreach (ModelListEntry entry in list.Entries)
-                {
-                    if (!string.IsNullOrWhiteSpace(entry.Key) && !nextModelKeys.Contains(entry.Key))
-                    {
-                        nextModelKeys.Add(entry.Key);
-                    }
-                }
-            }
+            List<string> nextModelKeys = project.CollectModelKeys();
 
             ChunkPropPlacement? activeProp = Workspace.FindProp(Workspace.SelectedPropId.Value);
             if (activeProp is not null && !string.IsNullOrWhiteSpace(activeProp.ModelKey) && !nextModelKeys.Contains(activeProp.ModelKey))
@@ -2608,14 +2557,7 @@ public sealed class InspectorToolViewModel : Tool, IDisposable
                 }
             }
 
-            List<string> nextTemplateKeys = new();
-            foreach (string key in project.SplineTemplates.Keys.OrderBy(static k => k, StringComparer.OrdinalIgnoreCase))
-            {
-                if (!nextTemplateKeys.Contains(key))
-                {
-                    nextTemplateKeys.Add(key);
-                }
-            }
+            List<string> nextTemplateKeys = project.CollectSplineTemplateKeys();
 
             SplinePlacementNode? activeSpline = Workspace.FindSpline(Workspace.SelectedSplineId.Value);
             if (activeSpline is not null && !string.IsNullOrWhiteSpace(activeSpline.TemplateKey) && !nextTemplateKeys.Contains(activeSpline.TemplateKey))
@@ -2623,14 +2565,7 @@ public sealed class InspectorToolViewModel : Tool, IDisposable
                 nextTemplateKeys.Add(activeSpline.TemplateKey);
             }
 
-            List<string> nextJunctionTemplateKeys = new();
-            foreach (string key in project.JunctionTemplates.Keys.OrderBy(static k => k, StringComparer.OrdinalIgnoreCase))
-            {
-                if (!nextJunctionTemplateKeys.Contains(key))
-                {
-                    nextJunctionTemplateKeys.Add(key);
-                }
-            }
+            List<string> nextJunctionTemplateKeys = project.CollectJunctionTemplateKeys();
 
             JunctionPlacementNode? activeJunction = Workspace.FindJunction(Workspace.SelectedJunctionId.Value);
             if (activeJunction is not null
@@ -2640,9 +2575,7 @@ public sealed class InspectorToolViewModel : Tool, IDisposable
                 nextJunctionTemplateKeys.Add(activeJunction.TemplateKey);
             }
 
-            List<string> nextCrossSections = project.CrossSections.Keys
-                .OrderBy(static k => k, StringComparer.OrdinalIgnoreCase)
-                .ToList();
+            List<string> nextCrossSections = project.CollectCrossSectionKeys();
 
             SyncStringCollection(AvailableModelKeys, nextModelKeys);
             SyncStringCollection(AvailableSplineTemplateKeys, nextTemplateKeys);

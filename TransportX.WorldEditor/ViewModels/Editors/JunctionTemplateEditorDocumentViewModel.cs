@@ -827,15 +827,9 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
 
             UserCode.Value = doc.UserCode ?? string.Empty;
 
-            List<string> layoutKeys = project.LaneLayouts.Keys.OrderBy(static k => k, StringComparer.OrdinalIgnoreCase).ToList();
-            List<string> csKeys = project.CrossSections.Keys.OrderBy(static k => k, StringComparer.OrdinalIgnoreCase).ToList();
-            List<string> modelKeys = project.ModelLists.Values
-                .SelectMany(static ml => ml.Entries)
-                .Select(static e => e.Key)
-                .Where(static k => !string.IsNullOrWhiteSpace(k))
-                .Distinct(StringComparer.Ordinal)
-                .OrderBy(static k => k, StringComparer.OrdinalIgnoreCase)
-                .ToList();
+            List<string> layoutKeys = project.CollectLaneLayoutKeys();
+            List<string> csKeys = project.CollectCrossSectionKeys();
+            List<string> modelKeys = project.CollectModelKeys(sort: true);
             List<string> portKeys = JunctionAnchorUtilities.EnumerateAvailablePortKeys(doc)
                 .Select(static p => p.PortKey)
                 .ToList();
@@ -2866,18 +2860,7 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
 
     private static string GenerateUniqueKey(string prefix, IEnumerable<string> existing)
     {
-        HashSet<string> used = new(existing, StringComparer.Ordinal);
-        int i = 1;
-        while (true)
-        {
-            string candidate = $"{prefix}{i}";
-            if (!used.Contains(candidate))
-            {
-                return candidate;
-            }
-
-            i++;
-        }
+        return UniqueKeyUtilities.GenerateNumberedKey(prefix, existing);
     }
 
     private static void SyncStringCollection(ObservableCollection<string> target, List<string> next)
