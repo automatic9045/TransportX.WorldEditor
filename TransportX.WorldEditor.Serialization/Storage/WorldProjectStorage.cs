@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using TransportX.WorldEditor.Core.Commands;
 using TransportX.WorldEditor.Core.Models;
 using TransportX.WorldEditor.Core.Models.Assets;
@@ -13,9 +16,11 @@ using TransportX.WorldEditor.Core.Models.Placement;
 using TransportX.WorldEditor.Core.Models.Templates;
 using TransportX.WorldEditor.Serialization.Csx;
 using TransportX.WorldEditor.Serialization.Diagnostics;
+using TransportX.WorldEditor.Serialization.Import;
 using TransportX.WorldEditor.Serialization.Lists;
 using TransportX.WorldEditor.Serialization.Sidecar;
 using TransportX.WorldEditor.Serialization.Xml;
+using DiagnosticSeverity = TransportX.WorldEditor.Serialization.Diagnostics.DiagnosticSeverity;
 
 namespace TransportX.WorldEditor.Serialization.Storage;
 
@@ -1476,8 +1481,10 @@ public static class WorldProjectStorage
     }
 
     /// <summary>
-    /// Searches up to 3 parent directories from <paramref name="templateFullPath"/> for an <c>Init.csx</c>
-    /// and loads its lane layouts, cross-sections, and model lists as read-only preview/dropdown context.
+    /// Searches parent directories from <paramref name="templateFullPath"/> for a world entry script
+    /// (<c>World.csx</c>, world info XML entry script, or <c>Init.csx</c>), recursively follows <c>#load</c>
+    /// directives, and loads lane layouts, cross-sections, traffic definitions, and model lists as read-only
+    /// preview/dropdown context.
     /// </summary>
     public static bool TryLoadNearbyReadOnlyContext(WorldProject standaloneProject, string templateFullPath, out string? discoveredWorldDir)
     {
@@ -1485,37 +1492,365 @@ public static class WorldProjectStorage
         ArgumentNullException.ThrowIfNull(templateFullPath);
 
         discoveredWorldDir = null;
-        string? dir = Path.GetDirectoryName(Path.GetFullPath(templateFullPath));
-        for (int depth = 0; depth <= 3 && !string.IsNullOrEmpty(dir); depth++)
+        string normalizedTemplateFull = Path.GetFullPath(templateFullPath);
+        string? dir = Path.GetDirectoryName(normalizedTemplateFull);
+
+        string? highestWorldEntryScript = null;
+        string? highestWorldDir = null;
+        List<string> discoveredInitScripts = new();
+        string? highestInitDir = null;
+
+        for (int depth = 0; depth <= 6 && !string.IsNullOrEmpty(dir); depth++)
         {
+            string candidateWorld = Path.Combine(dir, "World.csx");
+            if (File.Exists(candidateWorld))
+            {
+                highestWorldEntryScript = Path.GetFullPath(candidateWorld);
+                highestWorldDir = Path.GetFullPath(dir);
+            }
+            else if (TryResolveEntryScriptFromSiblingWorldInfo(dir, out string? xmlEntryScript) && xmlEntryScript is not null)
+            {
+                highestWorldEntryScript = xmlEntryScript;
+                highestWorldDir = Path.GetFullPath(dir);
+            }
+
             string candidateInit = Path.Combine(dir, "Init.csx");
             if (File.Exists(candidateInit))
             {
-                discoveredWorldDir = dir;
-                standaloneProject.WorldDirectory = dir;
-                List<ParseDiagnostic> ignoredDiagnostics = new();
-                string initSource = File.ReadAllText(candidateInit, Encoding.UTF8);
-                (InitDocument? parsedInit, _) = InitCsxSerializer.Parse(candidateInit, initSource, "Init.csx");
-                if (parsedInit is not null)
-                {
-                    standaloneProject.Init = parsedInit;
-                }
-                else
-                {
-                    InitDocument fallback = new() { RelativePath = "Init.csx" };
-                    InitCsxSerializer.PopulateFallback(initSource, "Init.csx", fallback);
-                    standaloneProject.Init = fallback;
-                }
-
-                LoadInitResources(standaloneProject, dir, ignoredDiagnostics);
-                return true;
+                discoveredInitScripts.Add(Path.GetFullPath(candidateInit));
+                highestInitDir = Path.GetFullPath(dir);
             }
 
             DirectoryInfo? parent = Directory.GetParent(dir);
             dir = parent?.FullName;
         }
 
+        string? rootDir = highestWorldDir ?? highestInitDir;
+        List<string> seedScripts = new();
+        if (highestWorldEntryScript is not null)
+        {
+            seedScripts.Add(highestWorldEntryScript);
+        }
+
+        for (int i = discoveredInitScripts.Count - 1; 0 <= i; i--)
+        {
+            seedScripts.Add(discoveredInitScripts[i]);
+        }
+
+        seedScripts.Add(normalizedTemplateFull);
+
+        if (rootDir is null)
+        {
+            // No parent World.csx / Init.csx found; only proceed if the template itself has #load directives
+            if (!File.Exists(normalizedTemplateFull))
+            {
+                return false;
+            }
+
+            IReadOnlyList<string> selfLoads = CsxTemplateClassifier.ExtractLoadDirectives(
+                normalizedTemplateFull,
+                File.ReadAllText(normalizedTemplateFull, Encoding.UTF8));
+            if (selfLoads.Count == 0)
+            {
+                return false;
+            }
+
+            rootDir = Path.GetDirectoryName(normalizedTemplateFull) ?? ".";
+        }
+
+        discoveredWorldDir = rootDir;
+        standaloneProject.WorldDirectory = rootDir;
+
+        InitDocument collectedInit = new() { RelativePath = "Init.csx" };
+        List<CrossSectionListEntry> legacyCrossSections = new();
+        HashSet<string> visitedScripts = new(StringComparer.OrdinalIgnoreCase);
+        ImportExpressionEvaluator evaluator = new();
+
+        foreach (string seed in seedScripts)
+        {
+            CollectInitResourcesFromScriptGraph(
+                seed,
+                rootDir,
+                collectedInit,
+                legacyCrossSections,
+                visitedScripts,
+                evaluator);
+        }
+
+        standaloneProject.Init = collectedInit;
+        List<ParseDiagnostic> ignoredDiagnostics = new();
+        LoadInitResources(standaloneProject, rootDir, ignoredDiagnostics);
+
+        foreach (CrossSectionListEntry legacyEntry in legacyCrossSections)
+        {
+            if (string.IsNullOrWhiteSpace(legacyEntry.Key) || string.IsNullOrWhiteSpace(legacyEntry.RelativePath))
+            {
+                continue;
+            }
+
+            string csFullPath = Path.GetFullPath(Path.Combine(rootDir, legacyEntry.RelativePath));
+            if (!File.Exists(csFullPath))
+            {
+                continue;
+            }
+
+            string csWorldRel = WorldProject.NormalizeRelativePath(Path.GetRelativePath(rootDir, csFullPath));
+            string csXml = File.ReadAllText(csFullPath, Encoding.UTF8);
+            (CrossSectionDocument? csDoc, _) = CrossSectionXmlSerializer.Parse(legacyEntry.Key, csWorldRel, csFullPath, csXml);
+            if (csDoc is not null)
+            {
+                standaloneProject.CrossSections[csDoc.Key] = csDoc;
+            }
+        }
+
+        return highestWorldDir is not null
+            || highestInitDir is not null
+            || 0 < standaloneProject.LaneLayouts.Count
+            || 0 < standaloneProject.CrossSections.Count
+            || 0 < standaloneProject.ModelLists.Count;
+    }
+
+    private static bool TryResolveEntryScriptFromSiblingWorldInfo(string worldDir, out string? entryScriptFullPath)
+    {
+        entryScriptFullPath = null;
+        string trimmedDir = worldDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        string dirName = Path.GetFileName(trimmedDir);
+        DirectoryInfo? parent = Directory.GetParent(trimmedDir);
+        if (string.IsNullOrEmpty(dirName) || parent is null)
+        {
+            return false;
+        }
+
+        string candidateXml = Path.Combine(parent.FullName, $"{dirName}.xml");
+        if (!File.Exists(candidateXml))
+        {
+            return false;
+        }
+
+        try
+        {
+            string xmlText = File.ReadAllText(candidateXml, Encoding.UTF8);
+            (WorldInfoModel? worldInfo, _) = WorldInfoXmlSerializer.Parse(candidateXml, xmlText);
+            if (worldInfo is null || worldInfo.Args.Count == 0)
+            {
+                return false;
+            }
+
+            string rawArg = worldInfo.Args[0];
+            string? resolved = null;
+            string byDataRoot = Path.GetFullPath(Path.Combine(parent.FullName, rawArg));
+            if (File.Exists(byDataRoot))
+            {
+                resolved = byDataRoot;
+            }
+            else
+            {
+                DirectoryInfo? grandParent = parent.Parent;
+                if (grandParent is not null)
+                {
+                    string byAuthorParent = Path.GetFullPath(Path.Combine(grandParent.FullName, rawArg));
+                    if (File.Exists(byAuthorParent))
+                    {
+                        resolved = byAuthorParent;
+                    }
+                }
+            }
+
+            if (resolved is not null && string.Equals(Path.GetExtension(resolved), ".csx", StringComparison.OrdinalIgnoreCase))
+            {
+                entryScriptFullPath = resolved;
+                return true;
+            }
+        }
+        catch
+        {
+            // Ignore malformed unrelated XML files when probing nearby context.
+        }
+
         return false;
+    }
+
+    private static void CollectInitResourcesFromScriptGraph(
+        string scriptFullPath,
+        string rootWorldDir,
+        InitDocument targetInit,
+        List<CrossSectionListEntry> legacyCrossSections,
+        HashSet<string> visitedScripts,
+        ImportExpressionEvaluator evaluator)
+    {
+        string normalizedFull = Path.GetFullPath(scriptFullPath);
+        if (!visitedScripts.Add(normalizedFull) || !File.Exists(normalizedFull))
+        {
+            return;
+        }
+
+        if (string.Equals(Path.GetFileName(normalizedFull), "__Editor.csx", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string sourceText;
+        try
+        {
+            sourceText = File.ReadAllText(normalizedFull, Encoding.UTF8);
+        }
+        catch
+        {
+            return;
+        }
+
+        string scriptDir = Path.GetDirectoryName(normalizedFull) ?? rootWorldDir;
+
+        IReadOnlyList<string> loads = CsxTemplateClassifier.ExtractLoadDirectives(normalizedFull, sourceText);
+        foreach (string rawLoad in loads)
+        {
+            if (string.Equals(Path.GetFileName(rawLoad), "__Editor.csx", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            string targetFull = Path.GetFullPath(Path.Combine(scriptDir, rawLoad));
+            CollectInitResourcesFromScriptGraph(
+                targetFull,
+                rootWorldDir,
+                targetInit,
+                legacyCrossSections,
+                visitedScripts,
+                evaluator);
+        }
+
+        if (!sourceText.Contains("LoadList", StringComparison.Ordinal)
+            && !sourceText.Contains("CrossSections", StringComparison.Ordinal)
+            && !sourceText.Contains("LaneLayouts", StringComparison.Ordinal)
+            && !sourceText.Contains("LaneTraffic", StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        SyntaxTree tree = CSharpSyntaxTree.ParseText(sourceText);
+        SyntaxNode root = tree.GetRoot();
+
+        foreach (SyntaxNode node in root.DescendantNodes())
+        {
+            if (node is VariableDeclaratorSyntax declarator
+                && declarator.Initializer is not null
+                && evaluator.TryEvalString(declarator.Initializer.Value, out string strVal))
+            {
+                evaluator.SetString(declarator.Identifier.ValueText, strVal, preferExistingScope: false);
+                continue;
+            }
+
+            if (node is not InvocationExpressionSyntax invocation
+                || invocation.Expression is not MemberAccessExpressionSyntax ma
+                || !TryBuildMemberAccessPath(ma.Expression, out string receiverPath))
+            {
+                continue;
+            }
+
+            string methodName = ma.Name.Identifier.ValueText;
+            SeparatedSyntaxList<ArgumentSyntax> args = invocation.ArgumentList.Arguments;
+
+            if ((receiverPath == CsxApiSymbols.Models || receiverPath == CsxApiSymbols.Sounds)
+                && methodName == CsxApiSymbols.LoadList)
+            {
+                string? bundleKey = null;
+                string? relPath = null;
+                if (args.Count == 1 && evaluator.TryEvalString(args[0].Expression, out string p1))
+                {
+                    relPath = ResolveScriptRelativeToWorldRoot(p1, scriptDir, rootWorldDir);
+                }
+                else if (args.Count == 2
+                    && evaluator.TryEvalString(args[0].Expression, out string k)
+                    && evaluator.TryEvalString(args[1].Expression, out string p2))
+                {
+                    bundleKey = k;
+                    relPath = ResolveScriptRelativeToWorldRoot(p2, scriptDir, rootWorldDir);
+                }
+
+                if (relPath is not null)
+                {
+                    if (receiverPath == CsxApiSymbols.Models)
+                    {
+                        targetInit.ModelLists.Add(new AssetListLoadReference(bundleKey, relPath));
+                    }
+                    else
+                    {
+                        targetInit.SoundLists.Add(new AssetListLoadReference(bundleKey, relPath));
+                    }
+                }
+            }
+            else if (receiverPath == CsxApiSymbols.CrossSections && methodName == CsxApiSymbols.LoadList && args.Count == 1
+                && evaluator.TryEvalString(args[0].Expression, out string csListPath))
+            {
+                targetInit.CrossSectionLists.Add(ResolveScriptRelativeToWorldRoot(csListPath, scriptDir, rootWorldDir));
+            }
+            else if (receiverPath == CsxApiSymbols.CrossSections && methodName == CsxApiSymbols.Load && args.Count == 2
+                && evaluator.TryEvalString(args[0].Expression, out string csKey)
+                && evaluator.TryEvalString(args[1].Expression, out string csPath))
+            {
+                legacyCrossSections.Add(new CrossSectionListEntry(csKey, ResolveScriptRelativeToWorldRoot(csPath, scriptDir, rootWorldDir)));
+            }
+            else if (receiverPath == CsxApiSymbols.NetworkLaneLayoutsPath && methodName == CsxApiSymbols.Load && args.Count == 2
+                && evaluator.TryEvalString(args[0].Expression, out string llKey)
+                && evaluator.TryEvalString(args[1].Expression, out string llPath))
+            {
+                targetInit.LaneLayouts.Add(new ResourceLoadReference(llKey, ResolveScriptRelativeToWorldRoot(llPath, scriptDir, rootWorldDir)));
+            }
+            else if (receiverPath == CsxApiSymbols.NetworkLaneLayoutsPath && methodName == CsxApiSymbols.AddOpposition && args.Count == 2
+                && evaluator.TryEvalString(args[0].Expression, out string oppKey)
+                && evaluator.TryEvalString(args[1].Expression, out string baseKey))
+            {
+                targetInit.LaneLayoutOppositions.Add(new LaneLayoutOppositionReference(oppKey, baseKey));
+            }
+            else if (receiverPath == CsxApiSymbols.NetworkLaneTrafficPath && methodName == CsxApiSymbols.AddType && args.Count == 3
+                && evaluator.TryEvalString(args[0].Expression, out string tKey)
+                && evaluator.TryEvalString(args[1].Expression, out string tName)
+                && evaluator.TryEvalString(args[2].Expression, out string tColor))
+            {
+                targetInit.LaneTraffic.Types.Add(new LaneTrafficTypeDefinition(tKey, tName, tColor));
+            }
+            else if (receiverPath == CsxApiSymbols.NetworkLaneTrafficPath && methodName == CsxApiSymbols.AddGroup && args.Count == 3
+                && evaluator.TryEvalString(args[0].Expression, out string gKey)
+                && evaluator.TryEvalString(args[1].Expression, out string gTypes)
+                && evaluator.TryEvalString(args[2].Expression, out string gColor))
+            {
+                List<string> typeKeys = gTypes
+                    .Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .ToList();
+                targetInit.LaneTraffic.Groups.Add(new LaneTrafficGroupDefinition(gKey, typeKeys, gColor));
+            }
+        }
+    }
+
+    private static bool TryBuildMemberAccessPath(ExpressionSyntax expression, out string path)
+    {
+        if (expression is IdentifierNameSyntax ident)
+        {
+            path = ident.Identifier.ValueText;
+            return true;
+        }
+
+        if (expression is MemberAccessExpressionSyntax ma
+            && TryBuildMemberAccessPath(ma.Expression, out string prefix))
+        {
+            path = $"{prefix}.{ma.Name.Identifier.ValueText}";
+            return true;
+        }
+
+        path = string.Empty;
+        return false;
+    }
+
+    private static string ResolveScriptRelativeToWorldRoot(string rawPath, string scriptDir, string rootWorldDir)
+    {
+        string normalized = rawPath.Replace('\\', '/');
+        if (Path.IsPathRooted(normalized))
+        {
+            return normalized;
+        }
+
+        string fullResolved = Path.GetFullPath(Path.Combine(scriptDir, normalized));
+        return Path.GetRelativePath(rootWorldDir, fullResolved).Replace('\\', '/');
     }
 
     /// <summary>
