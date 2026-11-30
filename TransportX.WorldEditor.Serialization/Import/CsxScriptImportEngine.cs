@@ -825,56 +825,11 @@ internal sealed class CsxScriptImportEngine
                 // 2. Junction sub-elements: tJunction.Wire(...) / tJunction.AddCurve(...)
                 if (rootReceiver is IdentifierNameSyntax junReceiverIdent
                     && TryGetBinding(junReceiverIdent.Identifier.ValueText, out BoundValue? junBound)
-                    && junBound is JunctionTemplateBinding junBinding)
+                    && junBound is JunctionTemplateBinding junBinding
+                    && TryHandleJunctionSubElementCreation(junBinding, calls, targetVarName, preferExisting))
                 {
-                    string? firstMethod = RoslynCsxHelpers.GetInvokedMethodName(calls[0]);
-                    SeparatedSyntaxList<ArgumentSyntax> firstArgs = calls[0].ArgumentList.Arguments;
-
-                    if (firstMethod == CsxApiSymbols.Wire
-                        && firstArgs.Count == 5
-                        && Evaluator.TryEvalString(firstArgs[0].Expression, out string pathKey)
-                        && Evaluator.TryEvalString(firstArgs[1].Expression, out string fromPort)
-                        && Evaluator.TryEvalInt(firstArgs[2].Expression, out int fromPin)
-                        && Evaluator.TryEvalString(firstArgs[3].Expression, out string toPort)
-                        && Evaluator.TryEvalInt(firstArgs[4].Expression, out int toPin))
-                    {
-                        JunctionPathTemplateModel path = new()
-                        {
-                            Key = pathKey,
-                            FromPortKey = fromPort,
-                            FromPinIndex = fromPin,
-                            ToPortKey = toPort,
-                            ToPinIndex = toPin,
-                        };
-                        junBinding.Document.Paths.Add(path);
-
-                        string canonicalPathVar = JunctionTemplateCsxSerializer.AllocateUniqueVarName(CsxApiSymbols.PathVarPrefix, pathKey, junBinding.UsedVarNames);
-                        JunctionPathBinding pathBinding = new(junBinding, path, canonicalPathVar);
-                        SetBinding(targetVarName, pathBinding, preferExisting);
-
-                        ApplyJunctionPathCallChain(calls, 1, pathBinding);
-                        recognizedCount++;
-                        return true;
-                    }
-
-                    if (firstMethod == CsxApiSymbols.AddCurve
-                        && TryParseJunctionAddCurveArgs(firstArgs, out string curveKey, out JunctionCurveOriginModel? origin))
-                    {
-                        JunctionCurveTemplateModel curve = new()
-                        {
-                            Key = curveKey,
-                            Origin = origin!,
-                        };
-                        junBinding.Document.Curves.Add(curve);
-
-                        string canonicalCurveVar = JunctionTemplateCsxSerializer.AllocateUniqueVarName(CsxApiSymbols.CurveVarPrefix, curveKey, junBinding.UsedVarNames);
-                        JunctionCurveBinding curveBinding = new(junBinding, curve, canonicalCurveVar);
-                        SetBinding(targetVarName, curveBinding, preferExisting);
-
-                        ApplyJunctionCurveCallChain(calls, 1, curveBinding);
-                        recognizedCount++;
-                        return true;
-                    }
+                    recognizedCount++;
+                    return true;
                 }
 
                 // 3. Build statement: var spline = fSpline.Build(); / var junc = fJunction.Build();
@@ -1065,7 +1020,11 @@ internal sealed class CsxScriptImportEngine
 
             if (targetBound is JunctionTemplateBinding jt)
             {
-                ApplyJunctionTemplateFluentTail(calls, 0, jt);
+                if (!TryHandleJunctionSubElementCreation(jt, calls, targetVarName: null, preferExisting: false))
+                {
+                    ApplyJunctionTemplateFluentTail(calls, 0, jt);
+                }
+
                 recognizedCount++;
                 return true;
             }
@@ -1364,6 +1323,73 @@ internal sealed class CsxScriptImportEngine
         }
 
         FlushUnrecognized();
+    }
+
+    private bool TryHandleJunctionSubElementCreation(
+        JunctionTemplateBinding junBinding,
+        IReadOnlyList<InvocationExpressionSyntax> calls,
+        string? targetVarName,
+        bool preferExisting)
+    {
+        if (calls.Count == 0)
+        {
+            return false;
+        }
+
+        string? firstMethod = RoslynCsxHelpers.GetInvokedMethodName(calls[0]);
+        SeparatedSyntaxList<ArgumentSyntax> firstArgs = calls[0].ArgumentList.Arguments;
+
+        if (firstMethod == CsxApiSymbols.Wire
+            && firstArgs.Count == 5
+            && Evaluator.TryEvalString(firstArgs[0].Expression, out string pathKey)
+            && Evaluator.TryEvalString(firstArgs[1].Expression, out string fromPort)
+            && Evaluator.TryEvalInt(firstArgs[2].Expression, out int fromPin)
+            && Evaluator.TryEvalString(firstArgs[3].Expression, out string toPort)
+            && Evaluator.TryEvalInt(firstArgs[4].Expression, out int toPin))
+        {
+            JunctionPathTemplateModel path = new()
+            {
+                Key = pathKey,
+                FromPortKey = fromPort,
+                FromPinIndex = fromPin,
+                ToPortKey = toPort,
+                ToPinIndex = toPin,
+            };
+            junBinding.Document.Paths.Add(path);
+
+            string canonicalPathVar = JunctionTemplateCsxSerializer.AllocateUniqueVarName(CsxApiSymbols.PathVarPrefix, pathKey, junBinding.UsedVarNames);
+            JunctionPathBinding pathBinding = new(junBinding, path, canonicalPathVar);
+            if (!string.IsNullOrEmpty(targetVarName))
+            {
+                SetBinding(targetVarName, pathBinding, preferExisting);
+            }
+
+            ApplyJunctionPathCallChain(calls, 1, pathBinding);
+            return true;
+        }
+
+        if (firstMethod == CsxApiSymbols.AddCurve
+            && TryParseJunctionAddCurveArgs(firstArgs, out string curveKey, out JunctionCurveOriginModel? origin))
+        {
+            JunctionCurveTemplateModel curve = new()
+            {
+                Key = curveKey,
+                Origin = origin!,
+            };
+            junBinding.Document.Curves.Add(curve);
+
+            string canonicalCurveVar = JunctionTemplateCsxSerializer.AllocateUniqueVarName(CsxApiSymbols.CurveVarPrefix, curveKey, junBinding.UsedVarNames);
+            JunctionCurveBinding curveBinding = new(junBinding, curve, canonicalCurveVar);
+            if (!string.IsNullOrEmpty(targetVarName))
+            {
+                SetBinding(targetVarName, curveBinding, preferExisting);
+            }
+
+            ApplyJunctionCurveCallChain(calls, 1, curveBinding);
+            return true;
+        }
+
+        return false;
     }
 
     private void ApplyJunctionTemplateFluentTail(
