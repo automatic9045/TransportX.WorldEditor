@@ -108,6 +108,7 @@ public static class InitCsxSerializer
         doc.LaneTraffic.Types.Clear();
         doc.LaneTraffic.Groups.Clear();
         doc.LaneLayouts.Clear();
+        doc.LaneLayoutOppositions.Clear();
 
         SyntaxTree tree = CSharpSyntaxTree.ParseText(sourceText);
         SyntaxNode root = tree.GetRoot();
@@ -192,7 +193,7 @@ public static class InitCsxSerializer
                 CsxCodeWriter.FormatString(groupDef.ColorHex));
         }
 
-        if (0 < document.LaneLayouts.Count)
+        if (0 < document.LaneLayouts.Count || 0 < document.LaneLayoutOppositions.Count)
         {
             writer.AppendBlankLineIfNotEmpty();
         }
@@ -204,6 +205,15 @@ public static class InitCsxSerializer
                 CsxApiSymbols.Load,
                 CsxCodeWriter.FormatString(layout.Key),
                 CsxCodeWriter.FormatString(layout.RelativePath));
+        }
+
+        foreach (LaneLayoutOppositionReference opposition in document.LaneLayoutOppositions)
+        {
+            writer.AppendCall(
+                CsxApiSymbols.NetworkLaneLayoutsPath,
+                CsxApiSymbols.AddOpposition,
+                CsxCodeWriter.FormatString(opposition.Key),
+                CsxCodeWriter.FormatString(opposition.BaseKey));
         }
 
         return RoslynCsxHelpers.WrapCanonicalCsxFile([editorCsxLoadPath], writer.ToCode(), document.UserCode);
@@ -264,6 +274,14 @@ public static class InitCsxSerializer
             && RoslynCsxHelpers.TryGetString(args[1].Expression, out string llPath))
         {
             doc.LaneLayouts.Add(new ResourceLoadReference(llKey, llPath));
+            return true;
+        }
+
+        if (receiverPath == CsxApiSymbols.NetworkLaneLayoutsPath && methodName == CsxApiSymbols.AddOpposition && args.Count == 2
+            && RoslynCsxHelpers.TryGetString(args[0].Expression, out string oppKey)
+            && RoslynCsxHelpers.TryGetString(args[1].Expression, out string baseKey))
+        {
+            doc.LaneLayoutOppositions.Add(new LaneLayoutOppositionReference(oppKey, baseKey));
             return true;
         }
 

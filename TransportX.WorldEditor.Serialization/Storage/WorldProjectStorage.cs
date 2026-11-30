@@ -351,6 +351,11 @@ public static class WorldProjectStorage
 
             foreach (LaneLayoutDocument layout in project.LaneLayouts.Values)
             {
+                if (layout.IsOppositionDerived || string.IsNullOrEmpty(layout.RelativePath))
+                {
+                    continue;
+                }
+
                 list.Add(new WorldFileTarget(WorldFileKind.LaneLayoutXml, WorldProject.NormalizeRelativePath(layout.RelativePath)));
             }
 
@@ -462,7 +467,9 @@ public static class WorldProjectStorage
 
             case WorldFileKind.LaneLayoutXml:
                 LaneLayoutDocument? layout = project.LaneLayouts.Values.FirstOrDefault(
-                    l => string.Equals(WorldProject.NormalizeRelativePath(l.RelativePath), normalizedRel, StringComparison.OrdinalIgnoreCase));
+                    l => !l.IsOppositionDerived
+                        && !string.IsNullOrEmpty(l.RelativePath)
+                        && string.Equals(WorldProject.NormalizeRelativePath(l.RelativePath), normalizedRel, StringComparison.OrdinalIgnoreCase));
                 if (layout is null)
                 {
                     return false;
@@ -842,6 +849,7 @@ public static class WorldProjectStorage
                 if (nextLane is not null)
                 {
                     project.LaneLayouts[laneKey] = nextLane;
+                    PopulateOppositionLaneLayouts(project, diagnostics);
                 }
                 break;
 
@@ -1000,6 +1008,11 @@ public static class WorldProjectStorage
 
         foreach (KeyValuePair<string, LaneLayoutDocument> kv in project.LaneLayouts)
         {
+            if (kv.Value.IsOppositionDerived || string.IsNullOrEmpty(kv.Value.RelativePath))
+            {
+                continue;
+            }
+
             if (string.Equals(WorldProject.NormalizeRelativePath(kv.Value.RelativePath), normalizedRel, StringComparison.OrdinalIgnoreCase))
             {
                 kind = WorldFileKind.LaneLayoutXml;
@@ -1136,6 +1149,38 @@ public static class WorldProjectStorage
             {
                 project.LaneLayouts[llDoc.Key] = llDoc;
             }
+        }
+
+        PopulateOppositionLaneLayouts(project, diagnostics);
+    }
+
+    internal static void PopulateOppositionLaneLayouts(WorldProject project, List<ParseDiagnostic> diagnostics)
+    {
+        string initFullPath = Path.Combine(
+            project.WorldDirectory,
+            WorldProject.NormalizeRelativePath(project.Init.RelativePath));
+
+        foreach (LaneLayoutOppositionReference oppRef in project.Init.LaneLayoutOppositions)
+        {
+            if (string.IsNullOrWhiteSpace(oppRef.Key) || string.IsNullOrWhiteSpace(oppRef.BaseKey))
+            {
+                continue;
+            }
+
+            if (!project.LaneLayouts.TryGetValue(oppRef.BaseKey, out LaneLayoutDocument? baseLayout))
+            {
+                diagnostics.Add(new ParseDiagnostic(
+                    DiagnosticSeverity.Error,
+                    initFullPath,
+                    1,
+                    1,
+                    $"反転進路レイアウト '{oppRef.Key}' の参照元 '{oppRef.BaseKey}' が見つかりません。"));
+                continue;
+            }
+
+            LaneLayoutDocument oppDoc = baseLayout.CreateOpposition(oppRef.Key, string.Empty);
+            oppDoc.OppositionBaseKey = oppRef.BaseKey;
+            project.LaneLayouts[oppRef.Key] = oppDoc;
         }
     }
 

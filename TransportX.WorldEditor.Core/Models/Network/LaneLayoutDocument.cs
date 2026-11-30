@@ -60,12 +60,15 @@ public sealed record LaneDefinition(
 }
 
 /// <summary>
-/// Represents a <c>LaneLayout*.xml</c> resource loaded via <c>Network.LaneLayouts.Load</c>.
+/// Represents a <c>LaneLayout*.xml</c> resource loaded via <c>Network.LaneLayouts.Load</c>
+/// or derived via <c>Network.LaneLayouts.AddOpposition</c>.
 /// </summary>
 public sealed class LaneLayoutDocument
 {
     public string Key { get; set; } = string.Empty;
     public string RelativePath { get; set; } = string.Empty;
+    public string? OppositionBaseKey { get; set; }
+    public bool IsOppositionDerived => !string.IsNullOrEmpty(OppositionBaseKey);
     public List<LaneDefinition> Lanes { get; } = new List<LaneDefinition>();
 
     public LaneLayoutDocument CreateOpposition(string oppositionKey = "", string oppositionRelativePath = "")

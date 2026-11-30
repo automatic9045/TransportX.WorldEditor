@@ -1813,7 +1813,10 @@ public sealed class AssetBrowserToolViewModel : Tool, IDisposable
 
         foreach (LaneLayoutDocument layout in project.LaneLayouts.Values.OrderBy(l => l.Key, StringComparer.Ordinal))
         {
-            AddCategorizedEntry(new AssetBrowserEntry(AssetBrowserItemKind.LaneLayout, layout.Key, layout.RelativePath, false));
+            string subtitle = layout.IsOppositionDerived
+                ? $"反転元: {layout.OppositionBaseKey}"
+                : layout.RelativePath;
+            AddCategorizedEntry(new AssetBrowserEntry(AssetBrowserItemKind.LaneLayout, layout.Key, subtitle, layout.IsOppositionDerived));
         }
 
         foreach (SplineTemplateDocument st in project.SplineTemplates.Values.OrderBy(t => t.Key, StringComparer.Ordinal))

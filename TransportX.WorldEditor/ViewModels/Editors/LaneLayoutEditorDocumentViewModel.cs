@@ -148,7 +148,7 @@ public sealed class LaneLayoutEditorDocumentViewModel : EditorDocumentBase
                 }
 
                 LaneLayoutDocument? doc = GetDocument();
-                return doc is not null && string.Equals(
+                return doc is not null && !doc.IsOppositionDerived && string.Equals(
                     WorldProject.NormalizeRelativePath(target.RelativePath),
                     WorldProject.NormalizeRelativePath(doc.RelativePath),
                     StringComparison.OrdinalIgnoreCase);
@@ -176,7 +176,7 @@ public sealed class LaneLayoutEditorDocumentViewModel : EditorDocumentBase
     public void MoveLaneFromCanvas(int index, float newX, float newY)
     {
         LaneLayoutDocument? doc = GetDocument();
-        if (doc is null || index < 0 || doc.Lanes.Count <= index)
+        if (doc is null || doc.IsOppositionDerived || index < 0 || doc.Lanes.Count <= index)
         {
             return;
         }
@@ -211,7 +211,7 @@ public sealed class LaneLayoutEditorDocumentViewModel : EditorDocumentBase
     private void AddLane()
     {
         LaneLayoutDocument? doc = GetDocument();
-        if (doc is null)
+        if (doc is null || doc.IsOppositionDerived)
         {
             return;
         }
@@ -235,7 +235,7 @@ public sealed class LaneLayoutEditorDocumentViewModel : EditorDocumentBase
     {
         LaneLayoutDocument? doc = GetDocument();
         LaneRowViewModel? selected = SelectedLane.Value;
-        if (doc is null || selected is null || selected.Index < 0 || doc.Lanes.Count <= selected.Index)
+        if (doc is null || doc.IsOppositionDerived || selected is null || selected.Index < 0 || doc.Lanes.Count <= selected.Index)
         {
             return;
         }
@@ -256,7 +256,7 @@ public sealed class LaneLayoutEditorDocumentViewModel : EditorDocumentBase
     {
         LaneLayoutDocument? doc = GetDocument();
         LaneRowViewModel? selected = SelectedLane.Value;
-        if (doc is null || selected is null)
+        if (doc is null || doc.IsOppositionDerived || selected is null)
         {
             return;
         }
@@ -293,7 +293,7 @@ public sealed class LaneLayoutEditorDocumentViewModel : EditorDocumentBase
     {
         LaneLayoutDocument? doc = GetDocument();
         LaneRowViewModel? selected = SelectedLane.Value;
-        if (doc is null || selected is null || selected.Index < 0 || doc.Lanes.Count <= selected.Index)
+        if (doc is null || doc.IsOppositionDerived || selected is null || selected.Index < 0 || doc.Lanes.Count <= selected.Index)
         {
             return;
         }

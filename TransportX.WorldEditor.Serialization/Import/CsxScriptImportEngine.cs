@@ -350,7 +350,7 @@ internal sealed class CsxScriptImportEngine
                 || sourceText.Contains("Models.LoadList", StringComparison.Ordinal)
                 || sourceText.Contains("Sounds.LoadList", StringComparison.Ordinal)
                 || sourceText.Contains("CrossSections.Load", StringComparison.Ordinal)
-                || sourceText.Contains("Network.LaneLayouts.Load", StringComparison.Ordinal)
+                || sourceText.Contains("Network.LaneLayouts.", StringComparison.Ordinal)
                 || sourceText.Contains("Network.LaneTraffic.", StringComparison.Ordinal));
 
         List<StatementSyntax> topLevelStatements = new();
@@ -1183,6 +1183,14 @@ internal sealed class CsxScriptImportEngine
             && Evaluator.TryEvalString(args[1].Expression, out string llPath))
         {
             TargetProject.Init.LaneLayouts.Add(new ResourceLoadReference(llKey, ResolveScriptAssetPath(llPath, filePath)));
+            return true;
+        }
+
+        if (receiverPath == CsxApiSymbols.NetworkLaneLayoutsPath && methodName == CsxApiSymbols.AddOpposition && args.Count == 2
+            && Evaluator.TryEvalString(args[0].Expression, out string oppKey)
+            && Evaluator.TryEvalString(args[1].Expression, out string baseKey))
+        {
+            TargetProject.Init.LaneLayoutOppositions.Add(new LaneLayoutOppositionReference(oppKey, baseKey));
             return true;
         }
 

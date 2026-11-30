@@ -3802,8 +3802,41 @@ public sealed class WorldWorkspaceService : IDisposable
     public bool RemoveLaneLayout(string key)
     {
         WorldProject? project = CurrentProject.Value;
-        return project is not null
-            && RemoveInitResource(project, project.LaneLayouts, project.Init.LaneLayouts, key, WorldFileKind.LaneLayoutXml, "LaneLayout");
+        if (project is null)
+        {
+            return false;
+        }
+
+        if (project.LaneLayouts.TryGetValue(key, out LaneLayoutDocument? existing) && existing.IsOppositionDerived)
+        {
+            int oppIndex = project.Init.LaneLayoutOppositions.FindIndex(
+                o => string.Equals(o.Key, key, StringComparison.Ordinal));
+            if (oppIndex < 0)
+            {
+                return false;
+            }
+
+            LaneLayoutOppositionReference oppRef = project.Init.LaneLayoutOppositions[oppIndex];
+            WorldFileTarget initTarget = new(WorldFileKind.InitCsx, WorldProject.NormalizeRelativePath(project.Init.RelativePath));
+            Execute(new DelegateEditorCommand(
+                $"反転進路レイアウト '{key}' を削除",
+                InvalidationScope.FullRebuild,
+                initTarget,
+                () =>
+                {
+                    project.LaneLayouts.Remove(key);
+                    project.Init.LaneLayoutOppositions.Remove(oppRef);
+                },
+                () =>
+                {
+                    project.LaneLayouts[key] = existing;
+                    int insertIdx = Math.Clamp(oppIndex, 0, project.Init.LaneLayoutOppositions.Count);
+                    project.Init.LaneLayoutOppositions.Insert(insertIdx, oppRef);
+                }));
+            return true;
+        }
+
+        return RemoveInitResource(project, project.LaneLayouts, project.Init.LaneLayouts, key, WorldFileKind.LaneLayoutXml, "LaneLayout");
     }
 
     public bool AddNewSplineTemplate(string key, string relativePath)
@@ -5201,6 +5234,11 @@ public sealed class WorldWorkspaceService : IDisposable
 
                 foreach (LaneLayoutDocument l in project.LaneLayouts.Values)
                 {
+                    if (l.IsOppositionDerived || string.IsNullOrEmpty(l.RelativePath))
+                    {
+                        continue;
+                    }
+
                     paths.Add(Path.GetFullPath(Path.Combine(worldDir, WorldProject.NormalizeRelativePath(l.RelativePath))));
                 }
 
