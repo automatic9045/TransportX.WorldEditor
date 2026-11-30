@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
@@ -116,11 +117,26 @@ public partial class App : Application
                 return null;
             }
 
+            async Task<IReadOnlyList<StandaloneImportCandidate>?> PromptSelectImportTemplatesAsync(
+                string sourceFilePath,
+                IReadOnlyList<StandaloneImportCandidate> candidates)
+            {
+                if (mainWindow is null)
+                {
+                    return null;
+                }
+
+                SelectTemplatesDialogWindow dialog = new();
+                dialog.SetCandidates(sourceFilePath, candidates);
+                return await dialog.ShowDialog<IReadOnlyList<StandaloneImportCandidate>?>(mainWindow);
+            }
+
             MainWindowViewModel mainViewModel = new(
                 dialogService,
                 PromptNewWorldAsync,
                 null,
-                PromptImportWorldAsync);
+                PromptImportWorldAsync,
+                PromptSelectImportTemplatesAsync);
             mainWindow = new MainWindow
             {
                 DataContext = mainViewModel,

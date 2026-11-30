@@ -1,0 +1,58 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="TransportX.WorldEditor.Views.Dialogs.SelectTemplatesDialogWindow"
+        Title="インポートするテンプレートを選択"
+        Width="520"
+        MinHeight="280"
+        MaxHeight="500"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False">
+  <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="16" RowSpacing="10">
+    <TextBlock Grid.Row="0"
+               x:Name="HeaderTextBlock"
+               Text="このファイルには複数のテンプレートが定義されています。インポートするテンプレートを選択してください。"
+               FontWeight="SemiBold"
+               FontSize="13.5"
+               TextWrapping="Wrap" />
+
+    <StackPanel Grid.Row="1"
+                Orientation="Horizontal"
+                Spacing="8">
+      <Button Content="すべて選択"
+              Padding="10,4"
+              Click="OnSelectAllClicked" />
+      <Button Content="すべて解除"
+              Padding="10,4"
+              Click="OnClearAllClicked" />
+    </StackPanel>
+
+    <Border Grid.Row="2"
+            BorderBrush="#3F3F46"
+            BorderThickness="1"
+            CornerRadius="4"
+            Background="#1B1E24"
+            Padding="8">
+      <ScrollViewer MaxHeight="240">
+        <StackPanel x:Name="CandidatesPanel" Spacing="6" />
+      </ScrollViewer>
+    </Border>
+
+    <StackPanel Grid.Row="3"
+                Orientation="Horizontal"
+                HorizontalAlignment="Right"
+                Spacing="8">
+      <Button x:Name="ImportButton"
+              Content="インポート"
+              IsDefault="True"
+              Background="#0E639C"
+              Foreground="#FFFFFF"
+              Padding="14,5"
+              Click="OnImportClicked" />
+      <Button Content="キャンセル"
+              IsCancel="True"
+              Padding="12,5"
+              Click="OnCancelClicked" />
+    </StackPanel>
+  </Grid>
+</Window>

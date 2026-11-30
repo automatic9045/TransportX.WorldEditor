@@ -1439,7 +1439,7 @@ public static class WorldProjectStorage
         foreach (WorldFileTarget target in targets)
         {
             string normalizedRel = WorldProject.NormalizeRelativePath(target.RelativePath);
-            if (project.IsProtected(normalizedRel))
+            if (project.IsProtected(normalizedRel) || project.StandalonePendingSaveAs.Contains(normalizedRel))
             {
                 skipped.Add(normalizedRel);
                 continue;
@@ -1854,7 +1854,65 @@ public static class WorldProjectStorage
     }
 
     /// <summary>
-    /// Imports a hand-written (non-<c>&lt;editor-generated&gt;</c>) standalone template <c>.csx</c> script
+    /// Imports all spline and/or junction templates defined in a hand-written (non-<c>&lt;editor-generated&gt;</c>)
+    /// standalone <c>.csx</c> script into canonical documents.
+    /// </summary>
+    public static bool TryImportStandaloneTemplates(
+        string templateFullPath,
+        out IReadOnlyList<SplineTemplateDocument> splineDocs,
+        out IReadOnlyList<JunctionTemplateDocument> junctionDocs,
+        out IReadOnlyList<string> loadDirectives,
+        out IReadOnlyList<ParseDiagnostic> diagnostics)
+    {
+        ArgumentNullException.ThrowIfNull(templateFullPath);
+
+        string fullPath = Path.GetFullPath(templateFullPath);
+        string sourceText = File.ReadAllText(fullPath, Encoding.UTF8);
+        CsxTemplateKind kind = CsxTemplateClassifier.Classify(sourceText);
+        loadDirectives = CsxTemplateClassifier.ExtractLoadDirectives(fullPath, sourceText);
+        splineDocs = Array.Empty<SplineTemplateDocument>();
+        junctionDocs = Array.Empty<JunctionTemplateDocument>();
+
+        List<ParseDiagnostic> diagList = new();
+        diagnostics = diagList;
+
+        if (kind == CsxTemplateKind.Unknown)
+        {
+            diagList.Add(new ParseDiagnostic(
+                DiagnosticSeverity.Error,
+                fullPath,
+                1,
+                1,
+                "スプラインまたはジャンクションテンプレートの宣言（Network.Templates.CreateSpline / CreateJunction）が見つかりません。"));
+            return false;
+        }
+
+        string baseDir = Path.GetDirectoryName(fullPath) ?? ".";
+        WorldProject tempProject = new() { WorldDirectory = baseDir };
+        CsxScriptImportEngine engine = new(baseDir, tempProject, diagList);
+        engine.Execute(fullPath);
+
+        List<SplineTemplateDocument> splines = tempProject.SplineTemplates.Values.ToList();
+        List<JunctionTemplateDocument> junctions = tempProject.JunctionTemplates.Values.ToList();
+        splineDocs = splines;
+        junctionDocs = junctions;
+
+        if (splines.Count == 0 && junctions.Count == 0)
+        {
+            diagList.Add(new ParseDiagnostic(
+                DiagnosticSeverity.Error,
+                fullPath,
+                1,
+                1,
+                "ファイルからインポート可能なテンプレートを復元できませんでした。"));
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Imports a single hand-written (non-<c>&lt;editor-generated&gt;</c>) standalone template <c>.csx</c> script
     /// into a canonical <see cref="SplineTemplateDocument"/> or <see cref="JunctionTemplateDocument"/>.
     /// </summary>
     public static bool TryImportStandaloneTemplate(
@@ -1865,43 +1923,29 @@ public static class WorldProjectStorage
         out IReadOnlyList<string> loadDirectives,
         out IReadOnlyList<ParseDiagnostic> diagnostics)
     {
-        ArgumentNullException.ThrowIfNull(templateFullPath);
-
-        string fullPath = Path.GetFullPath(templateFullPath);
-        string sourceText = File.ReadAllText(fullPath, Encoding.UTF8);
-        kind = CsxTemplateClassifier.Classify(sourceText);
-        loadDirectives = CsxTemplateClassifier.ExtractLoadDirectives(fullPath, sourceText);
         splineDoc = null;
         junctionDoc = null;
 
-        List<ParseDiagnostic> diagList = new();
-        diagnostics = diagList;
-
-        if (kind is not (CsxTemplateKind.SplineTemplate or CsxTemplateKind.JunctionTemplate))
+        if (!TryImportStandaloneTemplates(
+                templateFullPath,
+                out IReadOnlyList<SplineTemplateDocument> splines,
+                out IReadOnlyList<JunctionTemplateDocument> junctions,
+                out loadDirectives,
+                out diagnostics))
         {
-            diagList.Add(new ParseDiagnostic(
-                DiagnosticSeverity.Error,
-                fullPath,
-                1,
-                1,
-                kind == CsxTemplateKind.Ambiguous
-                    ? "1 ファイル内にスプラインテンプレートとジャンクションテンプレートの両方が含まれているため単体インポートできません。"
-                    : "スプラインまたはジャンクションテンプレートの宣言（Network.Templates.CreateSpline / CreateJunction）が見つかりません。"));
+            kind = CsxTemplateKind.Unknown;
             return false;
         }
 
-        string baseDir = Path.GetDirectoryName(fullPath) ?? ".";
-        WorldProject tempProject = new() { WorldDirectory = baseDir };
-        Import.CsxScriptImportEngine engine = new(baseDir, tempProject, diagList);
-        engine.Execute(fullPath);
-
-        if (kind == CsxTemplateKind.SplineTemplate)
+        if (0 < splines.Count)
         {
-            splineDoc = tempProject.SplineTemplates.Values.FirstOrDefault();
-            return splineDoc is not null;
+            kind = CsxTemplateKind.SplineTemplate;
+            splineDoc = splines[0];
+            return true;
         }
 
-        junctionDoc = tempProject.JunctionTemplates.Values.FirstOrDefault();
-        return junctionDoc is not null;
+        kind = CsxTemplateKind.JunctionTemplate;
+        junctionDoc = junctions[0];
+        return true;
     }
 }

@@ -33,6 +33,12 @@ public sealed class WorldProject
     /// </summary>
     public Dictionary<string, IReadOnlyList<string>> StandaloneLoadDirectives { get; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Normalized relative paths of imported standalone templates that have not yet been assigned
+    /// an explicit output file path via Save As.
+    /// </summary>
+    public HashSet<string> StandalonePendingSaveAs { get; } = new(StringComparer.OrdinalIgnoreCase);
+
     public WorldInfoModel WorldInfo { get; set; } = new WorldInfoModel();
     public ScriptManifestModel Manifest { get; set; } = new ScriptManifestModel();
     public InitDocument Init { get; set; } = new InitDocument();

@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Dock.Model.Controls;
 using Dock.Model.Core;
 using R3;
+using TransportX.WorldEditor.Core.Commands;
 using TransportX.WorldEditor.Core.Models;
 using TransportX.WorldEditor.Core.Models.Assets;
 using TransportX.WorldEditor.Core.Models.Environment;
@@ -79,6 +80,7 @@ public sealed class MainWindowViewModel : IDisposable
     private readonly Func<Task<NewWorldPromptResult?>>? NewWorldPrompt;
     private readonly Func<IReadOnlyList<string>, Task<UnsavedChangesExitChoice>>? UnsavedChangesPrompt;
     private readonly Func<Task<WorldImportOptions?>>? ImportWorldPrompt;
+    private readonly Func<string, IReadOnlyList<StandaloneImportCandidate>, Task<IReadOnlyList<StandaloneImportCandidate>?>>? SelectImportTemplatesPrompt;
     private readonly CompositeDisposable Disposables = new CompositeDisposable();
 
     public WorldWorkspaceService Workspace { get; }
@@ -160,13 +162,15 @@ public sealed class MainWindowViewModel : IDisposable
         IFileDialogService dialogService,
         Func<Task<NewWorldPromptResult?>>? newWorldPrompt,
         Func<IReadOnlyList<string>, Task<UnsavedChangesExitChoice>>? unsavedChangesPrompt,
-        Func<Task<WorldImportOptions?>>? importWorldPrompt = null)
+        Func<Task<WorldImportOptions?>>? importWorldPrompt = null,
+        Func<string, IReadOnlyList<StandaloneImportCandidate>, Task<IReadOnlyList<StandaloneImportCandidate>?>>? selectImportTemplatesPrompt = null)
     {
         ArgumentNullException.ThrowIfNull(dialogService);
         DialogService = dialogService;
         NewWorldPrompt = newWorldPrompt;
         UnsavedChangesPrompt = unsavedChangesPrompt;
         ImportWorldPrompt = importWorldPrompt;
+        SelectImportTemplatesPrompt = selectImportTemplatesPrompt;
 
         Workspace = new WorldWorkspaceService().AddTo(Disposables);
         ViewportDocument = new ViewportDocumentViewModel(Workspace).AddTo(Disposables);
@@ -218,8 +222,8 @@ public sealed class MainWindowViewModel : IDisposable
         NewStandaloneJunctionTemplateCommand = new ReactiveCommand<Unit>(u => { _ = NewStandaloneTemplateAsync(isJunction: true); }).AddTo(Disposables);
         OpenStandaloneTemplateCommand = new ReactiveCommand<Unit>(u => { _ = OpenStandaloneTemplateAsync(); }).AddTo(Disposables);
         ImportStandaloneTemplateCommand = new ReactiveCommand<Unit>(u => { _ = ImportStandaloneTemplateAsync(); }).AddTo(Disposables);
-        SaveCommand = new ReactiveCommand<Unit>(u => Save(dirtyOnly: true)).AddTo(Disposables);
-        SaveAllCommand = new ReactiveCommand<Unit>(u => Save(dirtyOnly: false)).AddTo(Disposables);
+        SaveCommand = new ReactiveCommand<Unit>(u => { _ = SaveAsync(dirtyOnly: true); }).AddTo(Disposables);
+        SaveAllCommand = new ReactiveCommand<Unit>(u => { _ = SaveAsync(dirtyOnly: false); }).AddTo(Disposables);
         OpenWorldSettingsCommand = new ReactiveCommand<Unit>(u => { _ = OpenWorldSettings(); }).AddTo(Disposables);
         OpenModelListCommand = new ReactiveCommand<Unit>(u => { _ = OpenDefaultModelList(); }).AddTo(Disposables);
         OpenSoundListCommand = new ReactiveCommand<Unit>(u => { _ = OpenDefaultSoundList(); }).AddTo(Disposables);
@@ -409,7 +413,7 @@ public sealed class MainWindowViewModel : IDisposable
             return;
         }
 
-        ImportStandaloneTemplateFromPath(filePath);
+        await ImportStandaloneTemplateFromPathAsync(filePath);
     }
 
     public EditorDocumentBase? CreateAndOpenStandaloneTemplate(string filePath, bool isJunction)
@@ -445,6 +449,59 @@ public sealed class MainWindowViewModel : IDisposable
         }
 
         return OpenTemplateDocumentByKey(isJunction, templateKey);
+    }
+
+    public async Task<IReadOnlyList<EditorDocumentBase>> ImportStandaloneTemplateFromPathAsync(string filePath)
+    {
+        if (!Workspace.InspectStandaloneImportCandidates(
+                filePath,
+                out IReadOnlyList<StandaloneImportCandidate> candidates,
+                out IReadOnlyList<string> loadDirectives,
+                out IReadOnlyList<Serialization.Diagnostics.ParseDiagnostic> diagnostics,
+                out _))
+        {
+            return Array.Empty<EditorDocumentBase>();
+        }
+
+        IReadOnlyList<StandaloneImportCandidate> selected = candidates;
+        if (1 < candidates.Count && SelectImportTemplatesPrompt is not null)
+        {
+            IReadOnlyList<StandaloneImportCandidate>? picked = await SelectImportTemplatesPrompt(filePath, candidates);
+            if (picked is null || picked.Count == 0)
+            {
+                Workspace.LastStatusMessage.Value = "テンプレートのインポートをキャンセルしました。";
+                return Array.Empty<EditorDocumentBase>();
+            }
+
+            selected = picked;
+        }
+
+        bool wasStandalone = Workspace.IsStandaloneMode.Value;
+        if (!Workspace.AttachImportedStandaloneTemplates(
+                filePath,
+                selected,
+                candidates.Count,
+                loadDirectives,
+                diagnostics,
+                out IReadOnlyList<(bool IsJunction, string Key)> imported)
+            || imported.Count == 0)
+        {
+            return Array.Empty<EditorDocumentBase>();
+        }
+
+        if (!wasStandalone)
+        {
+            DockFactory.CloseDynamicDocuments();
+            EnsureStandaloneLayout();
+        }
+
+        List<EditorDocumentBase> opened = new(imported.Count);
+        foreach ((bool isJunction, string templateKey) in imported)
+        {
+            opened.Add(OpenTemplateDocumentByKey(isJunction, templateKey));
+        }
+
+        return opened;
     }
 
     public EditorDocumentBase? ImportStandaloneTemplateFromPath(string filePath)
@@ -574,6 +631,41 @@ public sealed class MainWindowViewModel : IDisposable
         RefreshHeaderAndUndoState();
     }
 
+    public async Task<bool> SaveAsync(bool dirtyOnly)
+    {
+        if (Workspace.IsVerificationStarting.Value)
+        {
+            return false;
+        }
+
+        if (Workspace.IsStandaloneMode.Value)
+        {
+            IReadOnlyList<WorldFileTarget> pendingTargets = Workspace.GetPendingSaveAsStandaloneTargets(dirtyOnly);
+            foreach (WorldFileTarget target in pendingTargets)
+            {
+                (string initialDir, string suggestedFileName, string templateKey) = Workspace.GetSuggestedStandaloneSaveInfo(target);
+                string? chosenPath = await DialogService.PickSaveFileAsync(
+                    $"テンプレート '{templateKey}' を名前を付けて保存",
+                    initialDir,
+                    suggestedFileName,
+                    "テンプレート CSX",
+                    ["*.csx"]);
+
+                if (string.IsNullOrWhiteSpace(chosenPath))
+                {
+                    Workspace.LastStatusMessage.Value = $"テンプレート '{templateKey}' の保存をキャンセルしました。";
+                    return false;
+                }
+
+                Workspace.AssignStandaloneSavePath(target, chosenPath);
+            }
+        }
+
+        Workspace.Save(dirtyOnly);
+        RefreshHeaderAndUndoState();
+        return true;
+    }
+
     public bool ShouldConfirmExit()
     {
         WorldProject? project = Workspace.CurrentProject.Value;
@@ -622,8 +714,8 @@ public sealed class MainWindowViewModel : IDisposable
                     return false;
                 }
 
-                Save(dirtyOnly: true);
-                return !ShouldConfirmExit();
+                bool saved = await SaveAsync(dirtyOnly: true);
+                return saved && !ShouldConfirmExit();
 
             default:
                 return false;
@@ -637,7 +729,7 @@ public sealed class MainWindowViewModel : IDisposable
             case EditorGlobalShortcut.Save:
                 if (CanRunWorkspaceActions.Value)
                 {
-                    Save(dirtyOnly: true);
+                    _ = SaveAsync(dirtyOnly: true);
                 }
 
                 break;
@@ -645,7 +737,7 @@ public sealed class MainWindowViewModel : IDisposable
             case EditorGlobalShortcut.SaveAll:
                 if (CanRunWorkspaceActions.Value)
                 {
-                    Save(dirtyOnly: false);
+                    _ = SaveAsync(dirtyOnly: false);
                 }
 
                 break;

@@ -31,6 +31,20 @@ using TransportX.WorldEditor.Serialization.Xml;
 namespace TransportX.WorldEditor.Services;
 
 /// <summary>
+/// Represents a single spline or junction template discovered inside a hand-written <c>.csx</c>
+/// file during standalone template import.
+/// </summary>
+public sealed record StandaloneImportCandidate(
+    bool IsJunction,
+    string Key,
+    SplineTemplateDocument? SplineDoc,
+    JunctionTemplateDocument? JunctionDoc)
+{
+    public string KindLabel => IsJunction ? "ジャンクション" : "スプライン";
+    public string DisplayLabel => $"[{KindLabel}] {Key}";
+}
+
+/// <summary>
 /// Application-wide keyboard shortcuts routed cleanly from both Avalonia UI controls and the
 /// native Win32 3D viewport child window.
 /// </summary>
@@ -531,14 +545,16 @@ public sealed class WorldWorkspaceService : IDisposable
     /// Imports a hand-written (non-<c>&lt;editor-generated&gt;</c>) spline or junction template <c>.csx</c>
     /// into standalone editing mode and marks it dirty so the user can review and save in canonical form.
     /// </summary>
-    public bool ImportStandaloneTemplate(
+    public bool InspectStandaloneImportCandidates(
         string filePath,
-        out bool isJunction,
-        out string? templateKey,
+        out IReadOnlyList<StandaloneImportCandidate> candidates,
+        out IReadOnlyList<string> loadDirectives,
+        out IReadOnlyList<ParseDiagnostic> diagnostics,
         out string? errorMessage)
     {
-        isJunction = false;
-        templateKey = null;
+        candidates = Array.Empty<StandaloneImportCandidate>();
+        loadDirectives = Array.Empty<string>();
+        diagnostics = Array.Empty<ParseDiagnostic>();
         errorMessage = null;
 
         if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
@@ -549,16 +565,15 @@ public sealed class WorldWorkspaceService : IDisposable
         }
 
         string fullPath = Path.GetFullPath(filePath);
-        if (!WorldProjectStorage.TryImportStandaloneTemplate(
+        if (!WorldProjectStorage.TryImportStandaloneTemplates(
                 fullPath,
-                out CsxTemplateKind kind,
-                out SplineTemplateDocument? splineDoc,
-                out JunctionTemplateDocument? junctionDoc,
-                out IReadOnlyList<string> loadDirectives,
-                out IReadOnlyList<ParseDiagnostic> diag))
+                out IReadOnlyList<SplineTemplateDocument> splineDocs,
+                out IReadOnlyList<JunctionTemplateDocument> junctionDocs,
+                out loadDirectives,
+                out diagnostics))
         {
-            ParseDiagnostics.Value = diag;
-            ParseDiagnostic? firstErr = diag.FirstOrDefault(static d => d.Severity == DiagnosticSeverity.Error);
+            ParseDiagnostics.Value = diagnostics;
+            ParseDiagnostic? firstErr = diagnostics.FirstOrDefault(static d => d.Severity == DiagnosticSeverity.Error);
             errorMessage = firstErr is not null
                 ? $"テンプレートのインポートに失敗しました: {firstErr.Message}"
                 : $"'{Path.GetFileName(fullPath)}' のインポートに失敗しました。";
@@ -566,41 +581,300 @@ public sealed class WorldWorkspaceService : IDisposable
             return false;
         }
 
-        isJunction = kind == CsxTemplateKind.JunctionTemplate;
-        WorldProject project = EnsureStandaloneProject(fullPath, out bool loadedContext);
-        string relKey = BuildStandaloneRelativePath(project, fullPath);
-        ParseDiagnostics.Value = diag;
+        List<StandaloneImportCandidate> list = new(splineDocs.Count + junctionDocs.Count);
+        foreach (SplineTemplateDocument st in splineDocs)
+        {
+            list.Add(new StandaloneImportCandidate(false, st.Key, st, null));
+        }
 
-        if (!isJunction && splineDoc is not null)
+        foreach (JunctionTemplateDocument jt in junctionDocs)
         {
-            splineDoc.RelativePath = relKey;
-            project.SplineTemplates[splineDoc.Key] = splineDoc;
-            project.StandaloneFullPaths[relKey] = fullPath;
-            project.StandaloneLoadDirectives[relKey] = loadDirectives;
-            project.MarkDirty(WorldFileKind.SplineTemplateCsx, relKey);
-            templateKey = splineDoc.Key;
+            list.Add(new StandaloneImportCandidate(true, jt.Key, null, jt));
         }
-        else if (isJunction && junctionDoc is not null)
+
+        candidates = list;
+        return 0 < list.Count;
+    }
+
+    public bool AttachImportedStandaloneTemplates(
+        string sourceFilePath,
+        IReadOnlyList<StandaloneImportCandidate> selectedCandidates,
+        int totalCandidateCount,
+        IReadOnlyList<string> loadDirectives,
+        IReadOnlyList<ParseDiagnostic> diagnostics,
+        out IReadOnlyList<(bool IsJunction, string Key)> importedTemplates)
+    {
+        importedTemplates = Array.Empty<(bool IsJunction, string Key)>();
+        if (selectedCandidates.Count == 0)
         {
-            junctionDoc.RelativePath = relKey;
-            project.JunctionTemplates[junctionDoc.Key] = junctionDoc;
-            project.StandaloneFullPaths[relKey] = fullPath;
-            project.StandaloneLoadDirectives[relKey] = loadDirectives;
-            project.MarkDirty(WorldFileKind.JunctionTemplateCsx, relKey);
-            templateKey = junctionDoc.Key;
+            return false;
         }
-        else
+
+        string fullPath = Path.GetFullPath(sourceFilePath);
+        string sourceDir = Path.GetDirectoryName(fullPath) ?? ".";
+        WorldProject project = EnsureStandaloneProject(fullPath, out bool loadedContext);
+        ParseDiagnostics.Value = diagnostics;
+
+        List<(bool IsJunction, string Key)> imported = new(selectedCandidates.Count);
+        foreach (StandaloneImportCandidate candidate in selectedCandidates)
         {
-            errorMessage = $"'{Path.GetFileName(fullPath)}' からテンプレートを復元できませんでした。";
+            string suggestedFullPath = 1 < totalCandidateCount
+                ? Path.Combine(sourceDir, $"{SanitizeStandaloneFileName(candidate.Key, candidate.IsJunction ? "Junction" : "Spline")}.csx")
+                : fullPath;
+
+            string relKey = BuildUniquePendingStandaloneRelativePath(project, suggestedFullPath, candidate.Key);
+
+            if (!candidate.IsJunction && candidate.SplineDoc is not null)
+            {
+                candidate.SplineDoc.RelativePath = relKey;
+                project.SplineTemplates[candidate.SplineDoc.Key] = candidate.SplineDoc;
+                project.StandaloneFullPaths[relKey] = suggestedFullPath;
+                project.StandaloneLoadDirectives[relKey] = loadDirectives;
+                project.StandalonePendingSaveAs.Add(relKey);
+                project.MarkDirty(WorldFileKind.SplineTemplateCsx, relKey);
+                imported.Add((false, candidate.SplineDoc.Key));
+            }
+            else if (candidate.IsJunction && candidate.JunctionDoc is not null)
+            {
+                candidate.JunctionDoc.RelativePath = relKey;
+                project.JunctionTemplates[candidate.JunctionDoc.Key] = candidate.JunctionDoc;
+                project.StandaloneFullPaths[relKey] = suggestedFullPath;
+                project.StandaloneLoadDirectives[relKey] = loadDirectives;
+                project.StandalonePendingSaveAs.Add(relKey);
+                project.MarkDirty(WorldFileKind.JunctionTemplateCsx, relKey);
+                imported.Add((true, candidate.JunctionDoc.Key));
+            }
+        }
+
+        if (imported.Count == 0)
+        {
+            return false;
+        }
+
+        importedTemplates = imported;
+        RefreshValidation();
+        ProjectRevision.Value++;
+        string contextHint = loadedContext ? "（周辺ワールドの参照リソースを読込済）" : string.Empty;
+        string summaryLabel = imported.Count == 1
+            ? $"テンプレート '{imported[0].Key}'"
+            : $"{imported.Count} 件のテンプレート";
+        LastStatusMessage.Value = $"{summaryLabel} をインポートしました{contextHint}。保存時は「名前を付けて保存」ダイアログが開きます。";
+        return true;
+    }
+
+    public bool ImportStandaloneTemplate(
+        string filePath,
+        out bool isJunction,
+        out string? templateKey,
+        out string? errorMessage)
+    {
+        isJunction = false;
+        templateKey = null;
+
+        if (!InspectStandaloneImportCandidates(
+                filePath,
+                out IReadOnlyList<StandaloneImportCandidate> candidates,
+                out IReadOnlyList<string> loadDirectives,
+                out IReadOnlyList<ParseDiagnostic> diag,
+                out errorMessage))
+        {
+            return false;
+        }
+
+        if (!AttachImportedStandaloneTemplates(
+                filePath,
+                [candidates[0]],
+                candidates.Count,
+                loadDirectives,
+                diag,
+                out IReadOnlyList<(bool IsJunction, string Key)> imported)
+            || imported.Count == 0)
+        {
+            errorMessage = $"'{Path.GetFileName(filePath)}' からテンプレートを復元できませんでした。";
             LastStatusMessage.Value = errorMessage;
             return false;
         }
 
-        RefreshValidation();
-        ProjectRevision.Value++;
-        string contextHint = loadedContext ? "（周辺ワールドの参照リソースを読込済）" : string.Empty;
-        LastStatusMessage.Value = $"テンプレート '{templateKey}' をインポートしました{contextHint}。保存すると Editor 互換形式で上書きされます。";
+        isJunction = imported[0].IsJunction;
+        templateKey = imported[0].Key;
         return true;
+    }
+
+    public IReadOnlyList<WorldFileTarget> GetPendingSaveAsStandaloneTargets(bool dirtyOnly)
+    {
+        WorldProject? project = CurrentProject.Value;
+        if (project is null || !project.IsStandalone || project.StandalonePendingSaveAs.Count == 0)
+        {
+            return Array.Empty<WorldFileTarget>();
+        }
+
+        List<WorldFileTarget> pending = new();
+        if (dirtyOnly)
+        {
+            foreach (WorldFileTarget dirty in project.DirtyFiles)
+            {
+                if (dirty.Kind is WorldFileKind.SplineTemplateCsx or WorldFileKind.JunctionTemplateCsx)
+                {
+                    string norm = WorldProject.NormalizeRelativePath(dirty.RelativePath);
+                    if (project.StandalonePendingSaveAs.Contains(norm))
+                    {
+                        pending.Add(dirty);
+                    }
+                }
+            }
+        }
+        else
+        {
+            foreach (SplineTemplateDocument st in project.SplineTemplates.Values)
+            {
+                string norm = WorldProject.NormalizeRelativePath(st.RelativePath);
+                if (project.StandalonePendingSaveAs.Contains(norm))
+                {
+                    pending.Add(new WorldFileTarget(WorldFileKind.SplineTemplateCsx, norm));
+                }
+            }
+
+            foreach (JunctionTemplateDocument jt in project.JunctionTemplates.Values)
+            {
+                string norm = WorldProject.NormalizeRelativePath(jt.RelativePath);
+                if (project.StandalonePendingSaveAs.Contains(norm))
+                {
+                    pending.Add(new WorldFileTarget(WorldFileKind.JunctionTemplateCsx, norm));
+                }
+            }
+        }
+
+        return pending;
+    }
+
+    public (string InitialDirectory, string SuggestedFileName, string TemplateKey) GetSuggestedStandaloneSaveInfo(WorldFileTarget target)
+    {
+        WorldProject? project = CurrentProject.Value;
+        string norm = WorldProject.NormalizeRelativePath(target.RelativePath);
+        string templateKey = Path.GetFileNameWithoutExtension(norm);
+
+        if (project is not null)
+        {
+            if (target.Kind == WorldFileKind.SplineTemplateCsx)
+            {
+                SplineTemplateDocument? st = project.SplineTemplates.Values.FirstOrDefault(
+                    t => string.Equals(WorldProject.NormalizeRelativePath(t.RelativePath), norm, StringComparison.OrdinalIgnoreCase));
+                if (st is not null)
+                {
+                    templateKey = st.Key;
+                }
+            }
+            else if (target.Kind == WorldFileKind.JunctionTemplateCsx)
+            {
+                JunctionTemplateDocument? jt = project.JunctionTemplates.Values.FirstOrDefault(
+                    t => string.Equals(WorldProject.NormalizeRelativePath(t.RelativePath), norm, StringComparison.OrdinalIgnoreCase));
+                if (jt is not null)
+                {
+                    templateKey = jt.Key;
+                }
+            }
+
+            if (project.StandaloneFullPaths.TryGetValue(norm, out string? suggestedFull) && !string.IsNullOrEmpty(suggestedFull))
+            {
+                string dir = Path.GetDirectoryName(suggestedFull) ?? project.WorldDirectory;
+                string fileName = Path.GetFileName(suggestedFull);
+                return (dir, fileName, templateKey);
+            }
+
+            return (project.WorldDirectory, $"{SanitizeStandaloneFileName(templateKey, "Template")}.csx", templateKey);
+        }
+
+        return (string.Empty, $"{SanitizeStandaloneFileName(templateKey, "Template")}.csx", templateKey);
+    }
+
+    public bool AssignStandaloneSavePath(WorldFileTarget target, string chosenFullPath)
+    {
+        WorldProject? project = CurrentProject.Value;
+        if (project is null || !project.IsStandalone || string.IsNullOrWhiteSpace(chosenFullPath))
+        {
+            return false;
+        }
+
+        string oldNorm = WorldProject.NormalizeRelativePath(target.RelativePath);
+        string newFull = Path.GetFullPath(chosenFullPath);
+        string newNorm = BuildStandaloneRelativePath(project, newFull);
+
+        if (target.Kind == WorldFileKind.SplineTemplateCsx)
+        {
+            SplineTemplateDocument? st = project.SplineTemplates.Values.FirstOrDefault(
+                t => string.Equals(WorldProject.NormalizeRelativePath(t.RelativePath), oldNorm, StringComparison.OrdinalIgnoreCase));
+            if (st is not null)
+            {
+                st.RelativePath = newNorm;
+            }
+        }
+        else if (target.Kind == WorldFileKind.JunctionTemplateCsx)
+        {
+            JunctionTemplateDocument? jt = project.JunctionTemplates.Values.FirstOrDefault(
+                t => string.Equals(WorldProject.NormalizeRelativePath(t.RelativePath), oldNorm, StringComparison.OrdinalIgnoreCase));
+            if (jt is not null)
+            {
+                jt.RelativePath = newNorm;
+            }
+        }
+
+        project.StandalonePendingSaveAs.Remove(oldNorm);
+        project.StandalonePendingSaveAs.Remove(newNorm);
+
+        if (!string.Equals(oldNorm, newNorm, StringComparison.OrdinalIgnoreCase))
+        {
+            project.StandaloneFullPaths.Remove(oldNorm);
+            if (project.StandaloneLoadDirectives.Remove(oldNorm, out IReadOnlyList<string>? preservedLoads))
+            {
+                project.StandaloneLoadDirectives[newNorm] = preservedLoads;
+            }
+
+            if (project.DirtyFiles.Remove(target))
+            {
+                project.MarkDirty(target.Kind, newNorm);
+            }
+        }
+
+        project.StandaloneFullPaths[newNorm] = newFull;
+        return true;
+    }
+
+    private static string BuildUniquePendingStandaloneRelativePath(WorldProject project, string suggestedFullPath, string templateKey)
+    {
+        string baseRel = BuildStandaloneRelativePath(project, suggestedFullPath);
+        if (!project.StandaloneFullPaths.ContainsKey(baseRel))
+        {
+            return baseRel;
+        }
+
+        string sanitized = SanitizeStandaloneFileName(templateKey, "Template");
+        string candidate = $"{sanitized}.csx";
+        int suffix = 2;
+        while (project.StandaloneFullPaths.ContainsKey(candidate))
+        {
+            candidate = $"{sanitized}_{suffix}.csx";
+            suffix++;
+        }
+
+        return candidate;
+    }
+
+    private static string SanitizeStandaloneFileName(string rawName, string fallback)
+    {
+        if (string.IsNullOrWhiteSpace(rawName))
+        {
+            return fallback;
+        }
+
+        char[] invalidChars = Path.GetInvalidFileNameChars();
+        StringBuilder sb = new(rawName.Length);
+        foreach (char ch in rawName.Trim())
+        {
+            sb.Append(Array.IndexOf(invalidChars, ch) < 0 ? ch : '_');
+        }
+
+        string cleaned = sb.ToString().Trim('.', ' ');
+        return string.IsNullOrEmpty(cleaned) ? fallback : cleaned;
     }
 
     /// <summary>
@@ -788,7 +1062,8 @@ public sealed class WorldWorkspaceService : IDisposable
         templateKey = null;
         foreach (KeyValuePair<string, string> kv in project.StandaloneFullPaths)
         {
-            if (!string.Equals(kv.Value, fullPath, StringComparison.OrdinalIgnoreCase))
+            if (project.StandalonePendingSaveAs.Contains(kv.Key)
+                || !string.Equals(kv.Value, fullPath, StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }
