@@ -25,6 +25,20 @@
                   IsEnabled="{Binding CanStartNewOrOpen.Value}"
                   Command="{Binding ImportWorldCommand}" />
         <Separator />
+        <MenuItem Header="新規テンプレート作成 (_T)"
+                  IsEnabled="{Binding CanStartNewOrOpen.Value}">
+          <MenuItem Header="スプラインテンプレート (.csx)..."
+                    Command="{Binding NewStandaloneSplineTemplateCommand}" />
+          <MenuItem Header="ジャンクションテンプレート (.csx)..."
+                    Command="{Binding NewStandaloneJunctionTemplateCommand}" />
+        </MenuItem>
+        <MenuItem Header="テンプレートを開く (.csx)..."
+                  IsEnabled="{Binding CanStartNewOrOpen.Value}"
+                  Command="{Binding OpenStandaloneTemplateCommand}" />
+        <MenuItem Header="テンプレートをインポート (.csx)..."
+                  IsEnabled="{Binding CanStartNewOrOpen.Value}"
+                  Command="{Binding ImportStandaloneTemplateCommand}" />
+        <Separator />
         <MenuItem Header="上書き保存 (_S)"
                   InputGesture="Ctrl+S"
                   IsEnabled="{Binding CanRunWorkspaceActions.Value}"
@@ -51,10 +65,10 @@
 
       <MenuItem Header="ワールド (_W)">
         <MenuItem Header="ワールド設定 (_I)"
-                  IsEnabled="{Binding HasOpenProject.Value}"
+                  IsEnabled="{Binding HasOpenWorld.Value}"
                   Command="{Binding OpenWorldSettingsCommand}" />
         <MenuItem Header="環境設定 (_E)"
-                  IsEnabled="{Binding HasOpenProject.Value}"
+                  IsEnabled="{Binding HasOpenWorld.Value}"
                   Command="{Binding OpenEnvironmentCommand}" />
       </MenuItem>
 
@@ -64,15 +78,15 @@
                   Command="{Binding SwitchToEditModeCommand}" />
         <MenuItem Header="スクリプト検証実行 (_R)"
                   InputGesture="F5"
-                  IsEnabled="{Binding CanRunWorkspaceActions.Value}"
+                  IsEnabled="{Binding CanRunWorldActions.Value}"
                   Command="{Binding RunScriptVerificationCommand}" />
         <MenuItem Header="TransportX.Player で試走 (_P)"
                   InputGesture="Ctrl+F5"
-                  IsEnabled="{Binding CanRunWorkspaceActions.Value}"
+                  IsEnabled="{Binding CanRunWorldActions.Value}"
                   Command="{Binding LaunchPlayerCommand}" />
         <Separator />
         <MenuItem Header="World.csx を外部エディタで開く (_O)"
-                  IsEnabled="{Binding HasOpenProject.Value}"
+                  IsEnabled="{Binding HasOpenWorld.Value}"
                   Command="{Binding OpenWorldCsxExternalCommand}" />
       </MenuItem>
 
@@ -109,16 +123,36 @@
             BorderThickness="0,0,0,1"
             Padding="8,5">
       <StackPanel Orientation="Horizontal" Spacing="6">
-        <Button Content="新規ワールド"
-                IsEnabled="{Binding CanStartNewOrOpen.Value}"
-                Command="{Binding NewWorldCommand}" />
-        <Button Content="開く"
-                IsEnabled="{Binding CanStartNewOrOpen.Value}"
-                Command="{Binding OpenWorldCommand}" />
-        <Button Content="インポート"
-                ToolTip.Tip="Editor非対応のワールドデータを別プロジェクトとして再構築し、開きます"
-                IsEnabled="{Binding CanStartNewOrOpen.Value}"
-                Command="{Binding ImportWorldCommand}" />
+        <Button Content="新規作成 ▾"
+                IsEnabled="{Binding CanStartNewOrOpen.Value}">
+          <Button.Flyout>
+            <MenuFlyout Placement="BottomEdgeAlignedLeft">
+              <MenuItem Header="新規ワールド作成..." Command="{Binding NewWorldCommand}" />
+              <Separator />
+              <MenuItem Header="スプラインテンプレート (.csx)..." Command="{Binding NewStandaloneSplineTemplateCommand}" />
+              <MenuItem Header="ジャンクションテンプレート (.csx)..." Command="{Binding NewStandaloneJunctionTemplateCommand}" />
+            </MenuFlyout>
+          </Button.Flyout>
+        </Button>
+        <Button Content="開く ▾"
+                IsEnabled="{Binding CanStartNewOrOpen.Value}">
+          <Button.Flyout>
+            <MenuFlyout Placement="BottomEdgeAlignedLeft">
+              <MenuItem Header="ワールドを開く..." Command="{Binding OpenWorldCommand}" />
+              <MenuItem Header="テンプレートを開く (.csx)..." Command="{Binding OpenStandaloneTemplateCommand}" />
+            </MenuFlyout>
+          </Button.Flyout>
+        </Button>
+        <Button Content="インポート ▾"
+                ToolTip.Tip="Editor非対応のワールドまたは手書きテンプレートを解析して開きます"
+                IsEnabled="{Binding CanStartNewOrOpen.Value}">
+          <Button.Flyout>
+            <MenuFlyout Placement="BottomEdgeAlignedLeft">
+              <MenuItem Header="ワールドをインポート..." Command="{Binding ImportWorldCommand}" />
+              <MenuItem Header="テンプレートをインポート (.csx)..." Command="{Binding ImportStandaloneTemplateCommand}" />
+            </MenuFlyout>
+          </Button.Flyout>
+        </Button>
         <Button Content="保存"
                 IsEnabled="{Binding CanRunWorkspaceActions.Value}"
                 Command="{Binding SaveCommand}" />
@@ -127,10 +161,10 @@
                 Command="{Binding SaveAllCommand}" />
         <Separator Width="1" Background="#3F3F46" Margin="4,2" />
         <Button Content="ワールド設定"
-                IsEnabled="{Binding HasOpenProject.Value}"
+                IsEnabled="{Binding HasOpenWorld.Value}"
                 Command="{Binding OpenWorldSettingsCommand}" />
         <Button Content="環境設定"
-                IsEnabled="{Binding HasOpenProject.Value}"
+                IsEnabled="{Binding HasOpenWorld.Value}"
                 Command="{Binding OpenEnvironmentCommand}" />
         <Separator Width="1" Background="#3F3F46" Margin="4,2" />
         <Button Content="元に戻す"
@@ -146,10 +180,10 @@
                 IsEnabled="{Binding IsVerificationMode.Value}"
                 Command="{Binding SwitchToEditModeCommand}" />
         <Button Content="検証 (F5)"
-                IsEnabled="{Binding CanRunWorkspaceActions.Value}"
+                IsEnabled="{Binding CanRunWorldActions.Value}"
                 Command="{Binding RunScriptVerificationCommand}" />
         <Button Content="Player試走"
-                IsEnabled="{Binding CanRunWorkspaceActions.Value}"
+                IsEnabled="{Binding CanRunWorldActions.Value}"
                 Command="{Binding LaunchPlayerCommand}" />
       </StackPanel>
     </Border>

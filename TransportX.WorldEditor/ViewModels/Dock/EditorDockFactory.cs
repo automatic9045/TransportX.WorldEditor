@@ -185,6 +185,74 @@ public sealed class EditorDockFactory : Factory
         return rootDock;
     }
 
+    /// <summary>
+    /// Creates a focused layout for standalone template editing with only the document area
+    /// and bottom diagnostics pane (omitting the 3D world viewport and world-only tool panes).
+    /// </summary>
+    public IRootDock CreateStandaloneLayout()
+    {
+        DiagnosticsTool.Id = "Diagnostics";
+        if (string.IsNullOrEmpty(DiagnosticsTool.Title))
+        {
+            DiagnosticsTool.Title = "診断 / エラー";
+        }
+
+        LeftTopToolDock = null;
+        LeftBottomToolDock = null;
+        LeftColumnDock = null;
+        RightToolDock = null;
+
+        DocumentDock documentDock = new()
+        {
+            Id = "DocumentDock",
+            Proportion = 0.80,
+            CanCreateDocument = false,
+            VisibleDockables = CreateList<IDockable>(),
+            ActiveDockable = null,
+        };
+        DocumentDock = documentDock;
+
+        ToolDock bottomDock = new()
+        {
+            Id = "BottomToolDock",
+            Alignment = Alignment.Bottom,
+            Proportion = 0.20,
+            VisibleDockables = CreateList<IDockable>(DiagnosticsTool),
+            ActiveDockable = DiagnosticsTool,
+        };
+        BottomToolDock = bottomDock;
+
+        ProportionalDock centerColumn = new()
+        {
+            Id = "CenterColumnDock",
+            Orientation = Orientation.Vertical,
+            Proportion = 1.0,
+            VisibleDockables = CreateList<IDockable>(
+                documentDock,
+                new ProportionalDockSplitter { CanResize = true },
+                bottomDock),
+        };
+        CenterColumnDock = centerColumn;
+
+        ProportionalDock mainLayout = new()
+        {
+            Id = "MainProportionalDock",
+            Orientation = Orientation.Horizontal,
+            VisibleDockables = CreateList<IDockable>(centerColumn),
+        };
+        MainLayoutDock = mainLayout;
+
+        IRootDock rootDock = CreateRootDock();
+        rootDock.Id = "RootDock";
+        rootDock.VisibleDockables = CreateList<IDockable>(mainLayout);
+        rootDock.ActiveDockable = mainLayout;
+        rootDock.DefaultDockable = mainLayout;
+        ActiveRootDock = rootDock;
+
+        InitLayout(rootDock);
+        return rootDock;
+    }
+
     public override void CloseDockable(IDockable dockable)
     {
         base.CloseDockable(dockable);
@@ -254,7 +322,7 @@ public sealed class EditorDockFactory : Factory
         return true;
     }
 
-    public IRootDock ResetLayoutPreservingDocuments()
+    public IRootDock ResetLayoutPreservingDocuments(bool standaloneMode = false)
     {
         List<EditorDocumentBase> openDocs = new();
         string? activeDocId = null;
@@ -270,7 +338,7 @@ public sealed class EditorDockFactory : Factory
             }
         }
 
-        IRootDock newRoot = CreateLayout();
+        IRootDock newRoot = standaloneMode ? CreateStandaloneLayout() : CreateLayout();
         if (DocumentDock is not null)
         {
             EditorDocumentBase? activeDoc = null;

@@ -100,11 +100,13 @@ public sealed class MainWindowViewModel : IDisposable
     public BindableReactiveProperty<bool> CanUndo { get; }
     public BindableReactiveProperty<bool> CanRedo { get; }
     public BindableReactiveProperty<bool> HasOpenProject { get; }
+    public BindableReactiveProperty<bool> HasOpenWorld { get; }
     public BindableReactiveProperty<bool> IsDirty { get; }
     public BindableReactiveProperty<bool> IsVerificationMode { get; }
     public BindableReactiveProperty<bool> IsVerificationStarting { get; }
     public BindableReactiveProperty<bool> IsBackgroundCompiling { get; }
     public BindableReactiveProperty<bool> CanRunWorkspaceActions { get; }
+    public BindableReactiveProperty<bool> CanRunWorldActions { get; }
     public BindableReactiveProperty<bool> CanStartNewOrOpen { get; }
     public BindableReactiveProperty<bool> IsSceneHierarchyVisible { get; }
     public BindableReactiveProperty<bool> IsAssetBrowserVisible { get; }
@@ -115,6 +117,10 @@ public sealed class MainWindowViewModel : IDisposable
     public ReactiveCommand<Unit> NewWorldCommand { get; }
     public ReactiveCommand<Unit> OpenWorldCommand { get; }
     public ReactiveCommand<Unit> ImportWorldCommand { get; }
+    public ReactiveCommand<Unit> NewStandaloneSplineTemplateCommand { get; }
+    public ReactiveCommand<Unit> NewStandaloneJunctionTemplateCommand { get; }
+    public ReactiveCommand<Unit> OpenStandaloneTemplateCommand { get; }
+    public ReactiveCommand<Unit> ImportStandaloneTemplateCommand { get; }
     public ReactiveCommand<Unit> SaveCommand { get; }
     public ReactiveCommand<Unit> SaveAllCommand { get; }
     public ReactiveCommand<Unit> OpenWorldSettingsCommand { get; }
@@ -191,11 +197,13 @@ public sealed class MainWindowViewModel : IDisposable
         CanUndo = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
         CanRedo = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
         HasOpenProject = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
+        HasOpenWorld = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
         IsDirty = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
         IsVerificationMode = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
         IsVerificationStarting = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
         IsBackgroundCompiling = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
         CanRunWorkspaceActions = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
+        CanRunWorldActions = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
         CanStartNewOrOpen = new BindableReactiveProperty<bool>(true).AddTo(Disposables);
         IsSceneHierarchyVisible = new BindableReactiveProperty<bool>(true).AddTo(Disposables);
         IsAssetBrowserVisible = new BindableReactiveProperty<bool>(true).AddTo(Disposables);
@@ -206,6 +214,10 @@ public sealed class MainWindowViewModel : IDisposable
         NewWorldCommand = new ReactiveCommand<Unit>(u => { _ = NewWorldAsync(); }).AddTo(Disposables);
         OpenWorldCommand = new ReactiveCommand<Unit>(u => { _ = OpenWorldAsync(); }).AddTo(Disposables);
         ImportWorldCommand = new ReactiveCommand<Unit>(u => { _ = ImportWorldAsync(); }).AddTo(Disposables);
+        NewStandaloneSplineTemplateCommand = new ReactiveCommand<Unit>(u => { _ = NewStandaloneTemplateAsync(isJunction: false); }).AddTo(Disposables);
+        NewStandaloneJunctionTemplateCommand = new ReactiveCommand<Unit>(u => { _ = NewStandaloneTemplateAsync(isJunction: true); }).AddTo(Disposables);
+        OpenStandaloneTemplateCommand = new ReactiveCommand<Unit>(u => { _ = OpenStandaloneTemplateAsync(); }).AddTo(Disposables);
+        ImportStandaloneTemplateCommand = new ReactiveCommand<Unit>(u => { _ = ImportStandaloneTemplateAsync(); }).AddTo(Disposables);
         SaveCommand = new ReactiveCommand<Unit>(u => Save(dirtyOnly: true)).AddTo(Disposables);
         SaveAllCommand = new ReactiveCommand<Unit>(u => Save(dirtyOnly: false)).AddTo(Disposables);
         OpenWorldSettingsCommand = new ReactiveCommand<Unit>(u => { _ = OpenWorldSettings(); }).AddTo(Disposables);
@@ -289,6 +301,7 @@ public sealed class MainWindowViewModel : IDisposable
         string title,
         string description)
     {
+        EnsureWorldLayout();
         DockFactory.CloseDynamicDocuments();
         WorldProject project = Workspace.CreateNewWorld(parentDirectory, author, worldKey, title, description);
         OpenWorldSettings();
@@ -298,6 +311,11 @@ public sealed class MainWindowViewModel : IDisposable
     public async Task OpenWorldAsync()
     {
         if (Workspace.IsVerificationStarting.Value)
+        {
+            return;
+        }
+
+        if (Workspace.IsStandaloneMode.Value && !await ResolveExitAsync())
         {
             return;
         }
@@ -313,8 +331,181 @@ public sealed class MainWindowViewModel : IDisposable
 
     public WorldProjectLoadResult OpenWorldFromPath(string worldInfoPath)
     {
+        EnsureWorldLayout();
         DockFactory.CloseDynamicDocuments();
         return Workspace.OpenWorld(worldInfoPath);
+    }
+
+    public async Task NewStandaloneTemplateAsync(bool isJunction)
+    {
+        if (Workspace.IsVerificationStarting.Value)
+        {
+            return;
+        }
+
+        if (!await ConfirmSwitchToStandaloneIfNeededAsync())
+        {
+            return;
+        }
+
+        string initialDir = Workspace.CurrentProject.Value?.WorldDirectory ?? string.Empty;
+        string suggestedName = isJunction ? "Junction1.csx" : "Spline1.csx";
+        string title = isJunction ? "新規ジャンクションテンプレートの保存先を選択" : "新規スプラインテンプレートの保存先を選択";
+        string? filePath = await DialogService.PickSaveFileAsync(title, initialDir, suggestedName, "テンプレート CSX", ["*.csx"]);
+        if (string.IsNullOrWhiteSpace(filePath))
+        {
+            return;
+        }
+
+        CreateAndOpenStandaloneTemplate(filePath, isJunction);
+    }
+
+    public async Task OpenStandaloneTemplateAsync()
+    {
+        if (Workspace.IsVerificationStarting.Value)
+        {
+            return;
+        }
+
+        if (!await ConfirmSwitchToStandaloneIfNeededAsync())
+        {
+            return;
+        }
+
+        string initialDir = Workspace.CurrentProject.Value?.WorldDirectory ?? string.Empty;
+        string? filePath = await DialogService.PickAssetFileAsync(
+            "テンプレートファイル (.csx) を開く",
+            initialDir,
+            "テンプレート CSX",
+            ["*.csx"]);
+        if (string.IsNullOrWhiteSpace(filePath))
+        {
+            return;
+        }
+
+        OpenStandaloneTemplateFromPath(filePath);
+    }
+
+    public async Task ImportStandaloneTemplateAsync()
+    {
+        if (Workspace.IsVerificationStarting.Value)
+        {
+            return;
+        }
+
+        if (!await ConfirmSwitchToStandaloneIfNeededAsync())
+        {
+            return;
+        }
+
+        string initialDir = Workspace.CurrentProject.Value?.WorldDirectory ?? string.Empty;
+        string? filePath = await DialogService.PickAssetFileAsync(
+            "手書きテンプレートファイル (.csx) をインポート",
+            initialDir,
+            "テンプレート CSX",
+            ["*.csx"]);
+        if (string.IsNullOrWhiteSpace(filePath))
+        {
+            return;
+        }
+
+        ImportStandaloneTemplateFromPath(filePath);
+    }
+
+    public EditorDocumentBase? CreateAndOpenStandaloneTemplate(string filePath, bool isJunction)
+    {
+        if (!Workspace.IsStandaloneMode.Value)
+        {
+            DockFactory.CloseDynamicDocuments();
+            EnsureStandaloneLayout();
+        }
+
+        if (!Workspace.CreateNewStandaloneTemplate(filePath, isJunction, out string? templateKey, out _)
+            || string.IsNullOrEmpty(templateKey))
+        {
+            return null;
+        }
+
+        return OpenTemplateDocumentByKey(isJunction, templateKey);
+    }
+
+    public EditorDocumentBase? OpenStandaloneTemplateFromPath(string filePath)
+    {
+        bool wasStandalone = Workspace.IsStandaloneMode.Value;
+        if (!Workspace.OpenStandaloneTemplate(filePath, out bool isJunction, out string? templateKey, out _)
+            || string.IsNullOrEmpty(templateKey))
+        {
+            return null;
+        }
+
+        if (!wasStandalone)
+        {
+            DockFactory.CloseDynamicDocuments();
+            EnsureStandaloneLayout();
+        }
+
+        return OpenTemplateDocumentByKey(isJunction, templateKey);
+    }
+
+    public EditorDocumentBase? ImportStandaloneTemplateFromPath(string filePath)
+    {
+        bool wasStandalone = Workspace.IsStandaloneMode.Value;
+        if (!Workspace.ImportStandaloneTemplate(filePath, out bool isJunction, out string? templateKey, out _)
+            || string.IsNullOrEmpty(templateKey))
+        {
+            return null;
+        }
+
+        if (!wasStandalone)
+        {
+            DockFactory.CloseDynamicDocuments();
+            EnsureStandaloneLayout();
+        }
+
+        return OpenTemplateDocumentByKey(isJunction, templateKey);
+    }
+
+    private async Task<bool> ConfirmSwitchToStandaloneIfNeededAsync()
+    {
+        WorldProject? current = Workspace.CurrentProject.Value;
+        if (current is not null && !current.IsStandalone)
+        {
+            return await ResolveExitAsync();
+        }
+
+        return true;
+    }
+
+    private EditorDocumentBase OpenTemplateDocumentByKey(bool isJunction, string templateKey)
+    {
+        if (isJunction)
+        {
+            return DockFactory.OpenOrActivateDocument(
+                $"Doc_JunctionTemplate_{templateKey}",
+                () => new JunctionTemplateEditorDocumentViewModel(Workspace, templateKey));
+        }
+
+        return DockFactory.OpenOrActivateDocument(
+            $"Doc_SplineTemplate_{templateKey}",
+            () => new SplineTemplateEditorDocumentViewModel(Workspace, templateKey));
+    }
+
+    private void EnsureStandaloneLayout()
+    {
+        if (DockFactory.IsDockableVisible("ViewportDocument"))
+        {
+            RootDock.Value = DockFactory.CreateStandaloneLayout();
+            RefreshToolVisibilityStates();
+        }
+    }
+
+    private void EnsureWorldLayout()
+    {
+        if (!DockFactory.IsDockableVisible("ViewportDocument"))
+        {
+            RootDock.Value = DockFactory.CreateLayout();
+            RefreshToolVisibilityStates();
+        }
     }
 
     public async Task ImportWorldAsync()
@@ -776,15 +967,27 @@ public sealed class MainWindowViewModel : IDisposable
     {
         WorldProject? project = Workspace.CurrentProject.Value;
         bool startingVerification = Workspace.IsVerificationStarting.Value;
+        bool isWorld = project is not null && !project.IsStandalone;
         HasOpenProject.Value = project is not null;
+        HasOpenWorld.Value = isWorld;
         CanStartNewOrOpen.Value = !startingVerification;
         CanRunWorkspaceActions.Value = project is not null && !startingVerification;
+        CanRunWorldActions.Value = isWorld && !startingVerification;
         bool dirty = project is not null && 0 < project.DirtyFiles.Count;
         IsDirty.Value = dirty;
 
         if (project is null)
         {
             WindowTitle.Value = "TransportX WorldEditor";
+        }
+        else if (project.IsStandalone)
+        {
+            string star = dirty ? "*" : string.Empty;
+            int totalTemplates = project.SplineTemplates.Count + project.JunctionTemplates.Count;
+            string label = totalTemplates == 1
+                ? (project.SplineTemplates.Keys.FirstOrDefault() ?? project.JunctionTemplates.Keys.FirstOrDefault() ?? "テンプレート")
+                : $"単体テンプレート ({totalTemplates})";
+            WindowTitle.Value = $"{label}{star} - TransportX WorldEditor";
         }
         else
         {
@@ -965,7 +1168,7 @@ public sealed class MainWindowViewModel : IDisposable
 
     public void ResetWindowLayout()
     {
-        RootDock.Value = DockFactory.ResetLayoutPreservingDocuments();
+        RootDock.Value = DockFactory.ResetLayoutPreservingDocuments(Workspace.IsStandaloneMode.Value);
         RefreshToolVisibilityStates();
         Workspace.LastStatusMessage.Value = "ウィンドウレイアウトを初期状態に戻しました。";
     }
