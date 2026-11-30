@@ -18,6 +18,21 @@ public sealed class WorldProject
     public string WorldInfoFilePath { get; set; } = string.Empty;
     public string WorldDirectory { get; set; } = string.Empty;
 
+    /// <summary>
+    /// True when this container hosts standalone template files outside a full world session.
+    /// </summary>
+    public bool IsStandalone { get; set; }
+
+    /// <summary>
+    /// Maps normalized relative path to exact absolute path on disk for standalone files.
+    /// </summary>
+    public Dictionary<string, string> StandaloneFullPaths { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Preserves original <c>#load</c> directives per standalone template relative path.
+    /// </summary>
+    public Dictionary<string, IReadOnlyList<string>> StandaloneLoadDirectives { get; } = new(StringComparer.OrdinalIgnoreCase);
+
     public WorldInfoModel WorldInfo { get; set; } = new WorldInfoModel();
     public ScriptManifestModel Manifest { get; set; } = new ScriptManifestModel();
     public InitDocument Init { get; set; } = new InitDocument();

@@ -1350,4 +1350,178 @@ public static class WorldProjectStorage
         return content.Contains(CsxApiSymbols.NetworkTemplatesCreateJunctionCall, StringComparison.Ordinal)
             && !content.Contains(CsxApiSymbols.NetworkTemplatesCreateSplineCall, StringComparison.Ordinal);
     }
+
+    /// <summary>
+    /// Saves only standalone template files (<see cref="WorldFileKind.SplineTemplateCsx"/> and
+    /// <see cref="WorldFileKind.JunctionTemplateCsx"/>) without touching world manifest, init, or sidecar files.
+    /// </summary>
+    public static WorldProjectSaveResult SaveStandaloneTemplates(WorldProject project, bool dirtyOnly = true)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+
+        List<WorldFileTarget> targets = new();
+        if (dirtyOnly)
+        {
+            foreach (WorldFileTarget dirty in project.DirtyFiles)
+            {
+                if (dirty.Kind is WorldFileKind.SplineTemplateCsx or WorldFileKind.JunctionTemplateCsx)
+                {
+                    targets.Add(dirty);
+                }
+            }
+        }
+        else
+        {
+            foreach (SplineTemplateDocument st in project.SplineTemplates.Values)
+            {
+                targets.Add(new WorldFileTarget(WorldFileKind.SplineTemplateCsx, GetSplineTemplateRelativePath(st)));
+            }
+
+            foreach (JunctionTemplateDocument jt in project.JunctionTemplates.Values)
+            {
+                targets.Add(new WorldFileTarget(WorldFileKind.JunctionTemplateCsx, GetJunctionTemplateRelativePath(jt)));
+            }
+        }
+
+        List<string> written = new();
+        List<string> skipped = new();
+
+        foreach (WorldFileTarget target in targets)
+        {
+            string normalizedRel = WorldProject.NormalizeRelativePath(target.RelativePath);
+            if (project.IsProtected(normalizedRel))
+            {
+                skipped.Add(normalizedRel);
+                continue;
+            }
+
+            string fullPath = project.StandaloneFullPaths.TryGetValue(normalizedRel, out string? mappedFull)
+                ? mappedFull
+                : Path.Combine(project.WorldDirectory, normalizedRel);
+
+            IReadOnlyList<string> loadDirectives = project.StandaloneLoadDirectives.TryGetValue(normalizedRel, out IReadOnlyList<string>? preserved)
+                ? preserved
+                : Array.Empty<string>();
+
+            if (target.Kind == WorldFileKind.SplineTemplateCsx)
+            {
+                SplineTemplateDocument? splineTpl = project.SplineTemplates.Values.FirstOrDefault(
+                    t => string.Equals(WorldProject.NormalizeRelativePath(t.RelativePath), normalizedRel, StringComparison.OrdinalIgnoreCase));
+                if (splineTpl is not null)
+                {
+                    WriteUtf8File(fullPath, SplineTemplateCsxSerializer.Generate(splineTpl, loadDirectives));
+                    written.Add(fullPath);
+                    project.DirtyFiles.Remove(target);
+                }
+            }
+            else if (target.Kind == WorldFileKind.JunctionTemplateCsx)
+            {
+                JunctionTemplateDocument? junctionTpl = project.JunctionTemplates.Values.FirstOrDefault(
+                    t => string.Equals(WorldProject.NormalizeRelativePath(t.RelativePath), normalizedRel, StringComparison.OrdinalIgnoreCase));
+                if (junctionTpl is not null)
+                {
+                    WriteUtf8File(fullPath, JunctionTemplateCsxSerializer.Generate(junctionTpl, loadDirectives));
+                    written.Add(fullPath);
+                    project.DirtyFiles.Remove(target);
+                }
+            }
+        }
+
+        return new WorldProjectSaveResult(written, skipped, Array.Empty<ParseDiagnostic>());
+    }
+
+    /// <summary>
+    /// Searches up to 3 parent directories from <paramref name="templateFullPath"/> for an <c>Init.csx</c>
+    /// and loads its lane layouts, cross-sections, and model lists as read-only preview/dropdown context.
+    /// </summary>
+    public static bool TryLoadNearbyReadOnlyContext(WorldProject standaloneProject, string templateFullPath, out string? discoveredWorldDir)
+    {
+        ArgumentNullException.ThrowIfNull(standaloneProject);
+        ArgumentNullException.ThrowIfNull(templateFullPath);
+
+        discoveredWorldDir = null;
+        string? dir = Path.GetDirectoryName(Path.GetFullPath(templateFullPath));
+        for (int depth = 0; depth <= 3 && !string.IsNullOrEmpty(dir); depth++)
+        {
+            string candidateInit = Path.Combine(dir, "Init.csx");
+            if (File.Exists(candidateInit))
+            {
+                discoveredWorldDir = dir;
+                standaloneProject.WorldDirectory = dir;
+                List<ParseDiagnostic> ignoredDiagnostics = new();
+                string initSource = File.ReadAllText(candidateInit, Encoding.UTF8);
+                (InitDocument? parsedInit, _) = InitCsxSerializer.Parse(candidateInit, initSource, "Init.csx");
+                if (parsedInit is not null)
+                {
+                    standaloneProject.Init = parsedInit;
+                }
+                else
+                {
+                    InitDocument fallback = new() { RelativePath = "Init.csx" };
+                    InitCsxSerializer.PopulateFallback(initSource, "Init.csx", fallback);
+                    standaloneProject.Init = fallback;
+                }
+
+                LoadInitResources(standaloneProject, dir, ignoredDiagnostics);
+                return true;
+            }
+
+            DirectoryInfo? parent = Directory.GetParent(dir);
+            dir = parent?.FullName;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Imports a hand-written (non-<c>&lt;editor-generated&gt;</c>) standalone template <c>.csx</c> script
+    /// into a canonical <see cref="SplineTemplateDocument"/> or <see cref="JunctionTemplateDocument"/>.
+    /// </summary>
+    public static bool TryImportStandaloneTemplate(
+        string templateFullPath,
+        out CsxTemplateKind kind,
+        out SplineTemplateDocument? splineDoc,
+        out JunctionTemplateDocument? junctionDoc,
+        out IReadOnlyList<string> loadDirectives,
+        out IReadOnlyList<ParseDiagnostic> diagnostics)
+    {
+        ArgumentNullException.ThrowIfNull(templateFullPath);
+
+        string fullPath = Path.GetFullPath(templateFullPath);
+        string sourceText = File.ReadAllText(fullPath, Encoding.UTF8);
+        kind = CsxTemplateClassifier.Classify(sourceText);
+        loadDirectives = CsxTemplateClassifier.ExtractLoadDirectives(fullPath, sourceText);
+        splineDoc = null;
+        junctionDoc = null;
+
+        List<ParseDiagnostic> diagList = new();
+        diagnostics = diagList;
+
+        if (kind is not (CsxTemplateKind.SplineTemplate or CsxTemplateKind.JunctionTemplate))
+        {
+            diagList.Add(new ParseDiagnostic(
+                DiagnosticSeverity.Error,
+                fullPath,
+                1,
+                1,
+                kind == CsxTemplateKind.Ambiguous
+                    ? "1 ファイル内にスプラインテンプレートとジャンクションテンプレートの両方が含まれているため単体インポートできません。"
+                    : "スプラインまたはジャンクションテンプレートの宣言（Network.Templates.CreateSpline / CreateJunction）が見つかりません。"));
+            return false;
+        }
+
+        string baseDir = Path.GetDirectoryName(fullPath) ?? ".";
+        WorldProject tempProject = new() { WorldDirectory = baseDir };
+        Import.CsxScriptImportEngine engine = new(baseDir, tempProject, diagList);
+        engine.Execute(fullPath);
+
+        if (kind == CsxTemplateKind.SplineTemplate)
+        {
+            splineDoc = tempProject.SplineTemplates.Values.FirstOrDefault();
+            return splineDoc is not null;
+        }
+
+        junctionDoc = tempProject.JunctionTemplates.Values.FirstOrDefault();
+        return junctionDoc is not null;
+    }
 }

@@ -121,8 +121,14 @@ public static class JunctionTemplateCsxSerializer
 
     public static string Generate(JunctionTemplateDocument document, string editorCsxLoadPath = "../../__Editor.csx")
     {
-        ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(editorCsxLoadPath);
+        return Generate(document, string.IsNullOrWhiteSpace(editorCsxLoadPath) ? Array.Empty<string>() : [editorCsxLoadPath]);
+    }
+
+    public static string Generate(JunctionTemplateDocument document, IEnumerable<string> loadDirectives)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(loadDirectives);
 
         CsxCodeWriter writer = new();
         HashSet<string> usedVarNames = new(StringComparer.Ordinal) { CsxApiSymbols.JunctionTemplateVar };
@@ -293,7 +299,7 @@ public static class JunctionTemplateCsxSerializer
             }
         }
 
-        return RoslynCsxHelpers.WrapCanonicalCsxFile([editorCsxLoadPath], writer.ToCode(), document.UserCode);
+        return RoslynCsxHelpers.WrapCanonicalCsxFile(loadDirectives, writer.ToCode(), document.UserCode);
     }
 
     internal static string AllocateUniqueVarName(string prefix, string key, HashSet<string> usedNames)

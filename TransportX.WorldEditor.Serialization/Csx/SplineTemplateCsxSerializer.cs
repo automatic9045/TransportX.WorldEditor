@@ -120,8 +120,14 @@ public static class SplineTemplateCsxSerializer
 
     public static string Generate(SplineTemplateDocument document, string editorCsxLoadPath = "../../__Editor.csx")
     {
-        ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(editorCsxLoadPath);
+        return Generate(document, string.IsNullOrWhiteSpace(editorCsxLoadPath) ? Array.Empty<string>() : [editorCsxLoadPath]);
+    }
+
+    public static string Generate(SplineTemplateDocument document, IEnumerable<string> loadDirectives)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(loadDirectives);
 
         CsxCodeWriter writer = new();
         writer.AppendDeclaration(
@@ -194,7 +200,7 @@ public static class SplineTemplateCsxSerializer
             }
         }
 
-        return RoslynCsxHelpers.WrapCanonicalCsxFile([editorCsxLoadPath], writer.ToCode(), document.UserCode);
+        return RoslynCsxHelpers.WrapCanonicalCsxFile(loadDirectives, writer.ToCode(), document.UserCode);
     }
 
     private static bool TryParseCreateSpline(InvocationExpressionSyntax invocation, out string key, out string layoutKey)
