@@ -19,16 +19,35 @@ public sealed class SplinePreview3DView : TemplatePreview3DControlBase
 
     protected override WorldProject? GetProject() => BoundVm?.GetProject();
 
-    protected override TemplatePreviewRendererBase CreateRenderer(int width, int height)
+    protected override TemplatePreviewRendererBase? AcquireSharedRenderer(int width, int height)
     {
-        return new SplineTemplatePreviewRenderer(width, height);
+        return BoundVm?.GetWorkspace().GetOrCreateSharedPreviewRenderer(width, height);
     }
 
     protected override void SyncPreviewTemplate(TemplatePreviewRendererBase renderer, WorldProject project)
     {
-        if (BoundVm is not null && renderer is SplineTemplatePreviewRenderer splineRenderer)
+        if (BoundVm is not null && renderer is SharedTemplatePreviewRenderer sharedRenderer)
         {
-            splineRenderer.SyncTemplate(project, BoundVm.TemplateKey, BoundVm.UseCurvedPreview.Value);
+            sharedRenderer.SyncSplineTemplate(project, BoundVm.TemplateKey, BoundVm.UseCurvedPreview.Value);
+        }
+    }
+
+    protected override bool TryLoadOrbitState(out PreviewOrbitState state)
+    {
+        if (BoundVm is not null)
+        {
+            return BoundVm.GetWorkspace().TryGetTemplatePreviewOrbitState($"Spline:{BoundVm.TemplateKey}", out state);
+        }
+
+        state = default;
+        return false;
+    }
+
+    protected override void SaveOrbitState(PreviewOrbitState state)
+    {
+        if (BoundVm is not null)
+        {
+            BoundVm.GetWorkspace().SaveTemplatePreviewOrbitState($"Spline:{BoundVm.TemplateKey}", state);
         }
     }
 

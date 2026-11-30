@@ -154,6 +154,7 @@ public sealed class SplineTemplateEditorDocumentViewModel : EditorDocumentBase
     public ReactiveCommand<Unit> SetCurvedPreviewCommand { get; }
 
     public WorldProject? GetProject() => Workspace.CurrentProject.Value;
+    public WorldWorkspaceService GetWorkspace() => Workspace;
 
     public SplineTemplateEditorDocumentViewModel(WorldWorkspaceService workspace, string templateKey)
     {

@@ -29,6 +29,15 @@ using TxPlatform = TransportX.Platform;
 namespace TransportX.WorldEditor.Rendering.Viewport;
 
 /// <summary>
+/// Serializable orbit camera state for restoring per-tab 3D preview viewpoints across tab switches.
+/// </summary>
+public readonly record struct PreviewOrbitState(
+    Vector3 Target,
+    float YawDeg,
+    float PitchDeg,
+    float Distance);
+
+/// <summary>
 /// Shared offscreen Direct3D 11 preview host reusing TransportX's 7-pass PBR <see cref="Renderer"/>
 /// and <see cref="EditorWorld"/> for isolated template inspection without spawning a secondary HWND.
 /// </summary>
@@ -154,6 +163,20 @@ public abstract class TemplatePreviewRendererBase : IDisposable
         OrbitYawDeg = -35f;
         OrbitPitchDeg = 32f;
         OrbitDistance = distance;
+        SyncOrbitCamera();
+    }
+
+    public PreviewOrbitState GetOrbitState()
+    {
+        return new PreviewOrbitState(OrbitTarget, OrbitYawDeg, OrbitPitchDeg, OrbitDistance);
+    }
+
+    public void SetOrbitState(PreviewOrbitState state)
+    {
+        OrbitTarget = state.Target;
+        OrbitYawDeg = state.YawDeg;
+        OrbitPitchDeg = float.Clamp(state.PitchDeg, -82f, 82f);
+        OrbitDistance = float.Clamp(state.Distance, 4f, 400f);
         SyncOrbitCamera();
     }
 

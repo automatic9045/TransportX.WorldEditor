@@ -690,6 +690,7 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
     }
 
     public WorldProject? GetProject() => Workspace.CurrentProject.Value;
+    public WorldWorkspaceService GetWorkspace() => Workspace;
 
     public JunctionTemplateDocument? GetDocument()
     {

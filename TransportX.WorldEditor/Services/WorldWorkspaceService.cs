@@ -5634,8 +5634,44 @@ public sealed class WorldWorkspaceService : IDisposable
         return doc;
     }
 
+    private readonly Dictionary<string, PreviewOrbitState> TemplatePreviewOrbitStates = new(StringComparer.Ordinal);
+    private SharedTemplatePreviewRenderer? SharedPreviewRenderer;
+    private WorldProject? SharedPreviewLastProject;
+
+    public SharedTemplatePreviewRenderer GetOrCreateSharedPreviewRenderer(int width, int height)
+    {
+        WorldProject? current = CurrentProject.Value;
+        if (!ReferenceEquals(SharedPreviewLastProject, current))
+        {
+            SharedPreviewLastProject = current;
+            TemplatePreviewOrbitStates.Clear();
+            SharedPreviewRenderer?.ClearWorld();
+        }
+
+        SharedPreviewRenderer ??= new SharedTemplatePreviewRenderer(width, height);
+        return SharedPreviewRenderer;
+    }
+
+    public bool TryGetTemplatePreviewOrbitState(string stateKey, out PreviewOrbitState state)
+    {
+        return TemplatePreviewOrbitStates.TryGetValue(stateKey, out state);
+    }
+
+    public void SaveTemplatePreviewOrbitState(string stateKey, PreviewOrbitState state)
+    {
+        if (!string.IsNullOrEmpty(stateKey))
+        {
+            TemplatePreviewOrbitStates[stateKey] = state;
+        }
+    }
+
     public void Dispose()
     {
+        SharedPreviewRenderer?.Dispose();
+        SharedPreviewRenderer = null;
+        SharedPreviewLastProject = null;
+        TemplatePreviewOrbitStates.Clear();
+
         FileWatcher.FileExternallyChanged -= OnExternalFileChanged;
         FileWatcher.Dispose();
 

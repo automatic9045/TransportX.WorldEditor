@@ -45,8 +45,10 @@ public abstract class TemplatePreview3DControlBase : Control
     protected abstract bool IsPreviewActive { get; }
     protected abstract bool ShowNetworkOverlay { get; }
     protected abstract WorldProject? GetProject();
-    protected abstract TemplatePreviewRendererBase CreateRenderer(int width, int height);
+    protected abstract TemplatePreviewRendererBase? AcquireSharedRenderer(int width, int height);
     protected abstract void SyncPreviewTemplate(TemplatePreviewRendererBase renderer, WorldProject project);
+    protected abstract bool TryLoadOrbitState(out PreviewOrbitState state);
+    protected abstract void SaveOrbitState(PreviewOrbitState state);
     protected abstract void SubscribeToViewModel();
     protected abstract void UnsubscribeFromViewModel();
 
@@ -64,6 +66,7 @@ public abstract class TemplatePreview3DControlBase : Control
         if (PreviewRenderer is not null)
         {
             PreviewRenderer.ResetOrbit();
+            SaveOrbitState(PreviewRenderer.GetOrbitState());
             RequestRender();
         }
     }
@@ -118,9 +121,14 @@ public abstract class TemplatePreview3DControlBase : Control
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
+        if (PreviewRenderer is not null && HasInitialTemplateSynced)
+        {
+            SaveOrbitState(PreviewRenderer.GetOrbitState());
+        }
+
         StopAndClearTimer();
         UnsubscribeFromViewModel();
-        DisposePreviewResources();
+        ReleaseLocalPreviewResources();
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -223,7 +231,15 @@ public abstract class TemplatePreview3DControlBase : Control
             if (!HasInitialTemplateSynced)
             {
                 HasInitialTemplateSynced = true;
-                renderer.ResetOrbit();
+                if (TryLoadOrbitState(out PreviewOrbitState savedState))
+                {
+                    renderer.SetOrbitState(savedState);
+                }
+                else
+                {
+                    renderer.ResetOrbit();
+                    SaveOrbitState(renderer.GetOrbitState());
+                }
             }
         }
 
@@ -272,8 +288,8 @@ public abstract class TemplatePreview3DControlBase : Control
 
         try
         {
-            PreviewRenderer = CreateRenderer(width, height);
-            return true;
+            PreviewRenderer = AcquireSharedRenderer(width, height);
+            return PreviewRenderer is not null;
         }
         catch (Exception ex)
         {
@@ -309,12 +325,11 @@ public abstract class TemplatePreview3DControlBase : Control
         }
     }
 
-    private void DisposePreviewResources()
+    private void ReleaseLocalPreviewResources()
     {
         FrameBitmap?.Dispose();
         FrameBitmap = null;
         PixelBuffer = null;
-        PreviewRenderer?.Dispose();
         PreviewRenderer = null;
     }
 
@@ -385,12 +400,14 @@ public abstract class TemplatePreview3DControlBase : Control
         if (IsPanDragging)
         {
             PreviewRenderer.PanBy(dx, dy);
+            SaveOrbitState(PreviewRenderer.GetOrbitState());
             RequestRender();
             e.Handled = true;
         }
         else if (IsOrbitDragging)
         {
             PreviewRenderer.OrbitBy(dx * 0.45f, dy * 0.45f);
+            SaveOrbitState(PreviewRenderer.GetOrbitState());
             RequestRender();
             e.Handled = true;
         }
@@ -428,6 +445,7 @@ public abstract class TemplatePreview3DControlBase : Control
         }
 
         PreviewRenderer.ZoomBy((float)e.Delta.Y);
+        SaveOrbitState(PreviewRenderer.GetOrbitState());
         RequestRender();
         e.Handled = true;
     }

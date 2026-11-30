@@ -19,16 +19,35 @@ public sealed class JunctionPreview3DView : TemplatePreview3DControlBase
 
     protected override WorldProject? GetProject() => BoundVm?.GetProject();
 
-    protected override TemplatePreviewRendererBase CreateRenderer(int width, int height)
+    protected override TemplatePreviewRendererBase? AcquireSharedRenderer(int width, int height)
     {
-        return new JunctionTemplatePreviewRenderer(width, height);
+        return BoundVm?.GetWorkspace().GetOrCreateSharedPreviewRenderer(width, height);
     }
 
     protected override void SyncPreviewTemplate(TemplatePreviewRendererBase renderer, WorldProject project)
     {
-        if (BoundVm is not null && renderer is JunctionTemplatePreviewRenderer junctionRenderer)
+        if (BoundVm is not null && renderer is SharedTemplatePreviewRenderer sharedRenderer)
         {
-            junctionRenderer.SyncTemplate(project, BoundVm.TemplateKey);
+            sharedRenderer.SyncJunctionTemplate(project, BoundVm.TemplateKey);
+        }
+    }
+
+    protected override bool TryLoadOrbitState(out PreviewOrbitState state)
+    {
+        if (BoundVm is not null)
+        {
+            return BoundVm.GetWorkspace().TryGetTemplatePreviewOrbitState($"Junction:{BoundVm.TemplateKey}", out state);
+        }
+
+        state = default;
+        return false;
+    }
+
+    protected override void SaveOrbitState(PreviewOrbitState state)
+    {
+        if (BoundVm is not null)
+        {
+            BoundVm.GetWorkspace().SaveTemplatePreviewOrbitState($"Junction:{BoundVm.TemplateKey}", state);
         }
     }
 
