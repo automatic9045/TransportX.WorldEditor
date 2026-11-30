@@ -41,6 +41,13 @@ public sealed class NullFileDialogService : IFileDialogService
         string initialDirectory,
         string filterName,
         IReadOnlyList<string> extensions) => Task.FromResult<IReadOnlyList<string>>(Array.Empty<string>());
+
+    public Task<string?> PickSaveFileAsync(
+        string title,
+        string initialDirectory,
+        string suggestedFileName,
+        string filterName,
+        IReadOnlyList<string> extensions) => Task.FromResult<string?>(null);
 }
 
 /// <summary>

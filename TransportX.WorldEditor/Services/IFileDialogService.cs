@@ -13,4 +13,5 @@ public interface IFileDialogService
     Task<string?> PickOpenFolderAsync(string title);
     Task<string?> PickAssetFileAsync(string title, string initialDirectory, string filterName, IReadOnlyList<string> extensions);
     Task<IReadOnlyList<string>> PickAssetFilesAsync(string title, string initialDirectory, string filterName, IReadOnlyList<string> extensions);
+    Task<string?> PickSaveFileAsync(string title, string initialDirectory, string suggestedFileName, string filterName, IReadOnlyList<string> extensions);
 }

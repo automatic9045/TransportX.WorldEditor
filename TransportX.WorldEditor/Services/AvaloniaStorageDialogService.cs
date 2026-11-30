@@ -105,6 +105,51 @@ public sealed class AvaloniaStorageDialogService : IFileDialogService
         return PickAssetFilesCoreAsync(title, initialDirectory, filterName, extensions, allowMultiple: true);
     }
 
+    public async Task<string?> PickSaveFileAsync(
+        string title,
+        string initialDirectory,
+        string suggestedFileName,
+        string filterName,
+        IReadOnlyList<string> extensions)
+    {
+        Window? owner = WindowProvider();
+        if (owner?.StorageProvider is null)
+        {
+            return null;
+        }
+
+        IStorageFolder? suggestedStart = null;
+        if (!string.IsNullOrEmpty(initialDirectory) && Directory.Exists(initialDirectory))
+        {
+            suggestedStart = await owner.StorageProvider.TryGetFolderFromPathAsync(initialDirectory);
+        }
+
+        List<string> patterns = new(extensions.Count);
+        foreach (string ext in extensions)
+        {
+            patterns.Add(ext.StartsWith("*.", StringComparison.Ordinal) ? ext : $"*.{ext.TrimStart('.')}");
+        }
+
+        string? defaultExt = 0 < extensions.Count ? extensions[0].TrimStart('*', '.') : null;
+        IStorageFile? file = await owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = title,
+            SuggestedStartLocation = suggestedStart,
+            SuggestedFileName = suggestedFileName,
+            DefaultExtension = defaultExt,
+            FileTypeChoices = new FilePickerFileType[]
+            {
+                new FilePickerFileType(filterName)
+                {
+                    Patterns = patterns,
+                },
+                FilePickerFileTypes.All,
+            },
+        });
+
+        return file?.TryGetLocalPath();
+    }
+
     private async Task<IReadOnlyList<string>> PickAssetFilesCoreAsync(
         string title,
         string initialDirectory,
