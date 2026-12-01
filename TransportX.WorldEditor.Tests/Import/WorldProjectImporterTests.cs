@@ -543,6 +543,79 @@ public sealed class WorldProjectImporterTests
         }
     }
 
+    [Fact]
+    public void ImportWorld_CopyAssetsFalse_RebasesSourceInternalResourcePathsAndReloadsCleanly()
+    {
+        string tempRoot = CreateTempDirectory();
+        try
+        {
+            string srcRoot = Path.Combine(tempRoot, "Source");
+            string srcWorldDir = Path.Combine(srcRoot, "SrcAuthor", "NoCopyWorld");
+            Directory.CreateDirectory(Path.Combine(srcWorldDir, "Scripts"));
+            Directory.CreateDirectory(Path.Combine(srcWorldDir, "CrossSections"));
+
+            string srcXml = Path.Combine(srcRoot, "SrcAuthor.NoCopyWorld.xml");
+            File.WriteAllText(srcXml,
+                "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n" +
+                "<WorldInfo>\n" +
+                "  <Title>NoCopy</Title>\n" +
+                "  <Author>SrcAuthor</Author>\n" +
+                "  <Path>$(bin)TransportX.Scripting.dll</Path>\n" +
+                "  <Args><Arg>SrcAuthor\\NoCopyWorld\\World.csx</Arg></Args>\n" +
+                "</WorldInfo>\n");
+
+            File.WriteAllText(Path.Combine(srcWorldDir, "Models.txt"), "Dummy\tNONE\t$NonCollision\n");
+            File.WriteAllText(Path.Combine(srcWorldDir, "Layout.xml"),
+                "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<LaneLayout><Lanes /></LaneLayout>\n");
+            File.WriteAllText(Path.Combine(srcWorldDir, "CrossSections", "Road.xml"),
+                "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<CrossSection><Vertices /><Materials /><ColliderMaterials /><Surfaces /></CrossSection>\n");
+            File.WriteAllText(Path.Combine(srcWorldDir, "Scripts", "Hook.csx"), "int customHook = 1;\n");
+            File.WriteAllText(Path.Combine(srcWorldDir, "Init.csx"),
+                "Models.LoadList(\"Models.txt\");\n" +
+                "Network.LaneLayouts.Load(\"L1\", \"Layout.xml\");\n" +
+                "CrossSections.Load(\"Road\", \"CrossSections/Road.xml\");\n");
+            File.WriteAllText(Path.Combine(srcWorldDir, "World.csx"),
+                "#load \"Init.csx\"\n" +
+                "#load \"Scripts/Hook.csx\"\n" +
+                "Camera.Locate(0, 0, 10, 5, 20, 0, 0, 0);\n");
+
+            string destRoot = Path.Combine(tempRoot, "Dest");
+            WorldImportResult result = WorldProjectImporter.Import(new WorldImportOptions(
+                srcXml,
+                destRoot,
+                "OutAuthor",
+                "NoCopyImported",
+                "No Copy Imported",
+                "Test",
+                CopyAssets: false));
+
+            Assert.True(result.Succeeded, string.Join(" | ", result.Diagnostics.Select(static d => d.Message)));
+            Assert.Equal(0, result.CopiedAssetFileCount);
+            Assert.DoesNotContain(result.Diagnostics, static d => d.Severity == DiagnosticSeverity.Error || d.Severity == DiagnosticSeverity.Warning);
+            Assert.False(File.Exists(Path.Combine(result.DestinationWorldDirectory, "Models.txt")));
+            Assert.False(File.Exists(Path.Combine(result.DestinationWorldDirectory, "Layout.xml")));
+
+            Assert.NotNull(result.Project);
+            Assert.True(result.Project!.LaneLayouts.ContainsKey("L1"));
+            Assert.True(result.Project.CrossSections.ContainsKey("Road"));
+            Assert.Single(result.Project.ModelLists);
+            Assert.StartsWith("..", result.Project.Init.LaneLayouts[0].RelativePath, StringComparison.Ordinal);
+            Assert.StartsWith("..", result.Project.Init.ModelLists[0].RelativePath, StringComparison.Ordinal);
+            Assert.StartsWith("..", Assert.Single(result.Project.Placement.ExtraLoadScripts), StringComparison.Ordinal);
+
+            WorldProjectLoadResult reloaded = WorldProjectStorage.Load(result.DestinationWorldInfoPath);
+            Assert.Empty(reloaded.Project.ProtectedFiles);
+            Assert.DoesNotContain(reloaded.Diagnostics, static d => d.Severity == DiagnosticSeverity.Error);
+            Assert.True(reloaded.Project.LaneLayouts.ContainsKey("L1"));
+            Assert.True(reloaded.Project.CrossSections.ContainsKey("Road"));
+            Assert.Single(reloaded.Project.ModelLists);
+        }
+        finally
+        {
+            DeleteTempDirectory(tempRoot);
+        }
+    }
+
     private sealed class DummyGraphicsClient : IGraphicsClient
     {
         public nint Hwnd => 0;

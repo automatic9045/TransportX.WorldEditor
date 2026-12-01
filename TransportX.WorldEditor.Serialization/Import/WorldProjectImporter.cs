@@ -200,7 +200,8 @@ public static class WorldProjectImporter
         }
 
         AssignCanonicalTemplatePaths(project);
-        RebaseExternalPaths(project, sourceWorldDir, destWorldDir, diagnostics);
+        bool rebaseInternalPaths = !options.CopyAssets;
+        RebaseExternalPaths(project, sourceWorldDir, destWorldDir, rebaseInternalPaths, diagnostics);
 
         int copiedAssetCount = 0;
         if (options.CopyAssets)
@@ -223,7 +224,8 @@ public static class WorldProjectImporter
                 project,
                 engine.LegacyLoadedCrossSections,
                 sourceWorldDir,
-                destWorldDir);
+                destWorldDir,
+                rebaseInternalPaths);
         }
 
         // Load Init resource models/cross-sections/layouts from destination directory when present
@@ -362,10 +364,11 @@ public static class WorldProjectImporter
         WorldProject project,
         string sourceWorldDir,
         string destWorldDir,
+        bool rebaseInternalPaths,
         List<ParseDiagnostic> diagnostics)
     {
         if (project.Placement.Avatar is not null
-            && TryRebaseSinglePath(project.Placement.Avatar.XmlPath, sourceWorldDir, destWorldDir, out string rebasedAvatar))
+            && TryRebaseSinglePath(project.Placement.Avatar.XmlPath, sourceWorldDir, destWorldDir, rebaseInternalPaths, out string rebasedAvatar))
         {
             project.Placement.Avatar.XmlPath = rebasedAvatar;
             diagnostics.Add(new ParseDiagnostic(
@@ -377,15 +380,24 @@ public static class WorldProjectImporter
         }
 
         if (!string.IsNullOrWhiteSpace(project.Placement.EnvironmentPath)
-            && TryRebaseSinglePath(project.Placement.EnvironmentPath, sourceWorldDir, destWorldDir, out string rebasedEnv))
+            && TryRebaseSinglePath(project.Placement.EnvironmentPath, sourceWorldDir, destWorldDir, rebaseInternalPaths, out string rebasedEnv))
         {
             project.Placement.EnvironmentPath = rebasedEnv;
+        }
+
+        for (int i = 0; i < project.Placement.ExtraLoadScripts.Count; i++)
+        {
+            string scriptPath = project.Placement.ExtraLoadScripts[i];
+            if (TryRebaseSinglePath(scriptPath, sourceWorldDir, destWorldDir, rebaseInternalPaths, out string rebased))
+            {
+                project.Placement.ExtraLoadScripts[i] = rebased;
+            }
         }
 
         for (int i = 0; i < project.Init.ModelLists.Count; i++)
         {
             AssetListLoadReference item = project.Init.ModelLists[i];
-            if (TryRebaseSinglePath(item.RelativePath, sourceWorldDir, destWorldDir, out string rebased))
+            if (TryRebaseSinglePath(item.RelativePath, sourceWorldDir, destWorldDir, rebaseInternalPaths, out string rebased))
             {
                 project.Init.ModelLists[i] = item with { RelativePath = rebased };
             }
@@ -394,7 +406,7 @@ public static class WorldProjectImporter
         for (int i = 0; i < project.Init.SoundLists.Count; i++)
         {
             AssetListLoadReference item = project.Init.SoundLists[i];
-            if (TryRebaseSinglePath(item.RelativePath, sourceWorldDir, destWorldDir, out string rebased))
+            if (TryRebaseSinglePath(item.RelativePath, sourceWorldDir, destWorldDir, rebaseInternalPaths, out string rebased))
             {
                 project.Init.SoundLists[i] = item with { RelativePath = rebased };
             }
@@ -403,7 +415,7 @@ public static class WorldProjectImporter
         for (int i = 0; i < project.Init.CrossSectionLists.Count; i++)
         {
             string listPath = project.Init.CrossSectionLists[i];
-            if (TryRebaseSinglePath(listPath, sourceWorldDir, destWorldDir, out string rebased))
+            if (TryRebaseSinglePath(listPath, sourceWorldDir, destWorldDir, rebaseInternalPaths, out string rebased))
             {
                 project.Init.CrossSectionLists[i] = rebased;
             }
@@ -412,7 +424,7 @@ public static class WorldProjectImporter
         for (int i = 0; i < project.Init.LaneLayouts.Count; i++)
         {
             ResourceLoadReference item = project.Init.LaneLayouts[i];
-            if (TryRebaseSinglePath(item.RelativePath, sourceWorldDir, destWorldDir, out string rebased))
+            if (TryRebaseSinglePath(item.RelativePath, sourceWorldDir, destWorldDir, rebaseInternalPaths, out string rebased))
             {
                 project.Init.LaneLayouts[i] = item with { RelativePath = rebased };
             }
@@ -423,7 +435,8 @@ public static class WorldProjectImporter
         WorldProject project,
         IReadOnlyList<CrossSectionListEntry> entries,
         string sourceWorldDir,
-        string destWorldDir)
+        string destWorldDir,
+        bool rebaseInternalPaths)
     {
         string listRelPath = ResolveUniqueCrossSectionListPath(project, destWorldDir);
         CrossSectionListDocument listDoc = new()
@@ -433,7 +446,7 @@ public static class WorldProjectImporter
 
         foreach (CrossSectionListEntry entry in entries)
         {
-            string entryRelPath = TryRebaseSinglePath(entry.RelativePath, sourceWorldDir, destWorldDir, out string rebased)
+            string entryRelPath = TryRebaseSinglePath(entry.RelativePath, sourceWorldDir, destWorldDir, rebaseInternalPaths, out string rebased)
                 ? rebased
                 : entry.RelativePath;
             listDoc.Entries.Add(new CrossSectionListEntry(entry.Key, entryRelPath));
@@ -462,6 +475,7 @@ public static class WorldProjectImporter
         string? rawRelativePath,
         string sourceWorldDir,
         string destWorldDir,
+        bool rebaseInternalPaths,
         out string rebasedPath)
     {
         rebasedPath = rawRelativePath ?? string.Empty;
@@ -471,7 +485,7 @@ public static class WorldProjectImporter
         }
 
         string fullResolved = Path.GetFullPath(Path.Combine(sourceWorldDir, rawRelativePath));
-        if (IsSameOrSubdirectory(fullResolved, sourceWorldDir))
+        if (!rebaseInternalPaths && IsSameOrSubdirectory(fullResolved, sourceWorldDir))
         {
             return false;
         }
