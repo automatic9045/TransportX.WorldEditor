@@ -12,6 +12,7 @@ using TransportX.Spatial;
 using TransportX.WorldEditor.Core.Models;
 using TransportX.WorldEditor.Core.Models.Environment;
 using TransportX.WorldEditor.Core.Models.Network;
+using TransportX.WorldEditor.Core.Models.Placement;
 using TransportX.WorldEditor.Core.Models.Primitives;
 using TransportX.WorldEditor.Core.Models.Templates;
 using TransportX.WorldEditor.Core.Validation;
@@ -329,6 +330,117 @@ public abstract class TemplatePreviewRendererBase : IDisposable
             ChunkIndexModel.Zero,
             new PoseDegreesModel(camPos.X, camPos.Y, camPos.Z, OrbitPitchDeg, OrbitYawDeg, 0.0));
         CameraController.Locate(camPose);
+    }
+
+    protected const string PreviewSplineId = "__tpl_preview_spline";
+    protected const string PreviewJunctionId = "__tpl_preview_junction";
+
+    protected void ApplySplineTemplatePreview(WorldProject sourceProject, string templateKey, bool useCurvedSample)
+    {
+        ArgumentNullException.ThrowIfNull(sourceProject);
+        ArgumentNullException.ThrowIfNull(templateKey);
+
+        if (!sourceProject.SplineTemplates.TryGetValue(templateKey, out SplineTemplateDocument? templateDoc))
+        {
+            ClearPreviewWorld();
+            return;
+        }
+
+        WorldProject preview = CreateBasePreviewProject(sourceProject);
+        preview.SplineTemplates[templateDoc.Key] = templateDoc;
+
+        SplinePlacementNode sampleSpline = new()
+        {
+            Id = PreviewSplineId,
+            Key = "PreviewSpline",
+            TemplateKey = templateDoc.Key,
+            Origin = useCurvedSample
+                ? SplineOriginModel.FromChunk(ChunkIndexModel.Zero, PoseDegreesModel.FromTranslation(117.0, 0.0, 100.0))
+                : SplineOriginModel.FromChunk(ChunkIndexModel.Zero, PoseDegreesModel.FromTranslation(125.0, 0.0, 100.0)),
+        };
+
+        if (useCurvedSample)
+        {
+            sampleSpline.Curves.Add(new SplineCurveSegment(SplineCurveSegmentKind.Straight, 0.0, 12.0));
+            sampleSpline.Curves.Add(new SplineCurveSegment(SplineCurveSegmentKind.ByRadius, 40.0, 28.0));
+            sampleSpline.Curves.Add(new SplineCurveSegment(SplineCurveSegmentKind.ByRadius, -40.0, 22.0));
+        }
+        else
+        {
+            sampleSpline.Curves.Add(new SplineCurveSegment(SplineCurveSegmentKind.Straight, 0.0, 50.0));
+        }
+
+        preview.Placement.Splines.Add(sampleSpline);
+        ApplyPreviewProject(preview);
+    }
+
+    protected void ApplyJunctionTemplatePreview(WorldProject sourceProject, string templateKey)
+    {
+        ArgumentNullException.ThrowIfNull(sourceProject);
+        ArgumentNullException.ThrowIfNull(templateKey);
+
+        if (!sourceProject.JunctionTemplates.TryGetValue(templateKey, out JunctionTemplateDocument? templateDoc))
+        {
+            ClearPreviewWorld();
+            return;
+        }
+
+        WorldProject preview = CreateBasePreviewProject(sourceProject);
+        JunctionTemplateDocument clonedTemplate = JunctionAnchorUtilities.DeepCloneJunctionTemplate(templateDoc);
+        preview.JunctionTemplates[clonedTemplate.Key] = clonedTemplate;
+
+        preview.Placement.Junctions.Add(new JunctionPlacementNode
+        {
+            Id = PreviewJunctionId,
+            Key = "PreviewJunction",
+            TemplateKey = clonedTemplate.Key,
+            Origin = JunctionOriginModel.FromChunk(ChunkIndexModel.Zero, PoseDegreesModel.Identity),
+        });
+
+        ApplyPreviewProject(preview);
+    }
+
+    protected bool TryGetSplineOrbitBounds(out BoundingBox bounds)
+    {
+        foreach (SplineRenderEntry entry in World.Splines)
+        {
+            IReadOnlyList<Vector3> pts = entry.PrimaryChunkCenterlinePoints;
+            if (0 < pts.Count)
+            {
+                Vector3 chunkOffset = new(
+                    entry.PrimaryChunk.X * 250.0f,
+                    0.0f,
+                    entry.PrimaryChunk.Z * 250.0f);
+                Vector3 min = pts[0] + chunkOffset;
+                Vector3 max = pts[0] + chunkOffset;
+                for (int i = 1; i < pts.Count; i++)
+                {
+                    Vector3 p = pts[i] + chunkOffset;
+                    min = Vector3.Min(min, p);
+                    max = Vector3.Max(max, p);
+                }
+
+                // Pad cross-section width/height so short/straight splines frame comfortably.
+                Vector3 padding = new(6.0f, 3.0f, 6.0f);
+                bounds = new BoundingBox(min - padding, max + padding);
+                return true;
+            }
+        }
+
+        bounds = default;
+        return false;
+    }
+
+    protected bool TryGetJunctionOrbitBounds(out BoundingBox bounds)
+    {
+        foreach (JunctionRenderEntry entry in World.Junctions)
+        {
+            bounds = entry.LocalBounds;
+            return true;
+        }
+
+        bounds = default;
+        return false;
     }
 
     protected static WorldProject CreateBasePreviewProject(WorldProject source)
