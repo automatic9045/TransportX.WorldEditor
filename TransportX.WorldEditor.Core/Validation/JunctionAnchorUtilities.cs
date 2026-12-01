@@ -976,6 +976,98 @@ public static class JunctionAnchorUtilities
         return expandedCount;
     }
 
+    public static bool HasDuplicateAnchorInPath(
+        JunctionPathTemplateModel path,
+        string candidate,
+        bool editingWidth,
+        int excludeIndex)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+
+        for (int i = 0; i < path.Segments.Count; i++)
+        {
+            if (!editingWidth && i == excludeIndex)
+            {
+                continue;
+            }
+
+            if (string.Equals(path.Segments[i].OutputAnchorId, candidate, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        for (int i = 0; i < path.WidthSegments.Count; i++)
+        {
+            if (editingWidth && i == excludeIndex)
+            {
+                continue;
+            }
+
+            if (string.Equals(path.WidthSegments[i].OutputAnchorId, candidate, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public static bool HasDuplicateAnchorInCurve(
+        JunctionCurveTemplateModel curve,
+        string candidate,
+        int excludeIndex)
+    {
+        ArgumentNullException.ThrowIfNull(curve);
+
+        for (int i = 0; i < curve.Segments.Count; i++)
+        {
+            if (i == excludeIndex)
+            {
+                continue;
+            }
+
+            if (string.Equals(curve.Segments[i].OutputAnchorId, candidate, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public static double? TryResolveAnchorS(
+        JunctionTemplateDocument doc,
+        IReadOnlyDictionary<string, LaneLayoutDocument> layouts,
+        int itemIndex,
+        bool isPath,
+        string? anchorId)
+    {
+        ArgumentNullException.ThrowIfNull(doc);
+        ArgumentNullException.ThrowIfNull(layouts);
+
+        if (string.IsNullOrEmpty(anchorId))
+        {
+            return null;
+        }
+
+        IReadOnlyList<ResolvedAnchorInfo> anchors = isPath && 0 <= itemIndex && itemIndex < doc.Paths.Count
+            ? CollectPathAnchors(doc, layouts, doc.Paths[itemIndex])
+            : (!isPath && 0 <= itemIndex && itemIndex < doc.Curves.Count
+                ? CollectCurveAnchors(doc, layouts, doc.Curves[itemIndex])
+                : Array.Empty<ResolvedAnchorInfo>());
+
+        foreach (ResolvedAnchorInfo a in anchors)
+        {
+            if (string.Equals(a.AnchorId, anchorId, StringComparison.Ordinal))
+            {
+                return a.ResolvedS;
+            }
+        }
+
+        return null;
+    }
+
     private static bool TryExpandDistance(
         AnchoredDistance dist,
         string anchorId,

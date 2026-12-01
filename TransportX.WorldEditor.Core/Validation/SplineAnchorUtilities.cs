@@ -17,6 +17,16 @@ public readonly record struct ResolvedAnchorInfo(
     string SourceTrack);
 
 /// <summary>
+/// Longitudinal spline segment track that can emit <c>out var</c> anchors.
+/// </summary>
+public enum SplineSegmentTrackKind
+{
+    Curves,
+    Gradients,
+    Cants,
+}
+
+/// <summary>
 /// Candidate port eligible for <c>ConnectBezier</c> connection from a spline outlet.
 /// </summary>
 public readonly record struct CompatiblePortCandidate(
@@ -571,6 +581,128 @@ public static class SplineAnchorUtilities
 
         destination.Extrusions.Clear();
         destination.Extrusions.AddRange(copy.Extrusions);
+    }
+
+    public static bool TryResolveAnchorS(SplinePlacementNode node, string anchorId, out double resolvedS)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+
+        if (!string.IsNullOrEmpty(anchorId))
+        {
+            IReadOnlyList<ResolvedAnchorInfo> anchors = CollectSplineAnchors(node);
+            for (int i = 0; i < anchors.Count; i++)
+            {
+                if (string.Equals(anchors[i].AnchorId, anchorId, StringComparison.Ordinal))
+                {
+                    resolvedS = anchors[i].ResolvedS;
+                    return true;
+                }
+            }
+        }
+
+        resolvedS = 0.0;
+        return false;
+    }
+
+    public static bool HasAnchorDefinition(
+        SplinePlacementNode node,
+        string anchorId,
+        SplineSegmentTrackKind? excludeTrack = null,
+        int excludeIndex = -1,
+        bool includeConnectBezier = false)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+
+        if (string.IsNullOrEmpty(anchorId))
+        {
+            return false;
+        }
+
+        for (int i = 0; i < node.Curves.Count; i++)
+        {
+            if (excludeTrack == SplineSegmentTrackKind.Curves && i == excludeIndex)
+            {
+                continue;
+            }
+
+            if (string.Equals(node.Curves[i].OutputAnchorId, anchorId, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        for (int i = 0; i < node.Gradients.Count; i++)
+        {
+            if (excludeTrack == SplineSegmentTrackKind.Gradients && i == excludeIndex)
+            {
+                continue;
+            }
+
+            if (string.Equals(node.Gradients[i].OutputAnchorId, anchorId, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        for (int i = 0; i < node.Cants.Count; i++)
+        {
+            if (excludeTrack == SplineSegmentTrackKind.Cants && i == excludeIndex)
+            {
+                continue;
+            }
+
+            if (string.Equals(node.Cants[i].OutputAnchorId, anchorId, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return includeConnectBezier
+            && string.Equals(node.ConnectBezier?.OutputAnchorId, anchorId, StringComparison.Ordinal);
+    }
+
+    public static int ExpandAnchorBeforeRemoval(
+        SplinePlacementNode original,
+        SplinePlacementNode draft,
+        string? removedAnchorId,
+        SplineSegmentTrackKind removedFromTrack,
+        int removedIndex)
+    {
+        if (string.IsNullOrEmpty(removedAnchorId)
+            || HasAnchorDefinition(original, removedAnchorId, removedFromTrack, removedIndex))
+        {
+            return 0;
+        }
+
+        if (!TryResolveAnchorS(original, removedAnchorId, out double resolvedS))
+        {
+            return 0;
+        }
+
+        return ExpandAnchorReferencesToAbsolute(draft, removedAnchorId, resolvedS);
+    }
+
+    public static int ExpandAnchorIfRemovedOrRenamed(
+        SplinePlacementNode original,
+        SplinePlacementNode draft,
+        string? oldAnchorId,
+        string? newAnchorId,
+        SplineSegmentTrackKind editedTrack,
+        int editedIndex)
+    {
+        if (string.IsNullOrEmpty(oldAnchorId)
+            || string.Equals(oldAnchorId, newAnchorId, StringComparison.Ordinal)
+            || HasAnchorDefinition(original, oldAnchorId, editedTrack, editedIndex))
+        {
+            return 0;
+        }
+
+        if (!TryResolveAnchorS(original, oldAnchorId, out double resolvedS))
+        {
+            return 0;
+        }
+
+        return ExpandAnchorReferencesToAbsolute(draft, oldAnchorId, resolvedS);
     }
 
     private static bool TryExpandDistance(

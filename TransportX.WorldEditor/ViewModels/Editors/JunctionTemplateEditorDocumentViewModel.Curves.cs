@@ -371,33 +371,7 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel
         bool isWidthSegment,
         int excludeIndex)
     {
-        for (int i = 0; i < path.Segments.Count; i++)
-        {
-            if (!isWidthSegment && i == excludeIndex)
-            {
-                continue;
-            }
-
-            if (string.Equals(path.Segments[i].OutputAnchorId, candidate, StringComparison.Ordinal))
-            {
-                return true;
-            }
-        }
-
-        for (int i = 0; i < path.WidthSegments.Count; i++)
-        {
-            if (isWidthSegment && i == excludeIndex)
-            {
-                continue;
-            }
-
-            if (string.Equals(path.WidthSegments[i].OutputAnchorId, candidate, StringComparison.Ordinal))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return JunctionAnchorUtilities.HasDuplicateAnchorInPath(path, candidate, isWidthSegment, excludeIndex);
     }
 
     private static bool HasDuplicateAnchorInCurve(
@@ -405,20 +379,7 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel
         string candidate,
         int excludeIndex)
     {
-        for (int i = 0; i < curve.Segments.Count; i++)
-        {
-            if (i == excludeIndex)
-            {
-                continue;
-            }
-
-            if (string.Equals(curve.Segments[i].OutputAnchorId, candidate, StringComparison.Ordinal))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return JunctionAnchorUtilities.HasDuplicateAnchorInCurve(curve, candidate, excludeIndex);
     }
 
     private void MoveSelectedCurve(int delta)
@@ -480,24 +441,6 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel
         bool isPath,
         string? anchorId)
     {
-        if (string.IsNullOrEmpty(anchorId))
-        {
-            return null;
-        }
-
-        IReadOnlyList<ResolvedAnchorInfo> anchors = isPath && 0 <= itemIndex && itemIndex < doc.Paths.Count
-            ? JunctionAnchorUtilities.CollectPathAnchors(doc, project.LaneLayouts, doc.Paths[itemIndex])
-            : (!isPath && 0 <= itemIndex && itemIndex < doc.Curves.Count
-                ? JunctionAnchorUtilities.CollectCurveAnchors(doc, project.LaneLayouts, doc.Curves[itemIndex])
-                : Array.Empty<ResolvedAnchorInfo>());
-        foreach (ResolvedAnchorInfo a in anchors)
-        {
-            if (string.Equals(a.AnchorId, anchorId, StringComparison.Ordinal))
-            {
-                return a.ResolvedS;
-            }
-        }
-
-        return null;
+        return JunctionAnchorUtilities.TryResolveAnchorS(doc, project.LaneLayouts, itemIndex, isPath, anchorId);
     }
 }
