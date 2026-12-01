@@ -1,0 +1,74 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TransportX.WorldEditor.ViewModels.Editors"
+             xmlns:controls="using:TransportX.WorldEditor.Views.Controls"
+             x:Class="TransportX.WorldEditor.Views.Controls.CurveRulesEditorControl"
+             x:DataType="vm:CurveRulesEditorViewModel">
+  <StackPanel Spacing="6">
+    <!-- Extrusions -->
+    <TextBlock Text="{Binding ExtrusionSectionTitle}" FontWeight="SemiBold" FontSize="12" Margin="0,4,0,0" />
+    <StackPanel Orientation="Horizontal" Spacing="6">
+      <Button Content="+ 押し出し" Padding="6,2" Command="{Binding AddExtrusionCommand}" />
+      <Button Content="上へ" Padding="6,2" Command="{Binding MoveExtrusionUpCommand}" />
+      <Button Content="下へ" Padding="6,2" Command="{Binding MoveExtrusionDownCommand}" />
+      <Button Content="削除" Padding="6,2" Command="{Binding RemoveExtrusionCommand}" />
+    </StackPanel>
+    <ListBox MaxHeight="85" ItemsSource="{Binding Extrusions}" SelectedItem="{Binding SelectedExtrusion.Value, Mode=TwoWay}">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:JunctionRuleExtrusionRow">
+          <TextBlock Text="{Binding Summary}" FontSize="11.5" />
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+    <StackPanel Spacing="4" IsEnabled="{Binding HasSelectedExtrusion.Value}">
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+        <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" ItemsSource="{Binding AvailableCrossSectionKeys}" SelectedItem="{Binding ExtCrossSectionKey.Value, Mode=TwoWay}" />
+        <TextBox Grid.Column="1" Text="{Binding ExtKey.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Watermark="キー" />
+      </Grid>
+      <Grid ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="6">
+        <TextBlock Grid.Column="0" Text="オフセット X:" VerticalAlignment="Center" FontSize="11.5" />
+        <NumericUpDown Grid.Column="1" Value="{Binding ExtOffsetX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
+        <TextBlock Grid.Column="2" Text="オフセット Y:" VerticalAlignment="Center" FontSize="11.5" />
+        <NumericUpDown Grid.Column="3" Value="{Binding ExtOffsetY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
+      </Grid>
+      <Grid ColumnDefinitions="Auto,*,*" ColumnSpacing="6">
+        <TextBlock Grid.Column="0" Text="開始:" VerticalAlignment="Center" FontSize="11.5" />
+        <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding AvailableAnchorOptions}" SelectedItem="{Binding ExtFromAnchor.Value, Mode=TwoWay}" />
+        <NumericUpDown Grid.Column="2" Value="{Binding ExtFromOffset.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
+      </Grid>
+      <Grid ColumnDefinitions="Auto,*,*" ColumnSpacing="6">
+        <CheckBox Grid.Column="0" Content="終了:" IsChecked="{Binding ExtHasTo.Value, Mode=TwoWay}" FontSize="11.5" />
+        <ComboBox Grid.Column="1" IsEnabled="{Binding ExtHasTo.Value}" HorizontalAlignment="Stretch" ItemsSource="{Binding AvailableAnchorOptions}" SelectedItem="{Binding ExtToAnchor.Value, Mode=TwoWay}" />
+        <NumericUpDown Grid.Column="2" IsEnabled="{Binding ExtHasTo.Value}" Value="{Binding ExtToOffset.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
+      </Grid>
+    </StackPanel>
+
+    <!-- Props -->
+    <TextBlock Text="プロップ" FontWeight="SemiBold" FontSize="12" Margin="0,4,0,0" />
+    <StackPanel Orientation="Horizontal" Spacing="6">
+      <Button Content="+ プロップ" Padding="6,2" Command="{Binding AddPropCommand}" />
+      <Button Content="上へ" Padding="6,2" Command="{Binding MovePropUpCommand}" />
+      <Button Content="下へ" Padding="6,2" Command="{Binding MovePropDownCommand}" />
+      <Button Content="削除" Padding="6,2" Command="{Binding RemovePropCommand}" />
+    </StackPanel>
+    <ListBox MaxHeight="80" ItemsSource="{Binding Props}" SelectedItem="{Binding SelectedProp.Value, Mode=TwoWay}">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:JunctionRulePropRow">
+          <TextBlock Text="{Binding Summary}" FontSize="11.5" />
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+    <StackPanel Spacing="4" IsEnabled="{Binding HasSelectedProp.Value}">
+      <controls:PropModelKeysEditor DataContext="{Binding PropModelsEditor}" />
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+        <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" ItemsSource="{Binding AvailableAnchorOptions}" SelectedItem="{Binding PropFromAnchor.Value, Mode=TwoWay}" />
+        <NumericUpDown Grid.Column="1" Value="{Binding PropFromOffset.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
+      </Grid>
+      <Grid ColumnDefinitions="*,4,*,4,*">
+        <NumericUpDown Grid.Column="0" Value="{Binding PropSpan.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" Watermark="区間長" />
+        <NumericUpDown Grid.Column="2" Value="{Binding PropInterval.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" Watermark="間隔" />
+        <NumericUpDown Grid.Column="4" Value="{Binding PropCount.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0" Minimum="0" Watermark="最大個数(0=∞)" />
+      </Grid>
+    </StackPanel>
+  </StackPanel>
+</UserControl>
