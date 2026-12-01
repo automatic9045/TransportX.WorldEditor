@@ -145,6 +145,7 @@ internal sealed class CsxScriptImportEngine
     private readonly WorldProject TargetProject;
     private readonly List<ParseDiagnostic> Diagnostics;
     private readonly ImportExpressionEvaluator Evaluator = new();
+    private readonly EvaluatingCsxValueResolver EvalResolver;
     private readonly List<LexicalVarScope> VarScopes = new();
     private readonly HashSet<string> VisitedScripts = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> AbsorbedScriptPaths = new(StringComparer.OrdinalIgnoreCase);
@@ -169,6 +170,7 @@ internal sealed class CsxScriptImportEngine
         SourceWorldDirectory = Path.GetFullPath(sourceWorldDirectory);
         TargetProject = targetProject;
         Diagnostics = diagnostics;
+        EvalResolver = new EvaluatingCsxValueResolver(Evaluator);
         VarScopes.Add(new LexicalVarScope());
     }
 
@@ -772,7 +774,8 @@ internal sealed class CsxScriptImportEngine
             if (0 < calls.Count)
             {
                 // 1. Template creation: Network.Templates.CreateSpline(...) / CreateJunction(...)
-                if (rootReceiver.ToString() == CsxApiSymbols.NetworkTemplatesPath)
+                if (RoslynCsxHelpers.TryBuildMemberAccessPath(rootReceiver, out string rootReceiverPath)
+                    && rootReceiverPath == CsxApiSymbols.NetworkTemplatesPath)
                 {
                     string? firstMethod = RoslynCsxHelpers.GetInvokedMethodName(calls[0]);
                     SeparatedSyntaxList<ArgumentSyntax> firstArgs = calls[0].ArgumentList.Arguments;
@@ -1081,100 +1084,12 @@ internal sealed class CsxScriptImportEngine
 
     private bool TryHandleInitInvocation(InvocationExpressionSyntax invocation, string filePath)
     {
-        if (invocation.Expression is not MemberAccessExpressionSyntax ma)
-        {
-            return false;
-        }
-
-        string receiverPath = ma.Expression.ToString();
-        string methodName = ma.Name.Identifier.ValueText;
-        SeparatedSyntaxList<ArgumentSyntax> args = invocation.ArgumentList.Arguments;
-
-        if ((receiverPath == CsxApiSymbols.Models || receiverPath == CsxApiSymbols.Sounds) && methodName == CsxApiSymbols.LoadList)
-        {
-            string? bundleKey = null;
-            string path;
-            if (args.Count == 1 && Evaluator.TryEvalString(args[0].Expression, out string p1))
-            {
-                path = ResolveScriptAssetPath(p1, filePath);
-            }
-            else if (args.Count == 2
-                && Evaluator.TryEvalString(args[0].Expression, out string k)
-                && Evaluator.TryEvalString(args[1].Expression, out string p2))
-            {
-                bundleKey = k;
-                path = ResolveScriptAssetPath(p2, filePath);
-            }
-            else
-            {
-                return false;
-            }
-
-            if (receiverPath == CsxApiSymbols.Models)
-            {
-                TargetProject.Init.ModelLists.Add(new AssetListLoadReference(bundleKey, path));
-            }
-            else
-            {
-                TargetProject.Init.SoundLists.Add(new AssetListLoadReference(bundleKey, path));
-            }
-
-            return true;
-        }
-
-        if (receiverPath == CsxApiSymbols.CrossSections && methodName == CsxApiSymbols.LoadList && args.Count == 1
-            && Evaluator.TryEvalString(args[0].Expression, out string csListPath))
-        {
-            TargetProject.Init.CrossSectionLists.Add(ResolveScriptAssetPath(csListPath, filePath));
-            return true;
-        }
-
-        if (receiverPath == CsxApiSymbols.CrossSections && methodName == CsxApiSymbols.Load && args.Count == 2
-            && Evaluator.TryEvalString(args[0].Expression, out string csKey)
-            && Evaluator.TryEvalString(args[1].Expression, out string csPath))
-        {
-            LegacyLoadedCrossSectionsList.Add(new CrossSectionListEntry(csKey, ResolveScriptAssetPath(csPath, filePath)));
-            return true;
-        }
-
-        if (receiverPath == CsxApiSymbols.NetworkLaneLayoutsPath && methodName == CsxApiSymbols.Load && args.Count == 2
-            && Evaluator.TryEvalString(args[0].Expression, out string llKey)
-            && Evaluator.TryEvalString(args[1].Expression, out string llPath))
-        {
-            TargetProject.Init.LaneLayouts.Add(new ResourceLoadReference(llKey, ResolveScriptAssetPath(llPath, filePath)));
-            return true;
-        }
-
-        if (receiverPath == CsxApiSymbols.NetworkLaneLayoutsPath && methodName == CsxApiSymbols.AddOpposition && args.Count == 2
-            && Evaluator.TryEvalString(args[0].Expression, out string oppKey)
-            && Evaluator.TryEvalString(args[1].Expression, out string baseKey))
-        {
-            TargetProject.Init.LaneLayoutOppositions.Add(new LaneLayoutOppositionReference(oppKey, baseKey));
-            return true;
-        }
-
-        if (receiverPath == CsxApiSymbols.NetworkLaneTrafficPath && methodName == CsxApiSymbols.AddType && args.Count == 3
-            && Evaluator.TryEvalString(args[0].Expression, out string tKey)
-            && Evaluator.TryEvalString(args[1].Expression, out string tName)
-            && Evaluator.TryEvalString(args[2].Expression, out string tColor))
-        {
-            TargetProject.Init.LaneTraffic.Types.Add(new LaneTrafficTypeDefinition(tKey, tName, tColor));
-            return true;
-        }
-
-        if (receiverPath == CsxApiSymbols.NetworkLaneTrafficPath && methodName == CsxApiSymbols.AddGroup && args.Count == 3
-            && Evaluator.TryEvalString(args[0].Expression, out string gKey)
-            && Evaluator.TryEvalString(args[1].Expression, out string gTypes)
-            && Evaluator.TryEvalString(args[2].Expression, out string gColor))
-        {
-            List<string> typeKeys = gTypes
-                .Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .ToList();
-            TargetProject.Init.LaneTraffic.Groups.Add(new LaneTrafficGroupDefinition(gKey, typeKeys, gColor));
-            return true;
-        }
-
-        return false;
+        return InitCsxCodec.TryParseInvocation(
+            invocation,
+            EvalResolver,
+            TargetProject.Init,
+            rawPath => ResolveScriptAssetPath(rawPath, filePath),
+            LegacyLoadedCrossSectionsList);
     }
 
     private bool TryHandleGlobalWorldCall(ExpressionSyntax rootReceiver, InvocationExpressionSyntax call, string filePath)

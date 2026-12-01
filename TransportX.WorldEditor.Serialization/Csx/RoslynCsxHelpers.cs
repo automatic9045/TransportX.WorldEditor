@@ -9,6 +9,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 using TransportX.WorldEditor.Core.Models.Primitives;
+using TransportX.WorldEditor.Core.Validation;
 using TransportX.WorldEditor.Serialization.Diagnostics;
 
 namespace TransportX.WorldEditor.Serialization.Csx;
@@ -513,12 +514,24 @@ internal static class RoslynCsxHelpers
             FormatNumber(pose.RotationZ));
     }
 
-    private static readonly HashSet<string> WindowsReservedFileNames = new(StringComparer.OrdinalIgnoreCase)
+    public static bool TryBuildMemberAccessPath(ExpressionSyntax expression, out string path)
     {
-        "CON", "PRN", "AUX", "NUL",
-        "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
-        "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
-    };
+        if (expression is IdentifierNameSyntax ident)
+        {
+            path = ident.Identifier.ValueText;
+            return true;
+        }
+
+        if (expression is MemberAccessExpressionSyntax ma
+            && TryBuildMemberAccessPath(ma.Expression, out string prefix))
+        {
+            path = $"{prefix}.{ma.Name.Identifier.ValueText}";
+            return true;
+        }
+
+        path = string.Empty;
+        return false;
+    }
 
     public static string SanitizeIdentifier(string raw)
     {
@@ -545,48 +558,7 @@ internal static class RoslynCsxHelpers
 
     public static string SanitizeFileName(string? raw, string fallback = "Template")
     {
-        if (string.IsNullOrWhiteSpace(raw))
-        {
-            return fallback;
-        }
-
-        string trimmed = raw.Trim();
-        ReadOnlySpan<char> invalidChars = System.IO.Path.GetInvalidFileNameChars();
-        StringBuilder sb = new(trimmed.Length);
-        foreach (char c in trimmed)
-        {
-            if (char.IsControl(c)
-                || c == '/'
-                || c == '\\'
-                || c == ':'
-                || c == '*'
-                || c == '?'
-                || c == '"'
-                || c == '<'
-                || c == '>'
-                || c == '|'
-                || 0 <= invalidChars.IndexOf(c))
-            {
-                sb.Append('_');
-            }
-            else
-            {
-                sb.Append(c);
-            }
-        }
-
-        string cleaned = sb.ToString().TrimEnd('.', ' ');
-        if (string.IsNullOrEmpty(cleaned) || cleaned == "." || cleaned == "..")
-        {
-            return fallback;
-        }
-
-        if (WindowsReservedFileNames.Contains(cleaned))
-        {
-            return $"{cleaned}_";
-        }
-
-        return cleaned;
+        return FileNameUtilities.SanitizeFileName(raw, fallback);
     }
 
     public static string DedentOneLevel(string text)

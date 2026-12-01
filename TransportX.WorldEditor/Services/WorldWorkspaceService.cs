@@ -976,20 +976,7 @@ public sealed class WorldWorkspaceService : IDisposable
 
     private static string SanitizeStandaloneFileName(string rawName, string fallback)
     {
-        if (string.IsNullOrWhiteSpace(rawName))
-        {
-            return fallback;
-        }
-
-        char[] invalidChars = Path.GetInvalidFileNameChars();
-        StringBuilder sb = new(rawName.Length);
-        foreach (char ch in rawName.Trim())
-        {
-            sb.Append(Array.IndexOf(invalidChars, ch) < 0 ? ch : '_');
-        }
-
-        string cleaned = sb.ToString().Trim('.', ' ');
-        return string.IsNullOrEmpty(cleaned) ? fallback : cleaned;
+        return FileNameUtilities.SanitizeFileName(rawName, fallback);
     }
 
     /// <summary>

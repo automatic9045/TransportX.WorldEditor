@@ -1743,6 +1743,7 @@ public static class WorldProjectStorage
 
         SyntaxTree tree = CSharpSyntaxTree.ParseText(sourceText);
         SyntaxNode root = tree.GetRoot();
+        EvaluatingCsxValueResolver resolver = new(evaluator);
 
         foreach (SyntaxNode node in root.DescendantNodes())
         {
@@ -1754,105 +1755,16 @@ public static class WorldProjectStorage
                 continue;
             }
 
-            if (node is not InvocationExpressionSyntax invocation
-                || invocation.Expression is not MemberAccessExpressionSyntax ma
-                || !TryBuildMemberAccessPath(ma.Expression, out string receiverPath))
+            if (node is InvocationExpressionSyntax invocation)
             {
-                continue;
-            }
-
-            string methodName = ma.Name.Identifier.ValueText;
-            SeparatedSyntaxList<ArgumentSyntax> args = invocation.ArgumentList.Arguments;
-
-            if ((receiverPath == CsxApiSymbols.Models || receiverPath == CsxApiSymbols.Sounds)
-                && methodName == CsxApiSymbols.LoadList)
-            {
-                string? bundleKey = null;
-                string? relPath = null;
-                if (args.Count == 1 && evaluator.TryEvalString(args[0].Expression, out string p1))
-                {
-                    relPath = ResolveScriptRelativeToWorldRoot(p1, scriptDir, rootWorldDir);
-                }
-                else if (args.Count == 2
-                    && evaluator.TryEvalString(args[0].Expression, out string k)
-                    && evaluator.TryEvalString(args[1].Expression, out string p2))
-                {
-                    bundleKey = k;
-                    relPath = ResolveScriptRelativeToWorldRoot(p2, scriptDir, rootWorldDir);
-                }
-
-                if (relPath is not null)
-                {
-                    if (receiverPath == CsxApiSymbols.Models)
-                    {
-                        targetInit.ModelLists.Add(new AssetListLoadReference(bundleKey, relPath));
-                    }
-                    else
-                    {
-                        targetInit.SoundLists.Add(new AssetListLoadReference(bundleKey, relPath));
-                    }
-                }
-            }
-            else if (receiverPath == CsxApiSymbols.CrossSections && methodName == CsxApiSymbols.LoadList && args.Count == 1
-                && evaluator.TryEvalString(args[0].Expression, out string csListPath))
-            {
-                targetInit.CrossSectionLists.Add(ResolveScriptRelativeToWorldRoot(csListPath, scriptDir, rootWorldDir));
-            }
-            else if (receiverPath == CsxApiSymbols.CrossSections && methodName == CsxApiSymbols.Load && args.Count == 2
-                && evaluator.TryEvalString(args[0].Expression, out string csKey)
-                && evaluator.TryEvalString(args[1].Expression, out string csPath))
-            {
-                legacyCrossSections.Add(new CrossSectionListEntry(csKey, ResolveScriptRelativeToWorldRoot(csPath, scriptDir, rootWorldDir)));
-            }
-            else if (receiverPath == CsxApiSymbols.NetworkLaneLayoutsPath && methodName == CsxApiSymbols.Load && args.Count == 2
-                && evaluator.TryEvalString(args[0].Expression, out string llKey)
-                && evaluator.TryEvalString(args[1].Expression, out string llPath))
-            {
-                targetInit.LaneLayouts.Add(new ResourceLoadReference(llKey, ResolveScriptRelativeToWorldRoot(llPath, scriptDir, rootWorldDir)));
-            }
-            else if (receiverPath == CsxApiSymbols.NetworkLaneLayoutsPath && methodName == CsxApiSymbols.AddOpposition && args.Count == 2
-                && evaluator.TryEvalString(args[0].Expression, out string oppKey)
-                && evaluator.TryEvalString(args[1].Expression, out string baseKey))
-            {
-                targetInit.LaneLayoutOppositions.Add(new LaneLayoutOppositionReference(oppKey, baseKey));
-            }
-            else if (receiverPath == CsxApiSymbols.NetworkLaneTrafficPath && methodName == CsxApiSymbols.AddType && args.Count == 3
-                && evaluator.TryEvalString(args[0].Expression, out string tKey)
-                && evaluator.TryEvalString(args[1].Expression, out string tName)
-                && evaluator.TryEvalString(args[2].Expression, out string tColor))
-            {
-                targetInit.LaneTraffic.Types.Add(new LaneTrafficTypeDefinition(tKey, tName, tColor));
-            }
-            else if (receiverPath == CsxApiSymbols.NetworkLaneTrafficPath && methodName == CsxApiSymbols.AddGroup && args.Count == 3
-                && evaluator.TryEvalString(args[0].Expression, out string gKey)
-                && evaluator.TryEvalString(args[1].Expression, out string gTypes)
-                && evaluator.TryEvalString(args[2].Expression, out string gColor))
-            {
-                List<string> typeKeys = gTypes
-                    .Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                    .ToList();
-                targetInit.LaneTraffic.Groups.Add(new LaneTrafficGroupDefinition(gKey, typeKeys, gColor));
+                InitCsxCodec.TryParseInvocation(
+                    invocation,
+                    resolver,
+                    targetInit,
+                    rawPath => ResolveScriptRelativeToWorldRoot(rawPath, scriptDir, rootWorldDir),
+                    legacyCrossSections);
             }
         }
-    }
-
-    private static bool TryBuildMemberAccessPath(ExpressionSyntax expression, out string path)
-    {
-        if (expression is IdentifierNameSyntax ident)
-        {
-            path = ident.Identifier.ValueText;
-            return true;
-        }
-
-        if (expression is MemberAccessExpressionSyntax ma
-            && TryBuildMemberAccessPath(ma.Expression, out string prefix))
-        {
-            path = $"{prefix}.{ma.Name.Identifier.ValueText}";
-            return true;
-        }
-
-        path = string.Empty;
-        return false;
     }
 
     private static string ResolveScriptRelativeToWorldRoot(string rawPath, string scriptDir, string rootWorldDir)
