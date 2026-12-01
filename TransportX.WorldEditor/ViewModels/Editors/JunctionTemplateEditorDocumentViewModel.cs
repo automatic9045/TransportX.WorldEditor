@@ -140,8 +140,16 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
     public ObservableCollection<JunctionSegmentRow> PathSegments { get; } = new();
     public BindableReactiveProperty<JunctionSegmentRow?> SelectedPathSegment { get; }
     public BindableReactiveProperty<bool> HasSelectedPathSegment { get; }
+    public IReadOnlyList<string> PathSegmentShapeLabels { get; } =
+    [
+        "直線",
+        "曲線",
+    ];
+
     public BindableReactiveProperty<JunctionCurveSegmentKind> PathSegKind { get; }
+    public BindableReactiveProperty<int> PathSegShapeIndex { get; }
     public BindableReactiveProperty<bool> PathSegHasTargetPose { get; }
+    public BindableReactiveProperty<bool> PathSegIsToEnd { get; }
     public BindableReactiveProperty<bool> PathSegIsBezier { get; }
     public BindableReactiveProperty<decimal?> PathSegX { get; }
     public BindableReactiveProperty<decimal?> PathSegY { get; }
@@ -272,14 +280,22 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
 
     public ReactiveCommand<Unit> AddRelayCommand { get; }
     public ReactiveCommand<Unit> RemoveRelayCommand { get; }
+    public ReactiveCommand<Unit> MoveRelayUpCommand { get; }
+    public ReactiveCommand<Unit> MoveRelayDownCommand { get; }
 
     public ReactiveCommand<Unit> AddPathCommand { get; }
     public ReactiveCommand<Unit> RemovePathCommand { get; }
+    public ReactiveCommand<Unit> MovePathUpCommand { get; }
+    public ReactiveCommand<Unit> MovePathDownCommand { get; }
     public ReactiveCommand<Unit> ClearTrafficDensityCommand { get; }
     public ReactiveCommand<Unit> AddPathSegmentCommand { get; }
     public ReactiveCommand<Unit> RemovePathSegmentCommand { get; }
+    public ReactiveCommand<Unit> MovePathSegmentUpCommand { get; }
+    public ReactiveCommand<Unit> MovePathSegmentDownCommand { get; }
     public ReactiveCommand<Unit> AddPathWidthCommand { get; }
     public ReactiveCommand<Unit> RemovePathWidthCommand { get; }
+    public ReactiveCommand<Unit> MovePathWidthUpCommand { get; }
+    public ReactiveCommand<Unit> MovePathWidthDownCommand { get; }
     public ReactiveCommand<Unit> AddPathPropCommand { get; }
     public ReactiveCommand<Unit> RemovePathPropCommand { get; }
     public ReactiveCommand<Unit> MovePathPropUpCommand { get; }
@@ -291,8 +307,12 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
 
     public ReactiveCommand<Unit> AddCurveCommand { get; }
     public ReactiveCommand<Unit> RemoveCurveCommand { get; }
+    public ReactiveCommand<Unit> MoveCurveUpCommand { get; }
+    public ReactiveCommand<Unit> MoveCurveDownCommand { get; }
     public ReactiveCommand<Unit> AddCurveSegmentCommand { get; }
     public ReactiveCommand<Unit> RemoveCurveSegmentCommand { get; }
+    public ReactiveCommand<Unit> MoveCurveSegmentUpCommand { get; }
+    public ReactiveCommand<Unit> MoveCurveSegmentDownCommand { get; }
     public ReactiveCommand<Unit> AddCurvePropCommand { get; }
     public ReactiveCommand<Unit> RemoveCurvePropCommand { get; }
     public ReactiveCommand<Unit> MoveCurvePropUpCommand { get; }
@@ -367,7 +387,9 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
         SelectedPathSegment = new BindableReactiveProperty<JunctionSegmentRow?>(null).AddTo(Disposables);
         HasSelectedPathSegment = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
         PathSegKind = new BindableReactiveProperty<JunctionCurveSegmentKind>(JunctionCurveSegmentKind.BezierToEnd).AddTo(Disposables);
+        PathSegShapeIndex = new BindableReactiveProperty<int>(1).AddTo(Disposables);
         PathSegHasTargetPose = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
+        PathSegIsToEnd = new BindableReactiveProperty<bool>(true).AddTo(Disposables);
         PathSegIsBezier = new BindableReactiveProperty<bool>(true).AddTo(Disposables);
         PathSegX = new BindableReactiveProperty<decimal?>(0m).AddTo(Disposables);
         PathSegY = new BindableReactiveProperty<decimal?>(0m).AddTo(Disposables);
@@ -503,14 +525,22 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
 
         AddRelayCommand = new ReactiveCommand<Unit>(_ => AddRelay()).AddTo(Disposables);
         RemoveRelayCommand = new ReactiveCommand<Unit>(_ => RemoveSelectedRelay()).AddTo(Disposables);
+        MoveRelayUpCommand = new ReactiveCommand<Unit>(_ => MoveSelectedRelay(-1)).AddTo(Disposables);
+        MoveRelayDownCommand = new ReactiveCommand<Unit>(_ => MoveSelectedRelay(1)).AddTo(Disposables);
 
         AddPathCommand = new ReactiveCommand<Unit>(_ => AddPath()).AddTo(Disposables);
         RemovePathCommand = new ReactiveCommand<Unit>(_ => RemoveSelectedPath()).AddTo(Disposables);
+        MovePathUpCommand = new ReactiveCommand<Unit>(_ => MoveSelectedPath(-1)).AddTo(Disposables);
+        MovePathDownCommand = new ReactiveCommand<Unit>(_ => MoveSelectedPath(1)).AddTo(Disposables);
         ClearTrafficDensityCommand = new ReactiveCommand<Unit>(_ => PathTrafficDensityFactor.Value = null).AddTo(Disposables);
         AddPathSegmentCommand = new ReactiveCommand<Unit>(_ => AddPathSegment()).AddTo(Disposables);
         RemovePathSegmentCommand = new ReactiveCommand<Unit>(_ => RemoveSelectedPathSegment()).AddTo(Disposables);
+        MovePathSegmentUpCommand = new ReactiveCommand<Unit>(_ => MoveSelectedPathSegment(-1)).AddTo(Disposables);
+        MovePathSegmentDownCommand = new ReactiveCommand<Unit>(_ => MoveSelectedPathSegment(1)).AddTo(Disposables);
         AddPathWidthCommand = new ReactiveCommand<Unit>(_ => AddPathWidth()).AddTo(Disposables);
         RemovePathWidthCommand = new ReactiveCommand<Unit>(_ => RemoveSelectedPathWidth()).AddTo(Disposables);
+        MovePathWidthUpCommand = new ReactiveCommand<Unit>(_ => MoveSelectedPathWidth(-1)).AddTo(Disposables);
+        MovePathWidthDownCommand = new ReactiveCommand<Unit>(_ => MoveSelectedPathWidth(1)).AddTo(Disposables);
         AddPathPropCommand = new ReactiveCommand<Unit>(_ => AddPathProp()).AddTo(Disposables);
         RemovePathPropCommand = new ReactiveCommand<Unit>(_ => RemoveSelectedPathProp()).AddTo(Disposables);
         MovePathPropUpCommand = new ReactiveCommand<Unit>(_ => MoveSelectedPathProp(-1)).AddTo(Disposables);
@@ -522,8 +552,12 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
 
         AddCurveCommand = new ReactiveCommand<Unit>(_ => AddCurve()).AddTo(Disposables);
         RemoveCurveCommand = new ReactiveCommand<Unit>(_ => RemoveSelectedCurve()).AddTo(Disposables);
+        MoveCurveUpCommand = new ReactiveCommand<Unit>(_ => MoveSelectedCurve(-1)).AddTo(Disposables);
+        MoveCurveDownCommand = new ReactiveCommand<Unit>(_ => MoveSelectedCurve(1)).AddTo(Disposables);
         AddCurveSegmentCommand = new ReactiveCommand<Unit>(_ => AddCurveSegment()).AddTo(Disposables);
         RemoveCurveSegmentCommand = new ReactiveCommand<Unit>(_ => RemoveSelectedCurveSegment()).AddTo(Disposables);
+        MoveCurveSegmentUpCommand = new ReactiveCommand<Unit>(_ => MoveSelectedCurveSegment(-1)).AddTo(Disposables);
+        MoveCurveSegmentDownCommand = new ReactiveCommand<Unit>(_ => MoveSelectedCurveSegment(1)).AddTo(Disposables);
         AddCurvePropCommand = new ReactiveCommand<Unit>(_ => AddCurveProp()).AddTo(Disposables);
         RemoveCurvePropCommand = new ReactiveCommand<Unit>(_ => RemoveSelectedCurveProp()).AddTo(Disposables);
         MoveCurvePropUpCommand = new ReactiveCommand<Unit>(_ => MoveSelectedCurveProp(-1)).AddTo(Disposables);
@@ -569,6 +603,7 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
 
         SelectedPathSegment.Subscribe(_ => { if (!IsUpdatingLists) SyncPathSegmentInspector(); }).AddTo(Disposables);
         HookCommit(PathSegKind, CommitSelectedPathSegment);
+        HookCommit(PathSegShapeIndex, CommitSelectedPathSegmentShape);
         HookCommit(PathSegX, CommitSelectedPathSegment);
         HookCommit(PathSegY, CommitSelectedPathSegment);
         HookCommit(PathSegZ, CommitSelectedPathSegment);
@@ -1081,9 +1116,13 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
 
             HasSelectedPathSegment.Value = true;
             JunctionCurveSegment seg = path.Segments[row.Index];
+            bool isToEnd = seg.Kind is JunctionCurveSegmentKind.StraightToEnd or JunctionCurveSegmentKind.BezierToEnd;
+            bool isBezier = seg.Kind is JunctionCurveSegmentKind.BezierTo or JunctionCurveSegmentKind.BezierToEnd;
             PathSegKind.Value = seg.Kind;
-            PathSegHasTargetPose.Value = seg.Kind == JunctionCurveSegmentKind.StraightTo || seg.Kind == JunctionCurveSegmentKind.BezierTo;
-            PathSegIsBezier.Value = seg.Kind == JunctionCurveSegmentKind.BezierTo || seg.Kind == JunctionCurveSegmentKind.BezierToEnd;
+            PathSegShapeIndex.Value = isBezier ? 1 : 0;
+            PathSegHasTargetPose.Value = !isToEnd;
+            PathSegIsToEnd.Value = isToEnd;
+            PathSegIsBezier.Value = isBezier;
             PathSegX.Value = (decimal)seg.TargetPose.X;
             PathSegY.Value = (decimal)seg.TargetPose.Y;
             PathSegZ.Value = (decimal)seg.TargetPose.Z;
@@ -1694,6 +1733,7 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
             return;
         }
 
+        int insertedIndex = -1;
         Workspace.MutateJunctionTemplate(
             TemplateKey,
             $"パス '{pRow.Key}' にセグメントを追加",
@@ -1701,10 +1741,32 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
             {
                 if (0 <= pRow.Index && pRow.Index < draft.Paths.Count)
                 {
-                    draft.Paths[pRow.Index].Segments.Add(new JunctionCurveSegment(JunctionCurveSegmentKind.BezierToEnd, PoseDegreesModel.Identity, 0.5));
+                    List<JunctionCurveSegment> segs = draft.Paths[pRow.Index].Segments;
+                    if (segs.Count == 0)
+                    {
+                        segs.Add(new JunctionCurveSegment(JunctionCurveSegmentKind.BezierToEnd, PoseDegreesModel.Identity, 0.5));
+                        insertedIndex = 0;
+                    }
+                    else if (segs[^1].Kind is JunctionCurveSegmentKind.StraightToEnd or JunctionCurveSegmentKind.BezierToEnd)
+                    {
+                        insertedIndex = segs.Count - 1;
+                        segs.Insert(insertedIndex, new JunctionCurveSegment(JunctionCurveSegmentKind.BezierTo, PoseDegreesModel.Identity, 0.5));
+                    }
+                    else
+                    {
+                        segs.Add(new JunctionCurveSegment(JunctionCurveSegmentKind.BezierToEnd, PoseDegreesModel.Identity, 0.5));
+                        insertedIndex = segs.Count - 1;
+                    }
                 }
             });
-        SelectedPathSegment.Value = PathSegments.LastOrDefault();
+        if (0 <= insertedIndex && insertedIndex < PathSegments.Count)
+        {
+            SelectedPathSegment.Value = PathSegments[insertedIndex];
+        }
+        else
+        {
+            SelectedPathSegment.Value = PathSegments.LastOrDefault();
+        }
     }
 
     private void RemoveSelectedPathSegment()
@@ -1743,6 +1805,32 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
             });
     }
 
+    private void CommitSelectedPathSegmentShape()
+    {
+        bool isToEnd = PathSegIsToEnd.Value;
+        bool isBezier = PathSegShapeIndex.Value != 0;
+        JunctionCurveSegmentKind nextKind = (isToEnd, isBezier) switch
+        {
+            (true, true) => JunctionCurveSegmentKind.BezierToEnd,
+            (true, false) => JunctionCurveSegmentKind.StraightToEnd,
+            (false, true) => JunctionCurveSegmentKind.BezierTo,
+            (false, false) => JunctionCurveSegmentKind.StraightTo,
+        };
+
+        bool prevSync = IsSyncing;
+        IsSyncing = true;
+        try
+        {
+            PathSegKind.Value = nextKind;
+        }
+        finally
+        {
+            IsSyncing = prevSync;
+        }
+
+        CommitSelectedPathSegment();
+    }
+
     private void CommitSelectedPathSegment()
     {
         JunctionPathRow? pRow = SelectedPath.Value;
@@ -1753,8 +1841,11 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
         }
 
         JunctionCurveSegmentKind kind = PathSegKind.Value;
-        PathSegHasTargetPose.Value = kind == JunctionCurveSegmentKind.StraightTo || kind == JunctionCurveSegmentKind.BezierTo;
-        PathSegIsBezier.Value = kind == JunctionCurveSegmentKind.BezierTo || kind == JunctionCurveSegmentKind.BezierToEnd;
+        bool isToEnd = kind is JunctionCurveSegmentKind.StraightToEnd or JunctionCurveSegmentKind.BezierToEnd;
+        bool isBezier = kind is JunctionCurveSegmentKind.BezierTo or JunctionCurveSegmentKind.BezierToEnd;
+        PathSegHasTargetPose.Value = !isToEnd;
+        PathSegIsToEnd.Value = isToEnd;
+        PathSegIsBezier.Value = isBezier;
 
         JunctionTemplateDocument? doc = GetDocument();
         string? oldAnchor = doc is not null && 0 <= pRow.Index && pRow.Index < doc.Paths.Count
@@ -2554,6 +2645,159 @@ public sealed class JunctionTemplateEditorDocumentViewModel : EditorDocumentBase
                     draft.Props.RemoveAt(row.Index);
                 }
             });
+    }
+
+    private void MoveSelectedRelay(int delta)
+    {
+        JunctionRelayRow? row = SelectedRelay.Value;
+        if (row is null)
+        {
+            return;
+        }
+
+        if (TryMoveTemplateListItem(
+            static doc => doc.Relays,
+            row.Index,
+            delta,
+            "進路中継点の順序を変更",
+            out int nextIdx)
+            && 0 <= nextIdx
+            && nextIdx < Relays.Count)
+        {
+            SelectedRelay.Value = Relays[nextIdx];
+        }
+    }
+
+    private void MoveSelectedPath(int delta)
+    {
+        JunctionPathRow? row = SelectedPath.Value;
+        if (row is null)
+        {
+            return;
+        }
+
+        if (TryMoveTemplateListItem(
+            static doc => doc.Paths,
+            row.Index,
+            delta,
+            "進路パスの順序を変更",
+            out int nextIdx)
+            && 0 <= nextIdx
+            && nextIdx < Paths.Count)
+        {
+            SelectedPath.Value = Paths[nextIdx];
+        }
+    }
+
+    private void MoveSelectedPathSegment(int delta)
+    {
+        JunctionPathRow? pRow = SelectedPath.Value;
+        JunctionSegmentRow? sRow = SelectedPathSegment.Value;
+        JunctionTemplateDocument? doc = GetDocument();
+        if (pRow is null || sRow is null || doc is null || pRow.Index < 0 || doc.Paths.Count <= pRow.Index)
+        {
+            return;
+        }
+
+        List<JunctionCurveSegment> segs = doc.Paths[pRow.Index].Segments;
+        if (sRow.Index < 0 || segs.Count <= sRow.Index)
+        {
+            return;
+        }
+
+        // Keep ToEnd anchored as the final segment
+        if (segs[sRow.Index].Kind is JunctionCurveSegmentKind.StraightToEnd or JunctionCurveSegmentKind.BezierToEnd)
+        {
+            return;
+        }
+
+        int targetIdx = sRow.Index + delta;
+        if (targetIdx < 0 || segs.Count <= targetIdx)
+        {
+            return;
+        }
+
+        if (segs[targetIdx].Kind is JunctionCurveSegmentKind.StraightToEnd or JunctionCurveSegmentKind.BezierToEnd)
+        {
+            return;
+        }
+
+        if (TryMoveTemplateListItem(
+            d => 0 <= pRow.Index && pRow.Index < d.Paths.Count ? d.Paths[pRow.Index].Segments : null,
+            sRow.Index,
+            delta,
+            $"パス '{pRow.Key}' のセグメント順序を変更",
+            out int nextIdx)
+            && 0 <= nextIdx
+            && nextIdx < PathSegments.Count)
+        {
+            SelectedPathSegment.Value = PathSegments[nextIdx];
+        }
+    }
+
+    private void MoveSelectedPathWidth(int delta)
+    {
+        JunctionPathRow? pRow = SelectedPath.Value;
+        JunctionWidthRow? wRow = SelectedPathWidth.Value;
+        if (pRow is null || wRow is null)
+        {
+            return;
+        }
+
+        if (TryMoveTemplateListItem(
+            doc => 0 <= pRow.Index && pRow.Index < doc.Paths.Count ? doc.Paths[pRow.Index].WidthSegments : null,
+            wRow.Index,
+            delta,
+            $"パス '{pRow.Key}' の進路幅順序を変更",
+            out int nextIdx)
+            && 0 <= nextIdx
+            && nextIdx < PathWidths.Count)
+        {
+            SelectedPathWidth.Value = PathWidths[nextIdx];
+        }
+    }
+
+    private void MoveSelectedCurve(int delta)
+    {
+        JunctionCurveRow? row = SelectedCurve.Value;
+        if (row is null)
+        {
+            return;
+        }
+
+        if (TryMoveTemplateListItem(
+            static doc => doc.Curves,
+            row.Index,
+            delta,
+            "補助曲線の順序を変更",
+            out int nextIdx)
+            && 0 <= nextIdx
+            && nextIdx < Curves.Count)
+        {
+            SelectedCurve.Value = Curves[nextIdx];
+        }
+    }
+
+    private void MoveSelectedCurveSegment(int delta)
+    {
+        JunctionCurveRow? cRow = SelectedCurve.Value;
+        JunctionSegmentRow? sRow = SelectedCurveSegment.Value;
+        if (cRow is null || sRow is null)
+        {
+            return;
+        }
+
+        if (TryMoveTemplateListItem(
+            doc => 0 <= cRow.Index && cRow.Index < doc.Curves.Count ? doc.Curves[cRow.Index].Segments : null,
+            sRow.Index,
+            delta,
+            $"補助曲線 '{cRow.Key}' のセグメント順序を変更",
+            out int nextIdx)
+            && 0 <= nextIdx
+            && nextIdx < CurveSegments.Count)
+        {
+            SelectedCurveSegment.Value = CurveSegments[nextIdx];
+        }
     }
 
     private void MoveSelectedStaticProp(int delta)

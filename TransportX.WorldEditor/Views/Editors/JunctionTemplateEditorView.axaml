@@ -146,6 +146,8 @@
           <Grid RowDefinitions="Auto,*" RowSpacing="6" Margin="0,6,0,0">
             <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="6">
               <Button Content="+ 中継点" Command="{Binding AddRelayCommand}" />
+              <Button Content="上へ" Command="{Binding MoveRelayUpCommand}" />
+              <Button Content="下へ" Command="{Binding MoveRelayDownCommand}" />
               <Button Content="削除" Command="{Binding RemoveRelayCommand}" />
             </StackPanel>
 
@@ -189,6 +191,8 @@
           <Grid RowDefinitions="Auto,120,*" RowSpacing="6" Margin="0,6,0,0">
             <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="6">
               <Button Content="+ 進路パス" Command="{Binding AddPathCommand}" />
+              <Button Content="上へ" Command="{Binding MovePathUpCommand}" />
+              <Button Content="下へ" Command="{Binding MovePathDownCommand}" />
               <Button Content="削除" Command="{Binding RemovePathCommand}" />
             </StackPanel>
 
@@ -226,6 +230,8 @@
                 <TextBlock Text="セグメント" FontWeight="SemiBold" FontSize="12" />
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <Button Content="+ セグメント" Padding="6,2" Command="{Binding AddPathSegmentCommand}" />
+                  <Button Content="上へ" Padding="6,2" Command="{Binding MovePathSegmentUpCommand}" />
+                  <Button Content="下へ" Padding="6,2" Command="{Binding MovePathSegmentDownCommand}" />
                   <Button Content="削除" Padding="6,2" Command="{Binding RemovePathSegmentCommand}" />
                 </StackPanel>
                 <ListBox MaxHeight="90" ItemsSource="{Binding PathSegments}" SelectedItem="{Binding SelectedPathSegment.Value, Mode=TwoWay}">
@@ -237,17 +243,15 @@
                 </ListBox>
                 <StackPanel Spacing="4" IsEnabled="{Binding HasSelectedPathSegment.Value}">
                   <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="6">
-                    <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" ItemsSource="{Binding PathSegmentKinds}" SelectedItem="{Binding PathSegKind.Value, Mode=TwoWay}">
-                      <ComboBox.ItemTemplate>
-                        <DataTemplate x:DataType="templates:JunctionCurveSegmentKind">
-                          <TextBlock Text="{Binding Converter={StaticResource EnumDisplayLabelConverter}}" />
-                        </DataTemplate>
-                      </ComboBox.ItemTemplate>
-                    </ComboBox>
+                    <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" ItemsSource="{Binding PathSegmentShapeLabels}" SelectedIndex="{Binding PathSegShapeIndex.Value, Mode=TwoWay}" />
                     <TextBlock Grid.Column="1" Text="アンカーID:" VerticalAlignment="Center" FontSize="11.5" />
                     <TextBox Grid.Column="2" Text="{Binding PathSegAnchorId.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Watermark="例: p1 (省略可)" />
                   </Grid>
-                  <StackPanel IsVisible="{Binding PathSegHasTargetPose.Value}" Spacing="4">
+                  <TextBlock Text="※ 終端セグメントは接続先ピン座標へ自動接続されます"
+                             IsVisible="{Binding PathSegIsToEnd.Value}"
+                             Foreground="#8FA3BF"
+                             FontSize="11" />
+                  <StackPanel IsEnabled="{Binding PathSegHasTargetPose.Value}" Spacing="4">
                     <Grid ColumnDefinitions="*,4,*,4,*">
                       <NumericUpDown Grid.Column="0" Value="{Binding PathSegX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
                       <NumericUpDown Grid.Column="2" Value="{Binding PathSegY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
@@ -269,6 +273,8 @@
                 <TextBlock Text="進路幅" FontWeight="SemiBold" FontSize="12" Margin="0,4,0,0" />
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <Button Content="+ 進路幅" Padding="6,2" Command="{Binding AddPathWidthCommand}" />
+                  <Button Content="上へ" Padding="6,2" Command="{Binding MovePathWidthUpCommand}" />
+                  <Button Content="下へ" Padding="6,2" Command="{Binding MovePathWidthDownCommand}" />
                   <Button Content="削除" Padding="6,2" Command="{Binding RemovePathWidthCommand}" />
                 </StackPanel>
                 <ListBox MaxHeight="80" ItemsSource="{Binding PathWidths}" SelectedItem="{Binding SelectedPathWidth.Value, Mode=TwoWay}">
@@ -376,6 +382,8 @@
           <Grid RowDefinitions="Auto,110,*" RowSpacing="6" Margin="0,6,0,0">
             <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="6">
               <Button Content="+ 補助曲線" Command="{Binding AddCurveCommand}" />
+              <Button Content="上へ" Command="{Binding MoveCurveUpCommand}" />
+              <Button Content="下へ" Command="{Binding MoveCurveDownCommand}" />
               <Button Content="削除" Command="{Binding RemoveCurveCommand}" />
             </StackPanel>
 
@@ -428,6 +436,8 @@
                 <TextBlock Text="セグメント" FontWeight="SemiBold" FontSize="12" />
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <Button Content="+ セグメント" Padding="6,2" Command="{Binding AddCurveSegmentCommand}" />
+                  <Button Content="上へ" Padding="6,2" Command="{Binding MoveCurveSegmentUpCommand}" />
+                  <Button Content="下へ" Padding="6,2" Command="{Binding MoveCurveSegmentDownCommand}" />
                   <Button Content="削除" Padding="6,2" Command="{Binding RemoveCurveSegmentCommand}" />
                 </StackPanel>
                 <ListBox MaxHeight="85" ItemsSource="{Binding CurveSegments}" SelectedItem="{Binding SelectedCurveSegment.Value, Mode=TwoWay}">
