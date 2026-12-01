@@ -20,6 +20,14 @@ public partial class UnsavedChangesDialogWindow : Window
         DirtyFilesListBox.ItemsSource = dirtyPaths;
     }
 
+    public void ConfigurePrompt(string title, string header, string saveButtonText, string discardButtonText)
+    {
+        Title = title;
+        HeaderTextBlock.Text = header;
+        SaveButton.Content = saveButtonText;
+        DiscardButton.Content = discardButtonText;
+    }
+
     private void OnSaveAndExitClicked(object? sender, RoutedEventArgs e)
     {
         Close(UnsavedChangesExitChoice.SaveAndExit);

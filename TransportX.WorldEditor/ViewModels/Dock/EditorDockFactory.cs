@@ -32,6 +32,12 @@ public sealed class EditorDockFactory : Factory
     public DocumentDock? DocumentDock { get; private set; }
     public event Action? LayoutChanged;
 
+    /// <summary>
+    /// Optional hook invoked before closing an <see cref="EditorDocumentBase"/>.
+    /// Returning <c>true</c> cancels immediate closure so the caller can confirm unsaved changes asynchronously.
+    /// </summary>
+    public Func<EditorDocumentBase, bool>? InterceptCloseDocument { get; set; }
+
     public EditorDockFactory(
         ViewportDocumentViewModel viewportDocument,
         SceneHierarchyToolViewModel sceneHierarchyTool,
@@ -255,6 +261,13 @@ public sealed class EditorDockFactory : Factory
 
     public override void CloseDockable(IDockable dockable)
     {
+        if (dockable is EditorDocumentBase doc
+            && !ReferenceEquals(doc, ViewportDocument)
+            && InterceptCloseDocument?.Invoke(doc) == true)
+        {
+            return;
+        }
+
         base.CloseDockable(dockable);
         LayoutChanged?.Invoke();
     }
@@ -657,6 +670,14 @@ public sealed class EditorDockFactory : Factory
         SetFocusedDockable(DocumentDock, ViewportDocument);
     }
 
+    public void ForceCloseDocument(EditorDocumentBase doc)
+    {
+        ArgumentNullException.ThrowIfNull(doc);
+        base.CloseDockable(doc);
+        doc.Dispose();
+        LayoutChanged?.Invoke();
+    }
+
     public void CloseDocumentById(string documentId)
     {
         if (DocumentDock?.VisibleDockables is null || string.IsNullOrEmpty(documentId))
@@ -669,8 +690,7 @@ public sealed class EditorDockFactory : Factory
             .FirstOrDefault(d => !ReferenceEquals(d, ViewportDocument) && string.Equals(d.Id, documentId, StringComparison.Ordinal));
         if (doc is not null)
         {
-            CloseDockable(doc);
-            doc.Dispose();
+            ForceCloseDocument(doc);
         }
     }
 
@@ -687,8 +707,7 @@ public sealed class EditorDockFactory : Factory
             .ToList();
         foreach (EditorDocumentBase doc in dynamicDocs)
         {
-            CloseDockable(doc);
-            doc.Dispose();
+            ForceCloseDocument(doc);
         }
     }
 }

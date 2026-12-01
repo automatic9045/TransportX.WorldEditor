@@ -488,20 +488,22 @@ public sealed class WorldWorkspaceService : IDisposable
         }
 
         isJunction = kind == CsxTemplateKind.JunctionTemplate;
-        WorldProject project = EnsureStandaloneProject(fullPath, out bool loadedContext);
-        if (TryFindAlreadyOpenStandaloneTemplate(project, fullPath, isJunction, out string? existingKey))
+        if (CurrentProject.Value is { IsStandalone: true } existingStandalone
+            && TryFindAlreadyOpenStandaloneTemplate(existingStandalone, fullPath, isJunction, out string? existingKey))
         {
             templateKey = existingKey;
             LastStatusMessage.Value = $"テンプレート '{existingKey}' を表示しました。";
             return true;
         }
 
-        string relKey = BuildStandaloneRelativePath(project, fullPath);
         IReadOnlyList<string> loadDirectives = CsxTemplateClassifier.ExtractLoadDirectives(fullPath, sourceText);
+        string provisionalRel = Path.GetFileName(fullPath);
+        SplineTemplateDocument? parsedSpline = null;
+        JunctionTemplateDocument? parsedJunction = null;
 
         if (!isJunction)
         {
-            (SplineTemplateDocument? doc, IReadOnlyList<ParseDiagnostic> diag) = SplineTemplateCsxSerializer.Parse(fullPath, sourceText, relKey);
+            (SplineTemplateDocument? doc, IReadOnlyList<ParseDiagnostic> diag) = SplineTemplateCsxSerializer.Parse(fullPath, sourceText, provisionalRel);
             ParseDiagnostics.Value = diag;
             if (doc is null)
             {
@@ -510,15 +512,11 @@ public sealed class WorldWorkspaceService : IDisposable
                 return false;
             }
 
-            doc.RelativePath = relKey;
-            project.SplineTemplates[doc.Key] = doc;
-            project.StandaloneFullPaths[relKey] = fullPath;
-            project.StandaloneLoadDirectives[relKey] = loadDirectives;
-            templateKey = doc.Key;
+            parsedSpline = doc;
         }
         else
         {
-            (JunctionTemplateDocument? doc, IReadOnlyList<ParseDiagnostic> diag) = JunctionTemplateCsxSerializer.Parse(fullPath, sourceText, relKey);
+            (JunctionTemplateDocument? doc, IReadOnlyList<ParseDiagnostic> diag) = JunctionTemplateCsxSerializer.Parse(fullPath, sourceText, provisionalRel);
             ParseDiagnostics.Value = diag;
             if (doc is null)
             {
@@ -527,11 +525,27 @@ public sealed class WorldWorkspaceService : IDisposable
                 return false;
             }
 
-            doc.RelativePath = relKey;
-            project.JunctionTemplates[doc.Key] = doc;
+            parsedJunction = doc;
+        }
+
+        WorldProject project = EnsureStandaloneProject(fullPath, out bool loadedContext);
+        string relKey = BuildStandaloneRelativePath(project, fullPath);
+
+        if (!isJunction && parsedSpline is not null)
+        {
+            parsedSpline.RelativePath = relKey;
+            project.SplineTemplates[parsedSpline.Key] = parsedSpline;
             project.StandaloneFullPaths[relKey] = fullPath;
             project.StandaloneLoadDirectives[relKey] = loadDirectives;
-            templateKey = doc.Key;
+            templateKey = parsedSpline.Key;
+        }
+        else if (isJunction && parsedJunction is not null)
+        {
+            parsedJunction.RelativePath = relKey;
+            project.JunctionTemplates[parsedJunction.Key] = parsedJunction;
+            project.StandaloneFullPaths[relKey] = fullPath;
+            project.StandaloneLoadDirectives[relKey] = loadDirectives;
+            templateKey = parsedJunction.Key;
         }
 
         RefreshValidation();
@@ -836,6 +850,107 @@ public sealed class WorldWorkspaceService : IDisposable
         }
 
         project.StandaloneFullPaths[newNorm] = newFull;
+        return true;
+    }
+
+    public bool TryGetStandaloneTemplateTarget(bool isJunction, string templateKey, out WorldFileTarget target)
+    {
+        target = default;
+        WorldProject? project = CurrentProject.Value;
+        if (project is null || !project.IsStandalone || string.IsNullOrEmpty(templateKey))
+        {
+            return false;
+        }
+
+        if (!isJunction && project.SplineTemplates.TryGetValue(templateKey, out SplineTemplateDocument? st))
+        {
+            target = new WorldFileTarget(WorldFileKind.SplineTemplateCsx, WorldProject.NormalizeRelativePath(st.RelativePath));
+            return true;
+        }
+
+        if (isJunction && project.JunctionTemplates.TryGetValue(templateKey, out JunctionTemplateDocument? jt))
+        {
+            target = new WorldFileTarget(WorldFileKind.JunctionTemplateCsx, WorldProject.NormalizeRelativePath(jt.RelativePath));
+            return true;
+        }
+
+        return false;
+    }
+
+    public bool IsStandaloneTemplateDirty(bool isJunction, string templateKey)
+    {
+        WorldProject? project = CurrentProject.Value;
+        if (project is null || !TryGetStandaloneTemplateTarget(isJunction, templateKey, out WorldFileTarget target))
+        {
+            return false;
+        }
+
+        return project.DirtyFiles.Contains(target);
+    }
+
+    public bool IsStandaloneTargetPendingSaveAs(WorldFileTarget target)
+    {
+        WorldProject? project = CurrentProject.Value;
+        if (project is null || !project.IsStandalone)
+        {
+            return false;
+        }
+
+        return project.StandalonePendingSaveAs.Contains(WorldProject.NormalizeRelativePath(target.RelativePath));
+    }
+
+    public WorldProjectSaveResult SaveStandaloneTarget(WorldFileTarget target)
+    {
+        WorldProject? project = CurrentProject.Value;
+        if (project is null || !project.IsStandalone)
+        {
+            return new WorldProjectSaveResult(Array.Empty<string>(), Array.Empty<string>(), Array.Empty<ParseDiagnostic>());
+        }
+
+        WorldProjectSaveResult result = WorldProjectStorage.SaveStandaloneTemplate(project, target);
+        ProjectRevision.Value++;
+        LastStatusMessage.Value = 0 < result.WrittenFiles.Count
+            ? $"テンプレート '{Path.GetFileName(result.WrittenFiles[0])}' を保存しました。"
+            : 0 < result.SkippedProtectedFiles.Count
+                ? "上書き保護または保存先未確定のため保存をスキップしました。"
+                : "保存対象のテンプレートがありませんでした。";
+        return result;
+    }
+
+    public bool RemoveStandaloneTemplate(bool isJunction, string templateKey)
+    {
+        WorldProject? project = CurrentProject.Value;
+        if (project is null || !project.IsStandalone || string.IsNullOrEmpty(templateKey))
+        {
+            return false;
+        }
+
+        string? relKey = null;
+        WorldFileKind kind;
+        if (!isJunction && project.SplineTemplates.Remove(templateKey, out SplineTemplateDocument? st))
+        {
+            relKey = WorldProject.NormalizeRelativePath(st.RelativePath);
+            kind = WorldFileKind.SplineTemplateCsx;
+            TemplatePreviewOrbitStates.Remove($"Spline:{templateKey}");
+        }
+        else if (isJunction && project.JunctionTemplates.Remove(templateKey, out JunctionTemplateDocument? jt))
+        {
+            relKey = WorldProject.NormalizeRelativePath(jt.RelativePath);
+            kind = WorldFileKind.JunctionTemplateCsx;
+            TemplatePreviewOrbitStates.Remove($"Junction:{templateKey}");
+        }
+        else
+        {
+            return false;
+        }
+
+        project.DirtyFiles.Remove(new WorldFileTarget(kind, relKey));
+        project.StandalonePendingSaveAs.Remove(relKey);
+        project.StandaloneFullPaths.Remove(relKey);
+        project.StandaloneLoadDirectives.Remove(relKey);
+
+        RefreshValidation();
+        ProjectRevision.Value++;
         return true;
     }
 

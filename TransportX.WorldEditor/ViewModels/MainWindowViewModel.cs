@@ -81,6 +81,7 @@ public sealed class MainWindowViewModel : IDisposable
     private readonly Func<IReadOnlyList<string>, Task<UnsavedChangesExitChoice>>? UnsavedChangesPrompt;
     private readonly Func<Task<WorldImportOptions?>>? ImportWorldPrompt;
     private readonly Func<string, IReadOnlyList<StandaloneImportCandidate>, Task<IReadOnlyList<StandaloneImportCandidate>?>>? SelectImportTemplatesPrompt;
+    private readonly Func<string, string, Task<UnsavedChangesExitChoice>>? CloseDirtyStandaloneTabPrompt;
     private readonly CompositeDisposable Disposables = new CompositeDisposable();
 
     public WorldWorkspaceService Workspace { get; }
@@ -163,7 +164,8 @@ public sealed class MainWindowViewModel : IDisposable
         Func<Task<NewWorldPromptResult?>>? newWorldPrompt,
         Func<IReadOnlyList<string>, Task<UnsavedChangesExitChoice>>? unsavedChangesPrompt,
         Func<Task<WorldImportOptions?>>? importWorldPrompt = null,
-        Func<string, IReadOnlyList<StandaloneImportCandidate>, Task<IReadOnlyList<StandaloneImportCandidate>?>>? selectImportTemplatesPrompt = null)
+        Func<string, IReadOnlyList<StandaloneImportCandidate>, Task<IReadOnlyList<StandaloneImportCandidate>?>>? selectImportTemplatesPrompt = null,
+        Func<string, string, Task<UnsavedChangesExitChoice>>? closeDirtyStandaloneTabPrompt = null)
     {
         ArgumentNullException.ThrowIfNull(dialogService);
         DialogService = dialogService;
@@ -171,6 +173,7 @@ public sealed class MainWindowViewModel : IDisposable
         UnsavedChangesPrompt = unsavedChangesPrompt;
         ImportWorldPrompt = importWorldPrompt;
         SelectImportTemplatesPrompt = selectImportTemplatesPrompt;
+        CloseDirtyStandaloneTabPrompt = closeDirtyStandaloneTabPrompt;
 
         Workspace = new WorldWorkspaceService().AddTo(Disposables);
         ViewportDocument = new ViewportDocumentViewModel(Workspace).AddTo(Disposables);
@@ -191,6 +194,7 @@ public sealed class MainWindowViewModel : IDisposable
             InspectorTool,
             DiagnosticsTool,
             TimelineTool);
+        DockFactory.InterceptCloseDocument = OnInterceptCloseDocument;
 
         RootDock = new BindableReactiveProperty<IRootDock>(DockFactory.CreateLayout()).AddTo(Disposables);
 
@@ -222,8 +226,8 @@ public sealed class MainWindowViewModel : IDisposable
         NewStandaloneJunctionTemplateCommand = new ReactiveCommand<Unit>(u => { _ = NewStandaloneTemplateAsync(isJunction: true); }).AddTo(Disposables);
         OpenStandaloneTemplateCommand = new ReactiveCommand<Unit>(u => { _ = OpenStandaloneTemplateAsync(); }).AddTo(Disposables);
         ImportStandaloneTemplateCommand = new ReactiveCommand<Unit>(u => { _ = ImportStandaloneTemplateAsync(); }).AddTo(Disposables);
-        SaveCommand = new ReactiveCommand<Unit>(u => { _ = SaveAsync(dirtyOnly: true); }).AddTo(Disposables);
-        SaveAllCommand = new ReactiveCommand<Unit>(u => { _ = SaveAsync(dirtyOnly: false); }).AddTo(Disposables);
+        SaveCommand = new ReactiveCommand<Unit>(u => { _ = SaveAsync(dirtyOnly: true, activeStandaloneTabOnly: true); }).AddTo(Disposables);
+        SaveAllCommand = new ReactiveCommand<Unit>(u => { _ = SaveAsync(dirtyOnly: false, activeStandaloneTabOnly: false); }).AddTo(Disposables);
         OpenWorldSettingsCommand = new ReactiveCommand<Unit>(u => { _ = OpenWorldSettings(); }).AddTo(Disposables);
         OpenModelListCommand = new ReactiveCommand<Unit>(u => { _ = OpenDefaultModelList(); }).AddTo(Disposables);
         OpenSoundListCommand = new ReactiveCommand<Unit>(u => { _ = OpenDefaultSoundList(); }).AddTo(Disposables);
@@ -435,19 +439,13 @@ public sealed class MainWindowViewModel : IDisposable
 
     public EditorDocumentBase? OpenStandaloneTemplateFromPath(string filePath)
     {
-        bool wasStandalone = Workspace.IsStandaloneMode.Value;
         if (!Workspace.OpenStandaloneTemplate(filePath, out bool isJunction, out string? templateKey, out _)
             || string.IsNullOrEmpty(templateKey))
         {
             return null;
         }
 
-        if (!wasStandalone)
-        {
-            DockFactory.CloseDynamicDocuments();
-            EnsureStandaloneLayout();
-        }
-
+        EnsureStandaloneLayoutAndClearWorldDocs();
         return OpenTemplateDocumentByKey(isJunction, templateKey);
     }
 
@@ -476,7 +474,6 @@ public sealed class MainWindowViewModel : IDisposable
             selected = picked;
         }
 
-        bool wasStandalone = Workspace.IsStandaloneMode.Value;
         if (!Workspace.AttachImportedStandaloneTemplates(
                 filePath,
                 selected,
@@ -489,11 +486,7 @@ public sealed class MainWindowViewModel : IDisposable
             return Array.Empty<EditorDocumentBase>();
         }
 
-        if (!wasStandalone)
-        {
-            DockFactory.CloseDynamicDocuments();
-            EnsureStandaloneLayout();
-        }
+        EnsureStandaloneLayoutAndClearWorldDocs();
 
         List<EditorDocumentBase> opened = new(imported.Count);
         foreach ((bool isJunction, string templateKey) in imported)
@@ -545,6 +538,15 @@ public sealed class MainWindowViewModel : IDisposable
         return DockFactory.OpenOrActivateDocument(
             $"Doc_SplineTemplate_{templateKey}",
             () => new SplineTemplateEditorDocumentViewModel(Workspace, templateKey));
+    }
+
+    private void EnsureStandaloneLayoutAndClearWorldDocs()
+    {
+        if (DockFactory.IsDockableVisible("ViewportDocument"))
+        {
+            DockFactory.CloseDynamicDocuments();
+            EnsureStandaloneLayout();
+        }
     }
 
     private void EnsureStandaloneLayout()
@@ -631,7 +633,7 @@ public sealed class MainWindowViewModel : IDisposable
         RefreshHeaderAndUndoState();
     }
 
-    public async Task<bool> SaveAsync(bool dirtyOnly)
+    public async Task<bool> SaveAsync(bool dirtyOnly, bool activeStandaloneTabOnly = false)
     {
         if (Workspace.IsVerificationStarting.Value)
         {
@@ -640,30 +642,181 @@ public sealed class MainWindowViewModel : IDisposable
 
         if (Workspace.IsStandaloneMode.Value)
         {
-            IReadOnlyList<WorldFileTarget> pendingTargets = Workspace.GetPendingSaveAsStandaloneTargets(dirtyOnly);
-            foreach (WorldFileTarget target in pendingTargets)
+            if (activeStandaloneTabOnly)
             {
-                (string initialDir, string suggestedFileName, string templateKey) = Workspace.GetSuggestedStandaloneSaveInfo(target);
-                string? chosenPath = await DialogService.PickSaveFileAsync(
-                    $"テンプレート '{templateKey}' を名前を付けて保存",
-                    initialDir,
-                    suggestedFileName,
-                    "テンプレート CSX",
-                    ["*.csx"]);
-
-                if (string.IsNullOrWhiteSpace(chosenPath))
+                if (!TryGetActiveStandaloneTemplate(out bool isJunction, out string templateKey)
+                    || !Workspace.TryGetStandaloneTemplateTarget(isJunction, templateKey, out WorldFileTarget activeTarget))
                 {
-                    Workspace.LastStatusMessage.Value = $"テンプレート '{templateKey}' の保存をキャンセルしました。";
+                    Workspace.LastStatusMessage.Value = "保存対象のテンプレートタブが開いていません。";
                     return false;
                 }
 
-                Workspace.AssignStandaloneSavePath(target, chosenPath);
+                bool savedSingle = await SaveSingleStandaloneTargetAsync(activeTarget);
+                RefreshHeaderAndUndoState();
+                return savedSingle;
+            }
+
+            IReadOnlyList<WorldFileTarget> pendingTargets = Workspace.GetPendingSaveAsStandaloneTargets(dirtyOnly);
+            foreach (WorldFileTarget target in pendingTargets)
+            {
+                if (!await ResolveStandaloneSaveAsPathAsync(target))
+                {
+                    return false;
+                }
             }
         }
 
         Workspace.Save(dirtyOnly);
         RefreshHeaderAndUndoState();
         return true;
+    }
+
+    private async Task<bool> SaveSingleStandaloneTargetAsync(WorldFileTarget target)
+    {
+        if (Workspace.IsStandaloneTargetPendingSaveAs(target))
+        {
+            if (!await ResolveStandaloneSaveAsPathAsync(target))
+            {
+                return false;
+            }
+
+            // Reload normalized target in case relative path changed after Save As
+            WorldProject? project = Workspace.CurrentProject.Value;
+            if (project is not null)
+            {
+                if (TryGetActiveStandaloneTemplate(out bool isJunction, out string templateKey)
+                    && Workspace.TryGetStandaloneTemplateTarget(isJunction, templateKey, out WorldFileTarget updatedTarget))
+                {
+                    target = updatedTarget;
+                }
+            }
+        }
+
+        WorldProjectSaveResult result = Workspace.SaveStandaloneTarget(target);
+        return 0 < result.WrittenFiles.Count;
+    }
+
+    private async Task<bool> ResolveStandaloneSaveAsPathAsync(WorldFileTarget target)
+    {
+        (string initialDir, string suggestedFileName, string templateKey) = Workspace.GetSuggestedStandaloneSaveInfo(target);
+        string? chosenPath = await DialogService.PickSaveFileAsync(
+            $"テンプレート '{templateKey}' を名前を付けて保存",
+            initialDir,
+            suggestedFileName,
+            "テンプレート CSX",
+            ["*.csx"]);
+
+        if (string.IsNullOrWhiteSpace(chosenPath))
+        {
+            Workspace.LastStatusMessage.Value = $"テンプレート '{templateKey}' の保存をキャンセルしました。";
+            return false;
+        }
+
+        Workspace.AssignStandaloneSavePath(target, chosenPath);
+        return true;
+    }
+
+    private bool TryGetActiveStandaloneTemplate(out bool isJunction, out string templateKey)
+    {
+        return TryExtractStandaloneTemplateIdentity(DockFactory.DocumentDock?.ActiveDockable, out isJunction, out templateKey);
+    }
+
+    private static bool TryExtractStandaloneTemplateIdentity(object? dockable, out bool isJunction, out string templateKey)
+    {
+        if (dockable is SplineTemplateEditorDocumentViewModel splineDoc)
+        {
+            isJunction = false;
+            templateKey = splineDoc.TemplateKey;
+            return true;
+        }
+
+        if (dockable is JunctionTemplateEditorDocumentViewModel junctionDoc)
+        {
+            isJunction = true;
+            templateKey = junctionDoc.TemplateKey;
+            return true;
+        }
+
+        isJunction = false;
+        templateKey = string.Empty;
+        return false;
+    }
+
+    private bool OnInterceptCloseDocument(EditorDocumentBase doc)
+    {
+        if (!Workspace.IsStandaloneMode.Value
+            || !TryExtractStandaloneTemplateIdentity(doc, out bool isJunction, out string templateKey))
+        {
+            return false;
+        }
+
+        if (!Workspace.IsStandaloneTemplateDirty(isJunction, templateKey))
+        {
+            Workspace.RemoveStandaloneTemplate(isJunction, templateKey);
+            RefreshHeaderAndUndoState();
+            return false;
+        }
+
+        _ = HandleCloseDirtyStandaloneTabAsync(doc, isJunction, templateKey);
+        return true;
+    }
+
+    private async Task HandleCloseDirtyStandaloneTabAsync(EditorDocumentBase doc, bool isJunction, string templateKey)
+    {
+        string displayTarget = Workspace.TryGetStandaloneTemplateTarget(isJunction, templateKey, out WorldFileTarget target)
+            ? target.RelativePath
+            : templateKey;
+
+        UnsavedChangesExitChoice choice;
+        if (CloseDirtyStandaloneTabPrompt is not null)
+        {
+            choice = await CloseDirtyStandaloneTabPrompt(templateKey, displayTarget);
+        }
+        else if (UnsavedChangesPrompt is not null)
+        {
+            choice = await UnsavedChangesPrompt([displayTarget]);
+        }
+        else
+        {
+            choice = UnsavedChangesExitChoice.DiscardAndExit;
+        }
+
+        switch (choice)
+        {
+            case UnsavedChangesExitChoice.SaveAndExit:
+                if (Workspace.TryGetStandaloneTemplateTarget(isJunction, templateKey, out WorldFileTarget saveTarget))
+                {
+                    if (Workspace.IsStandaloneTargetPendingSaveAs(saveTarget))
+                    {
+                        if (!await ResolveStandaloneSaveAsPathAsync(saveTarget))
+                        {
+                            return;
+                        }
+
+                        if (!Workspace.TryGetStandaloneTemplateTarget(isJunction, templateKey, out saveTarget))
+                        {
+                            return;
+                        }
+                    }
+
+                    WorldProjectSaveResult res = Workspace.SaveStandaloneTarget(saveTarget);
+                    if (res.WrittenFiles.Count == 0)
+                    {
+                        return;
+                    }
+                }
+
+                Workspace.RemoveStandaloneTemplate(isJunction, templateKey);
+                DockFactory.ForceCloseDocument(doc);
+                RefreshHeaderAndUndoState();
+                break;
+
+            case UnsavedChangesExitChoice.DiscardAndExit:
+                Workspace.RemoveStandaloneTemplate(isJunction, templateKey);
+                DockFactory.ForceCloseDocument(doc);
+                RefreshHeaderAndUndoState();
+                break;
+        }
     }
 
     public bool ShouldConfirmExit()
@@ -729,7 +882,7 @@ public sealed class MainWindowViewModel : IDisposable
             case EditorGlobalShortcut.Save:
                 if (CanRunWorkspaceActions.Value)
                 {
-                    _ = SaveAsync(dirtyOnly: true);
+                    _ = SaveAsync(dirtyOnly: true, activeStandaloneTabOnly: true);
                 }
 
                 break;
@@ -737,7 +890,7 @@ public sealed class MainWindowViewModel : IDisposable
             case EditorGlobalShortcut.SaveAll:
                 if (CanRunWorkspaceActions.Value)
                 {
-                    _ = SaveAsync(dirtyOnly: false);
+                    _ = SaveAsync(dirtyOnly: false, activeStandaloneTabOnly: false);
                 }
 
                 break;

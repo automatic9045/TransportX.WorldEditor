@@ -1433,6 +1433,20 @@ public static class WorldProjectStorage
             }
         }
 
+        return SaveStandaloneTargets(project, targets);
+    }
+
+    /// <summary>
+    /// Saves a single standalone template target without touching other open standalone templates.
+    /// </summary>
+    public static WorldProjectSaveResult SaveStandaloneTemplate(WorldProject project, WorldFileTarget target)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+        return SaveStandaloneTargets(project, [target]);
+    }
+
+    private static WorldProjectSaveResult SaveStandaloneTargets(WorldProject project, IReadOnlyList<WorldFileTarget> targets)
+    {
         List<string> written = new();
         List<string> skipped = new();
 

@@ -131,12 +131,30 @@ public partial class App : Application
                 return await dialog.ShowDialog<IReadOnlyList<StandaloneImportCandidate>?>(mainWindow);
             }
 
+            async Task<UnsavedChangesExitChoice> PromptCloseDirtyStandaloneTabAsync(string templateKey, string fileLabel)
+            {
+                if (mainWindow is null)
+                {
+                    return UnsavedChangesExitChoice.Cancel;
+                }
+
+                UnsavedChangesDialogWindow dialog = new();
+                dialog.ConfigurePrompt(
+                    "未保存の変更を破棄しますか？",
+                    $"テンプレート '{templateKey}' に未保存の変更があります。タブを閉じると未保存の変更は破棄されます。",
+                    "保存して閉じる",
+                    "変更を破棄して閉じる");
+                dialog.SetDirtyFiles([fileLabel]);
+                return await dialog.ShowDialog<UnsavedChangesExitChoice>(mainWindow);
+            }
+
             MainWindowViewModel mainViewModel = new(
                 dialogService,
                 PromptNewWorldAsync,
                 null,
                 PromptImportWorldAsync,
-                PromptSelectImportTemplatesAsync);
+                PromptSelectImportTemplatesAsync,
+                PromptCloseDirtyStandaloneTabAsync);
             mainWindow = new MainWindow
             {
                 DataContext = mainViewModel,

@@ -10,6 +10,7 @@
         CanResize="False">
   <Grid RowDefinitions="Auto,*,Auto" Margin="16" RowSpacing="10">
     <TextBlock Grid.Row="0"
+               x:Name="HeaderTextBlock"
                Text="未保存の変更があります。終了する前に変更を保存しますか？"
                FontWeight="SemiBold"
                FontSize="13.5"
@@ -32,13 +33,15 @@
                 Orientation="Horizontal"
                 HorizontalAlignment="Right"
                 Spacing="8">
-      <Button Content="保存して終了"
+      <Button x:Name="SaveButton"
+              Content="保存して終了"
               IsDefault="True"
               Background="#0E639C"
               Foreground="#FFFFFF"
               Padding="12,5"
               Click="OnSaveAndExitClicked" />
-      <Button Content="保存せず終了"
+      <Button x:Name="DiscardButton"
+              Content="保存せず終了"
               Padding="12,5"
               Click="OnDiscardAndExitClicked" />
       <Button Content="キャンセル"
