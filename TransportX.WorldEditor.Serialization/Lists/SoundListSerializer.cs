@@ -47,12 +47,18 @@ public static class SoundListSerializer
     {
         ArgumentNullException.ThrowIfNull(document);
 
-        StringBuilder sb = new StringBuilder();
+        StringBuilder sb = new();
         foreach (SoundListEntry entry in document.Entries)
         {
-            sb.Append(entry.Key).Append('\t').Append(entry.RelativePath).Append('\n');
+            sb.Append(FormatEntryLine(entry)).Append('\n');
         }
 
         return sb.ToString();
+    }
+
+    public static string FormatEntryLine(SoundListEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        return $"{entry.Key}\t{entry.RelativePath}";
     }
 }

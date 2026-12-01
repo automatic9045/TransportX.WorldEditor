@@ -87,23 +87,10 @@ public sealed class ModelListRowViewModel : INotifyPropertyChanged
 /// Document ViewModel for editing <c>Models.txt</c> model/collider records with Undo/Redo
 /// and TransportX specification validation (<c>$ConvexHull</c> no-parens, <c>NONE</c> guards).
 /// </summary>
-public sealed class ModelListEditorDocumentViewModel : EditorDocumentBase
+public sealed class ModelListEditorDocumentViewModel : AssetListEditorDocumentViewModelBase<ModelListEntry, ModelListRowViewModel>
 {
-    private readonly WorldWorkspaceService Workspace;
-    private readonly IFileDialogService DialogService;
-    private readonly string DocumentKey;
-    private bool IsSyncing;
-    private bool IsUpdatingList;
-    private bool IsCommitting;
-
     public IReadOnlyList<ModelColliderKind> ColliderKinds { get; } = Enum.GetValues<ModelColliderKind>();
 
-    public ObservableCollection<ModelListRowViewModel> Entries { get; } = new ObservableCollection<ModelListRowViewModel>();
-    public BindableReactiveProperty<ModelListRowViewModel?> SelectedRow { get; }
-
-    public BindableReactiveProperty<bool> HasSelection { get; }
-    public BindableReactiveProperty<bool> HasNoEntries { get; }
-    public BindableReactiveProperty<string> EntryKey { get; }
     public BindableReactiveProperty<bool> IsNoneModel { get; }
     public BindableReactiveProperty<string> ModelPath { get; }
     public BindableReactiveProperty<bool> DisableLeftHanded { get; }
@@ -137,13 +124,9 @@ public sealed class ModelListEditorDocumentViewModel : EditorDocumentBase
     public BindableReactiveProperty<decimal?> SpringFrequency { get; }
     public BindableReactiveProperty<decimal?> SpringDampingRatio { get; }
 
-    public BindableReactiveProperty<string> LiveTsvPreview { get; }
-
     public ReactiveCommand<Unit> AddEntryCommand { get; }
     public ReactiveCommand<Unit> DuplicateEntryCommand { get; }
     public ReactiveCommand<Unit> RemoveEntryCommand { get; }
-    public ReactiveCommand<Unit> MoveUpCommand { get; }
-    public ReactiveCommand<Unit> MoveDownCommand { get; }
     public ReactiveCommand<Unit> BrowseModelPathCommand { get; }
     public ReactiveCommand<Unit> BrowseCollisionPathCommand { get; }
 
@@ -151,22 +134,8 @@ public sealed class ModelListEditorDocumentViewModel : EditorDocumentBase
         WorldWorkspaceService workspace,
         IFileDialogService dialogService,
         string documentKey)
+        : base(workspace, dialogService, documentKey, "Doc_Models_", WorldFileKind.ModelsTxt)
     {
-        ArgumentNullException.ThrowIfNull(workspace);
-        ArgumentNullException.ThrowIfNull(dialogService);
-        ArgumentNullException.ThrowIfNull(documentKey);
-
-        Workspace = workspace;
-        DialogService = dialogService;
-        DocumentKey = WorldProject.NormalizeRelativePath(documentKey);
-        Id = $"Doc_Models_{DocumentKey}";
-        Title = Path.GetFileName(DocumentKey);
-
-        SelectedRow = new BindableReactiveProperty<ModelListRowViewModel?>(null).AddTo(Disposables);
-        HasSelection = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
-        HasNoEntries = new BindableReactiveProperty<bool>(true).AddTo(Disposables);
-
-        EntryKey = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
         IsNoneModel = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
         ModelPath = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
         DisableLeftHanded = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
@@ -200,16 +169,6 @@ public sealed class ModelListEditorDocumentViewModel : EditorDocumentBase
         SpringFrequency = new BindableReactiveProperty<decimal?>(30.0m).AddTo(Disposables);
         SpringDampingRatio = new BindableReactiveProperty<decimal?>(1.0m).AddTo(Disposables);
 
-        LiveTsvPreview = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
-
-        SelectedRow.Subscribe(_ =>
-        {
-            if (!IsUpdatingList)
-            {
-                SyncInspectorFromSelection();
-            }
-        }).AddTo(Disposables);
-
         HookFieldCommit(EntryKey);
         HookFieldCommit(IsNoneModel);
         HookFieldCommit(ModelPath);
@@ -236,29 +195,10 @@ public sealed class ModelListEditorDocumentViewModel : EditorDocumentBase
         AddEntryCommand = new ReactiveCommand<Unit>(_ => AddNewEntry()).AddTo(Disposables);
         DuplicateEntryCommand = new ReactiveCommand<Unit>(_ => DuplicateSelectedEntry()).AddTo(Disposables);
         RemoveEntryCommand = new ReactiveCommand<Unit>(_ => RemoveSelectedEntry()).AddTo(Disposables);
-        MoveUpCommand = new ReactiveCommand<Unit>(_ => MoveSelectedEntry(-1)).AddTo(Disposables);
-        MoveDownCommand = new ReactiveCommand<Unit>(_ => MoveSelectedEntry(1)).AddTo(Disposables);
         BrowseModelPathCommand = new ReactiveCommand<Unit>(u => { _ = BrowseModelFileAsync(isCollision: false); }).AddTo(Disposables);
         BrowseCollisionPathCommand = new ReactiveCommand<Unit>(u => { _ = BrowseModelFileAsync(isCollision: true); }).AddTo(Disposables);
 
-        Workspace.ProjectRevision.Subscribe(_ => SyncListFromModel()).AddTo(Disposables);
-        SyncListFromModel();
-        BindDirtyTitle(
-            Workspace,
-            Path.GetFileName(DocumentKey),
-            (_, target) => target.Kind == WorldFileKind.ModelsTxt
-                && string.Equals(WorldProject.NormalizeRelativePath(target.RelativePath), DocumentKey, StringComparison.OrdinalIgnoreCase));
-    }
-
-    private void HookFieldCommit<T>(BindableReactiveProperty<T> prop)
-    {
-        prop.Skip(1).Subscribe(_ =>
-        {
-            if (!IsSyncing)
-            {
-                CommitInspectorToModel();
-            }
-        }).AddTo(Disposables);
+        InitializeListEditor();
     }
 
     private ModelListDocument? GetDocument()
@@ -359,7 +299,7 @@ public sealed class ModelListEditorDocumentViewModel : EditorDocumentBase
             () => doc.Entries.Insert(idx, removed)));
     }
 
-    private void MoveSelectedEntry(int delta)
+    protected override void MoveSelectedEntry(int delta)
     {
         ModelListDocument? doc = GetDocument();
         ModelListRowViewModel? selected = SelectedRow.Value;
@@ -369,30 +309,12 @@ public sealed class ModelListEditorDocumentViewModel : EditorDocumentBase
         }
 
         int oldIndex = doc.Entries.IndexOf(selected.Entry);
-        int newIndex = oldIndex + delta;
-        if (oldIndex < 0 || newIndex < 0 || doc.Entries.Count <= newIndex)
+        if (oldIndex < 0)
         {
             return;
         }
 
-        ModelListEntry moved = selected.Entry;
-        WorldFileTarget target = new WorldFileTarget(WorldFileKind.ModelsTxt, DocumentKey);
-        Workspace.Execute(new DelegateEditorCommand(
-            $"モデル '{moved.Key}' の定義順を変更",
-            InvalidationScope.FullRebuild,
-            target,
-            () =>
-            {
-                doc.Entries.RemoveAt(oldIndex);
-                doc.Entries.Insert(newIndex, moved);
-            },
-            () =>
-            {
-                doc.Entries.RemoveAt(newIndex);
-                doc.Entries.Insert(oldIndex, moved);
-            }));
-
-        SelectedRow.Value = Entries.FirstOrDefault(r => ReferenceEquals(r.Entry, moved));
+        ExecuteMoveEntry(doc.Entries, oldIndex, delta, $"モデル '{selected.Entry.Key}' の定義順を変更");
     }
 
     private async Task BrowseModelFileAsync(bool isCollision)
@@ -428,7 +350,7 @@ public sealed class ModelListEditorDocumentViewModel : EditorDocumentBase
         }
     }
 
-    private void CommitInspectorToModel()
+    protected override void CommitEdit()
     {
         ModelListDocument? doc = GetDocument();
         ModelListRowViewModel? selected = SelectedRow.Value;
@@ -527,7 +449,7 @@ public sealed class ModelListEditorDocumentViewModel : EditorDocumentBase
         };
     }
 
-    private void SyncListFromModel()
+    protected override void SyncListFromModel()
     {
         ModelListEntry? previouslySelectedEntry = SelectedRow.Value?.Entry;
         ModelListDocument? doc = GetDocument();
@@ -600,7 +522,7 @@ public sealed class ModelListEditorDocumentViewModel : EditorDocumentBase
         }
     }
 
-    private void SyncInspectorFromSelection()
+    protected override void SyncInspectorFromSelection()
     {
         IsSyncing = true;
         try

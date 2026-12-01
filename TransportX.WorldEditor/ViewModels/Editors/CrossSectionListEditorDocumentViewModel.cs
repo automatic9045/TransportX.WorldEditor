@@ -106,35 +106,21 @@ public sealed class CrossSectionListRowViewModel : INotifyPropertyChanged
 /// Document ViewModel for editing <c>CrossSections.txt</c> cross-section lists with Undo/Redo,
 /// TSV line preview, XML import/browse helpers, and quick navigation into <see cref="CrossSectionEditorDocumentViewModel"/>.
 /// </summary>
-public sealed class CrossSectionListEditorDocumentViewModel : EditorDocumentBase
+public sealed class CrossSectionListEditorDocumentViewModel : AssetListEditorDocumentViewModelBase<CrossSectionListEntry, CrossSectionListRowViewModel>
 {
-    private readonly WorldWorkspaceService Workspace;
-    private readonly IFileDialogService DialogService;
-    private readonly string DocumentKey;
     private readonly Action<string>? OpenCrossSectionCallback;
     private readonly Action<string>? CrossSectionRemovedCallback;
-    private bool IsSyncing;
-    private bool IsUpdatingList;
-    private bool IsCommitting;
 
-    public ObservableCollection<CrossSectionListRowViewModel> Entries { get; } = new();
-    public BindableReactiveProperty<CrossSectionListRowViewModel?> SelectedRow { get; }
-    public BindableReactiveProperty<bool> HasSelection { get; }
-    public BindableReactiveProperty<bool> HasNoEntries { get; }
-    public BindableReactiveProperty<string> EntryKey { get; }
     public BindableReactiveProperty<string> EntryPath { get; }
     public BindableReactiveProperty<string> ResolvedWorldPathText { get; }
     public BindableReactiveProperty<string> DocumentSummaryText { get; }
     public BindableReactiveProperty<bool> HasKeyWarning { get; }
     public BindableReactiveProperty<string> KeyWarningText { get; }
-    public BindableReactiveProperty<string> LiveTsvPreview { get; }
 
     public ReactiveCommand<Unit> AddEntryCommand { get; }
     public ReactiveCommand<Unit> ImportXmlEntriesCommand { get; }
     public ReactiveCommand<Unit> DuplicateEntryCommand { get; }
     public ReactiveCommand<Unit> RemoveEntryCommand { get; }
-    public ReactiveCommand<Unit> MoveUpCommand { get; }
-    public ReactiveCommand<Unit> MoveDownCommand { get; }
     public ReactiveCommand<Unit> BrowseXmlPathCommand { get; }
     public ReactiveCommand<Unit> OpenCrossSectionEditorCommand { get; }
 
@@ -144,70 +130,28 @@ public sealed class CrossSectionListEditorDocumentViewModel : EditorDocumentBase
         string documentKey,
         Action<string>? openCrossSectionCallback = null,
         Action<string>? crossSectionRemovedCallback = null)
+        : base(workspace, dialogService, documentKey, "Doc_CrossSections_", WorldFileKind.CrossSectionsTxt)
     {
-        ArgumentNullException.ThrowIfNull(workspace);
-        ArgumentNullException.ThrowIfNull(dialogService);
-        ArgumentNullException.ThrowIfNull(documentKey);
-
-        Workspace = workspace;
-        DialogService = dialogService;
-        DocumentKey = WorldProject.NormalizeRelativePath(documentKey);
         OpenCrossSectionCallback = openCrossSectionCallback;
         CrossSectionRemovedCallback = crossSectionRemovedCallback;
-        Id = $"Doc_CrossSections_{DocumentKey}";
-        Title = Path.GetFileName(DocumentKey);
 
-        SelectedRow = new BindableReactiveProperty<CrossSectionListRowViewModel?>(null).AddTo(Disposables);
-        HasSelection = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
-        HasNoEntries = new BindableReactiveProperty<bool>(true).AddTo(Disposables);
-        EntryKey = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
         EntryPath = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
         ResolvedWorldPathText = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
         DocumentSummaryText = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
         HasKeyWarning = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
         KeyWarningText = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
-        LiveTsvPreview = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
 
-        SelectedRow.Subscribe(_ =>
-        {
-            if (!IsUpdatingList)
-            {
-                SyncInspectorFromSelection();
-            }
-        }).AddTo(Disposables);
-
-        EntryKey.Skip(1).Subscribe(_ =>
-        {
-            if (!IsSyncing)
-            {
-                CommitEdit();
-            }
-        }).AddTo(Disposables);
-
-        EntryPath.Skip(1).Subscribe(_ =>
-        {
-            if (!IsSyncing)
-            {
-                CommitEdit();
-            }
-        }).AddTo(Disposables);
+        HookFieldCommit(EntryKey);
+        HookFieldCommit(EntryPath);
 
         AddEntryCommand = new ReactiveCommand<Unit>(_ => AddNewEntry()).AddTo(Disposables);
         ImportXmlEntriesCommand = new ReactiveCommand<Unit>(u => { _ = ImportXmlEntriesAsync(); }).AddTo(Disposables);
         DuplicateEntryCommand = new ReactiveCommand<Unit>(_ => DuplicateSelectedEntry()).AddTo(Disposables);
         RemoveEntryCommand = new ReactiveCommand<Unit>(_ => RemoveSelectedEntry()).AddTo(Disposables);
-        MoveUpCommand = new ReactiveCommand<Unit>(_ => MoveSelectedEntry(-1)).AddTo(Disposables);
-        MoveDownCommand = new ReactiveCommand<Unit>(_ => MoveSelectedEntry(1)).AddTo(Disposables);
         BrowseXmlPathCommand = new ReactiveCommand<Unit>(u => { _ = BrowseXmlFileAsync(); }).AddTo(Disposables);
         OpenCrossSectionEditorCommand = new ReactiveCommand<Unit>(_ => OpenSelectedCrossSection()).AddTo(Disposables);
 
-        Workspace.ProjectRevision.Subscribe(_ => SyncFromModel()).AddTo(Disposables);
-        SyncFromModel();
-        BindDirtyTitle(
-            Workspace,
-            Path.GetFileName(DocumentKey),
-            (_, target) => target.Kind == WorldFileKind.CrossSectionsTxt
-                && string.Equals(WorldProject.NormalizeRelativePath(target.RelativePath), DocumentKey, StringComparison.OrdinalIgnoreCase));
+        InitializeListEditor();
     }
 
     public int ImportXmlFiles(IReadOnlyList<string> filePaths)
@@ -520,43 +464,17 @@ public sealed class CrossSectionListEditorDocumentViewModel : EditorDocumentBase
         }
     }
 
-    private void MoveSelectedEntry(int delta)
+    protected override void MoveSelectedEntry(int delta)
     {
         CrossSectionListDocument? doc = GetDocument();
         CrossSectionListRowViewModel? selected = SelectedRow.Value;
-        if (doc is null || selected is null)
+        if (doc is null || selected is null || selected.Index < 0 || doc.Entries.Count <= selected.Index)
         {
             return;
         }
 
-        int oldIndex = selected.Index;
-        int newIndex = oldIndex + delta;
-        if (oldIndex < 0 || doc.Entries.Count <= oldIndex || newIndex < 0 || doc.Entries.Count <= newIndex)
-        {
-            return;
-        }
-
-        CrossSectionListEntry moved = doc.Entries[oldIndex];
-        WorldFileTarget target = new(WorldFileKind.CrossSectionsTxt, DocumentKey);
-        Workspace.Execute(new DelegateEditorCommand(
-            $"断面 '{moved.Key}' の定義順を変更",
-            InvalidationScope.FullRebuild,
-            target,
-            () =>
-            {
-                doc.Entries.RemoveAt(oldIndex);
-                doc.Entries.Insert(newIndex, moved);
-            },
-            () =>
-            {
-                doc.Entries.RemoveAt(newIndex);
-                doc.Entries.Insert(oldIndex, moved);
-            }));
-
-        if (0 <= newIndex && newIndex < Entries.Count)
-        {
-            SelectedRow.Value = Entries[newIndex];
-        }
+        CrossSectionListEntry moved = doc.Entries[selected.Index];
+        ExecuteMoveEntry(doc.Entries, selected.Index, delta, $"断面 '{moved.Key}' の定義順を変更");
     }
 
     private async Task ImportXmlEntriesAsync()
@@ -621,7 +539,7 @@ public sealed class CrossSectionListEditorDocumentViewModel : EditorDocumentBase
         }
     }
 
-    private void CommitEdit()
+    protected override void CommitEdit()
     {
         WorldProject? project = Workspace.CurrentProject.Value;
         CrossSectionListDocument? doc = GetDocument();
@@ -757,7 +675,7 @@ public sealed class CrossSectionListEditorDocumentViewModel : EditorDocumentBase
         }
     }
 
-    private void SyncFromModel()
+    protected override void SyncListFromModel()
     {
         int prevIndex = SelectedRow.Value?.Index ?? -1;
         WorldProject? project = Workspace.CurrentProject.Value;
@@ -814,7 +732,7 @@ public sealed class CrossSectionListEditorDocumentViewModel : EditorDocumentBase
         }
     }
 
-    private void SyncInspectorFromSelection()
+    protected override void SyncInspectorFromSelection()
     {
         IsSyncing = true;
         try

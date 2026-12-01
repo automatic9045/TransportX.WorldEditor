@@ -1,5 +1,4 @@
 using System;
-using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
@@ -9,8 +8,9 @@ using R3;
 using TransportX.WorldEditor.Core.Commands;
 using TransportX.WorldEditor.Core.Models;
 using TransportX.WorldEditor.Core.Models.Assets;
+using TransportX.WorldEditor.Serialization.Lists;
+using TransportX.WorldEditor.Serialization.Storage;
 using TransportX.WorldEditor.Services;
-using TransportX.WorldEditor.ViewModels.Dock;
 
 namespace TransportX.WorldEditor.ViewModels.Editors;
 
@@ -73,74 +73,35 @@ public sealed class SoundListRowViewModel : INotifyPropertyChanged
 }
 
 /// <summary>
-/// Document ViewModel for editing <c>Sounds.txt</c> sound asset lists with file existence check and Undo/Redo.
+/// Document ViewModel for editing <c>Sounds.txt</c> sound asset lists with file existence check,
+/// duplicate, live TSV preview, and Undo/Redo.
 /// </summary>
-public sealed class SoundListEditorDocumentViewModel : EditorDocumentBase
+public sealed class SoundListEditorDocumentViewModel : AssetListEditorDocumentViewModelBase<SoundListEntry, SoundListRowViewModel>
 {
-    private readonly WorldWorkspaceService Workspace;
-    private readonly IFileDialogService DialogService;
-    private readonly string DocumentKey;
-    private bool IsSyncing;
-    private bool IsUpdatingList;
-    private bool IsCommitting;
-
-    public ObservableCollection<SoundListRowViewModel> Entries { get; } = new ObservableCollection<SoundListRowViewModel>();
-    public BindableReactiveProperty<SoundListRowViewModel?> SelectedRow { get; }
-    public BindableReactiveProperty<bool> HasSelection { get; }
-    public BindableReactiveProperty<bool> HasNoEntries { get; }
-    public BindableReactiveProperty<string> EntryKey { get; }
     public BindableReactiveProperty<string> EntryPath { get; }
 
     public ReactiveCommand<Unit> AddCommand { get; }
+    public ReactiveCommand<Unit> DuplicateCommand { get; }
     public ReactiveCommand<Unit> RemoveCommand { get; }
-    public ReactiveCommand<Unit> MoveUpCommand { get; }
-    public ReactiveCommand<Unit> MoveDownCommand { get; }
     public ReactiveCommand<Unit> BrowseFileCommand { get; }
 
     public SoundListEditorDocumentViewModel(
         WorldWorkspaceService workspace,
         IFileDialogService dialogService,
         string documentKey)
+        : base(workspace, dialogService, documentKey, "Doc_Sounds_", WorldFileKind.SoundsTxt)
     {
-        ArgumentNullException.ThrowIfNull(workspace);
-        ArgumentNullException.ThrowIfNull(dialogService);
-        ArgumentNullException.ThrowIfNull(documentKey);
-
-        Workspace = workspace;
-        DialogService = dialogService;
-        DocumentKey = WorldProject.NormalizeRelativePath(documentKey);
-        Id = $"Doc_Sounds_{DocumentKey}";
-        Title = Path.GetFileName(DocumentKey);
-
-        SelectedRow = new BindableReactiveProperty<SoundListRowViewModel?>(null).AddTo(Disposables);
-        HasSelection = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
-        HasNoEntries = new BindableReactiveProperty<bool>(true).AddTo(Disposables);
-        EntryKey = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
         EntryPath = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
 
-        SelectedRow.Subscribe(_ =>
-        {
-            if (!IsUpdatingList)
-            {
-                SyncInspectorFromSelection();
-            }
-        }).AddTo(Disposables);
-        EntryKey.Skip(1).Subscribe(_ => { if (!IsSyncing) CommitEdit(); }).AddTo(Disposables);
-        EntryPath.Skip(1).Subscribe(_ => { if (!IsSyncing) CommitEdit(); }).AddTo(Disposables);
+        HookFieldCommit(EntryKey);
+        HookFieldCommit(EntryPath);
 
         AddCommand = new ReactiveCommand<Unit>(_ => AddEntry()).AddTo(Disposables);
+        DuplicateCommand = new ReactiveCommand<Unit>(_ => DuplicateEntry()).AddTo(Disposables);
         RemoveCommand = new ReactiveCommand<Unit>(_ => RemoveEntry()).AddTo(Disposables);
-        MoveUpCommand = new ReactiveCommand<Unit>(_ => MoveSelectedEntry(-1)).AddTo(Disposables);
-        MoveDownCommand = new ReactiveCommand<Unit>(_ => MoveSelectedEntry(1)).AddTo(Disposables);
         BrowseFileCommand = new ReactiveCommand<Unit>(u => { _ = BrowseSoundFileAsync(); }).AddTo(Disposables);
 
-        Workspace.ProjectRevision.Subscribe(_ => SyncFromModel()).AddTo(Disposables);
-        SyncFromModel();
-        BindDirtyTitle(
-            Workspace,
-            Path.GetFileName(DocumentKey),
-            (_, target) => target.Kind == WorldFileKind.SoundsTxt
-                && string.Equals(WorldProject.NormalizeRelativePath(target.RelativePath), DocumentKey, StringComparison.OrdinalIgnoreCase));
+        InitializeListEditor();
     }
 
     private SoundListDocument? GetDocument()
@@ -158,8 +119,15 @@ public sealed class SoundListEditorDocumentViewModel : EditorDocumentBase
         }
 
         int n = doc.Entries.Count + 1;
-        SoundListEntry entry = new SoundListEntry($"Sound_{n:D3}", $"Sounds/Sound_{n:D3}.wav");
-        WorldFileTarget target = new WorldFileTarget(WorldFileKind.SoundsTxt, DocumentKey);
+        string key = $"Sound_{n:D3}";
+        while (doc.Entries.Any(e => string.Equals(e.Key, key, StringComparison.Ordinal)))
+        {
+            n++;
+            key = $"Sound_{n:D3}";
+        }
+
+        SoundListEntry entry = new(key, $"Sounds/{key}.wav");
+        WorldFileTarget target = CreateFileTarget();
         Workspace.Execute(new DelegateEditorCommand(
             $"サウンド '{entry.Key}' を追加",
             InvalidationScope.FullRebuild,
@@ -168,6 +136,40 @@ public sealed class SoundListEditorDocumentViewModel : EditorDocumentBase
             () => doc.Entries.Remove(entry)));
 
         SelectedRow.Value = Entries.LastOrDefault();
+    }
+
+    private void DuplicateEntry()
+    {
+        SoundListDocument? doc = GetDocument();
+        SoundListRowViewModel? selected = SelectedRow.Value;
+        if (doc is null || selected is null || selected.Index < 0 || doc.Entries.Count <= selected.Index)
+        {
+            return;
+        }
+
+        SoundListEntry source = doc.Entries[selected.Index];
+        string copyKey = $"{source.Key}_Copy";
+        int suffix = 2;
+        while (doc.Entries.Any(e => string.Equals(e.Key, copyKey, StringComparison.Ordinal)))
+        {
+            copyKey = $"{source.Key}_Copy{suffix}";
+            suffix++;
+        }
+
+        SoundListEntry copy = new(copyKey, source.RelativePath);
+        int insertAt = selected.Index + 1;
+        WorldFileTarget target = CreateFileTarget();
+        Workspace.Execute(new DelegateEditorCommand(
+            $"サウンド '{source.Key}' を複製",
+            InvalidationScope.FullRebuild,
+            target,
+            () => doc.Entries.Insert(insertAt, copy),
+            () => doc.Entries.RemoveAt(insertAt)));
+
+        if (0 <= insertAt && insertAt < Entries.Count)
+        {
+            SelectedRow.Value = Entries[insertAt];
+        }
     }
 
     private void RemoveEntry()
@@ -181,7 +183,7 @@ public sealed class SoundListEditorDocumentViewModel : EditorDocumentBase
 
         int idx = selected.Index;
         SoundListEntry removed = doc.Entries[idx];
-        WorldFileTarget target = new WorldFileTarget(WorldFileKind.SoundsTxt, DocumentKey);
+        WorldFileTarget target = CreateFileTarget();
         Workspace.Execute(new DelegateEditorCommand(
             $"サウンド '{removed.Key}' を削除",
             InvalidationScope.FullRebuild,
@@ -190,46 +192,20 @@ public sealed class SoundListEditorDocumentViewModel : EditorDocumentBase
             () => doc.Entries.Insert(idx, removed)));
     }
 
-    private void MoveSelectedEntry(int delta)
+    protected override void MoveSelectedEntry(int delta)
     {
         SoundListDocument? doc = GetDocument();
         SoundListRowViewModel? selected = SelectedRow.Value;
-        if (doc is null || selected is null)
+        if (doc is null || selected is null || selected.Index < 0 || doc.Entries.Count <= selected.Index)
         {
             return;
         }
 
-        int oldIndex = selected.Index;
-        int newIndex = oldIndex + delta;
-        if (oldIndex < 0 || doc.Entries.Count <= oldIndex || newIndex < 0 || doc.Entries.Count <= newIndex)
-        {
-            return;
-        }
-
-        SoundListEntry moved = doc.Entries[oldIndex];
-        WorldFileTarget target = new WorldFileTarget(WorldFileKind.SoundsTxt, DocumentKey);
-        Workspace.Execute(new DelegateEditorCommand(
-            $"サウンド '{moved.Key}' の定義順を変更",
-            InvalidationScope.FullRebuild,
-            target,
-            () =>
-            {
-                doc.Entries.RemoveAt(oldIndex);
-                doc.Entries.Insert(newIndex, moved);
-            },
-            () =>
-            {
-                doc.Entries.RemoveAt(newIndex);
-                doc.Entries.Insert(oldIndex, moved);
-            }));
-
-        if (0 <= newIndex && newIndex < Entries.Count)
-        {
-            SelectedRow.Value = Entries[newIndex];
-        }
+        SoundListEntry moved = doc.Entries[selected.Index];
+        ExecuteMoveEntry(doc.Entries, selected.Index, delta, $"サウンド '{moved.Key}' の定義順を変更");
     }
 
-    private void CommitEdit()
+    protected override void CommitEdit()
     {
         SoundListDocument? doc = GetDocument();
         SoundListRowViewModel? selected = SelectedRow.Value;
@@ -240,15 +216,14 @@ public sealed class SoundListEditorDocumentViewModel : EditorDocumentBase
 
         int idx = selected.Index;
         SoundListEntry oldEntry = doc.Entries[idx];
-        SoundListEntry newEntry = new SoundListEntry(EntryKey.Value.Trim(), EntryPath.Value.Trim());
+        SoundListEntry newEntry = new(EntryKey.Value.Trim(), EntryPath.Value.Trim());
         if (oldEntry == newEntry)
         {
             return;
         }
 
-        WorldFileTarget target = new WorldFileTarget(WorldFileKind.SoundsTxt, DocumentKey);
-        IsCommitting = true;
-        try
+        WorldFileTarget target = CreateFileTarget();
+        ExecuteCommit(() =>
         {
             Workspace.Execute(new DelegateEditorCommand(
                 $"サウンド '{oldEntry.Key}' を編集",
@@ -256,11 +231,7 @@ public sealed class SoundListEditorDocumentViewModel : EditorDocumentBase
                 target,
                 () => doc.Entries[idx] = newEntry,
                 () => doc.Entries[idx] = oldEntry));
-        }
-        finally
-        {
-            IsCommitting = false;
-        }
+        });
     }
 
     private async Task BrowseSoundFileAsync()
@@ -272,7 +243,7 @@ public sealed class SoundListEditorDocumentViewModel : EditorDocumentBase
             return;
         }
 
-        string listDir = Path.GetDirectoryName(Path.Combine(project.WorldDirectory, doc.RelativePath)) ?? project.WorldDirectory;
+        string listDir = WorldProjectStorage.GetListDirectory(project.WorldDirectory, doc.RelativePath);
         string? picked = await DialogService.PickAssetFileAsync(
             "サウンドファイルを選択",
             listDir,
@@ -285,14 +256,14 @@ public sealed class SoundListEditorDocumentViewModel : EditorDocumentBase
         }
     }
 
-    private void SyncFromModel()
+    protected override void SyncListFromModel()
     {
         int prevIndex = SelectedRow.Value?.Index ?? -1;
         WorldProject? project = Workspace.CurrentProject.Value;
         SoundListDocument? doc = GetDocument();
 
         string? listDir = project is not null && doc is not null
-            ? Path.GetDirectoryName(Path.Combine(project.WorldDirectory, doc.RelativePath)) ?? project.WorldDirectory
+            ? WorldProjectStorage.GetListDirectory(project.WorldDirectory, doc.RelativePath)
             : null;
 
         if (project is not null && doc is not null && listDir is not null && Entries.Count == doc.Entries.Count)
@@ -300,14 +271,14 @@ public sealed class SoundListEditorDocumentViewModel : EditorDocumentBase
             for (int i = 0; i < doc.Entries.Count; i++)
             {
                 SoundListEntry entry = doc.Entries[i];
-                bool exists = File.Exists(Path.GetFullPath(Path.Combine(listDir, entry.RelativePath)));
+                bool exists = !string.IsNullOrWhiteSpace(entry.RelativePath)
+                    && File.Exists(Path.GetFullPath(Path.Combine(listDir, entry.RelativePath)));
                 Entries[i].Update(i, entry.Key, entry.RelativePath, exists);
             }
         }
         else
         {
-            IsUpdatingList = true;
-            try
+            RunUpdatingList(() =>
             {
                 Entries.Clear();
                 if (project is not null && doc is not null && listDir is not null)
@@ -315,7 +286,8 @@ public sealed class SoundListEditorDocumentViewModel : EditorDocumentBase
                     for (int i = 0; i < doc.Entries.Count; i++)
                     {
                         SoundListEntry entry = doc.Entries[i];
-                        bool exists = File.Exists(Path.GetFullPath(Path.Combine(listDir, entry.RelativePath)));
+                        bool exists = !string.IsNullOrWhiteSpace(entry.RelativePath)
+                            && File.Exists(Path.GetFullPath(Path.Combine(listDir, entry.RelativePath)));
                         Entries.Add(new SoundListRowViewModel(i, entry.Key, entry.RelativePath, exists));
                     }
                 }
@@ -323,25 +295,25 @@ public sealed class SoundListEditorDocumentViewModel : EditorDocumentBase
                 SelectedRow.Value = 0 <= prevIndex && prevIndex < Entries.Count
                     ? Entries[prevIndex]
                     : Entries.FirstOrDefault();
-            }
-            finally
-            {
-                IsUpdatingList = false;
-            }
+            });
         }
 
         HasNoEntries.Value = Entries.Count == 0;
 
-        if (!IsCommitting)
+        if (IsCommitting && doc is not null && SelectedRow.Value is SoundListRowViewModel activeRow
+            && 0 <= activeRow.Index && activeRow.Index < doc.Entries.Count)
+        {
+            LiveTsvPreview.Value = SoundListSerializer.FormatEntryLine(doc.Entries[activeRow.Index]);
+        }
+        else if (!IsCommitting)
         {
             SyncInspectorFromSelection();
         }
     }
 
-    private void SyncInspectorFromSelection()
+    protected override void SyncInspectorFromSelection()
     {
-        IsSyncing = true;
-        try
+        RunSyncing(() =>
         {
             SoundListRowViewModel? row = SelectedRow.Value;
             if (row is null)
@@ -349,16 +321,14 @@ public sealed class SoundListEditorDocumentViewModel : EditorDocumentBase
                 HasSelection.Value = false;
                 EntryKey.Value = string.Empty;
                 EntryPath.Value = string.Empty;
+                LiveTsvPreview.Value = string.Empty;
                 return;
             }
 
             HasSelection.Value = true;
             EntryKey.Value = row.Key;
             EntryPath.Value = row.RelativePath;
-        }
-        finally
-        {
-            IsSyncing = false;
-        }
+            LiveTsvPreview.Value = SoundListSerializer.FormatEntryLine(new SoundListEntry(row.Key, row.RelativePath));
+        });
     }
 }
