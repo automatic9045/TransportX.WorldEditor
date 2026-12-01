@@ -41,6 +41,7 @@ public static partial class EditorSplineNetworkBuilder
         IErrorCollector errorCollector,
         IReadOnlyDictionary<string, LaneLayout> runtimeLayouts,
         IReadOnlyDictionary<string, CrossSection> runtimeCrossSections,
+        IReadOnlyDictionary<string, LaneTrafficGroup> trafficGroups,
         IReadOnlyDictionary<LaneTrafficGroup, Vector4> groupColors,
         HashSet<IModel> sharedBundleModels,
         IReadOnlyDictionary<string, List<SplineBase>> builtSplinesById,
@@ -240,9 +241,34 @@ public static partial class EditorSplineNetworkBuilder
             CompositePoseCurve pathCompositeCurve = new(pathCurves);
             List<CompositeLanePath.WidthPoint> widthPoints = BuildPathWidthPoints(pathModel.WidthSegments, pathAnchors, errorCollector, node.Id);
 
+            LaneTrafficGroup allowedTraffic = fromPin.Definition.AllowedTraffic;
+            if (!string.IsNullOrWhiteSpace(pathModel.AllowedTrafficGroupKey))
+            {
+                if (trafficGroups.TryGetValue(pathModel.AllowedTrafficGroupKey, out LaneTrafficGroup? group))
+                {
+                    if (!group.Types.All(fromPin.Definition.AllowedTraffic.Contains))
+                    {
+                        errorCollector.Report(new Error(
+                            ErrorLevel.Error,
+                            $"ジャンクション '{node.Id}' パス '{pathModel.Key}' の進路種別 '{pathModel.AllowedTrafficGroupKey}' に始点ピンで許可されていない種別が含まれています。",
+                            node.Id));
+                    }
+
+                    allowedTraffic = group & fromPin.Definition.AllowedTraffic;
+                }
+                else
+                {
+                    errorCollector.Report(new Error(
+                        ErrorLevel.Warning,
+                        $"ジャンクション '{node.Id}' パス '{pathModel.Key}' の進路種別グループ '{pathModel.AllowedTrafficGroupKey}' が見つかりません。",
+                        node.Id));
+                    allowedTraffic = new LaneTrafficGroup();
+                }
+            }
+
             try
             {
-                CompositeLanePath lanePath = new(pathModel.Key, fromPin, toPin, pathCurves, widthPoints);
+                CompositeLanePath lanePath = new(pathModel.Key, fromPin, toPin, allowedTraffic, pathCurves, widthPoints);
                 lanePath.DebugColor = groupColors.TryGetValue(lanePath.AllowedTraffic, out Vector4 col) ? col : Vector4.One;
                 junction.Wire(lanePath);
             }

@@ -52,6 +52,7 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel : EditorDocu
     public ObservableCollection<string> AvailableCrossSectionKeys { get; } = new();
     public ObservableCollection<string> AvailableModelKeys { get; } = new();
     public ObservableCollection<string> AvailablePortKeys { get; } = new();
+    public ObservableCollection<string> AvailableTrafficGroupKeys { get; } = new();
     public ObservableCollection<string> AvailablePathAnchorOptions { get; } = new();
     public ObservableCollection<string> AvailableCurveAnchorOptions { get; } = new();
 
@@ -118,6 +119,7 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel : EditorDocu
     public BindableReactiveProperty<string> PathToPortKey { get; }
     public BindableReactiveProperty<decimal?> PathToPinIndex { get; }
     public BindableReactiveProperty<decimal?> PathTrafficDensityFactor { get; }
+    public BindableReactiveProperty<string?> PathAllowedTrafficGroupKey { get; }
 
     public ObservableCollection<JunctionSegmentRow> PathSegments { get; } = new();
     public BindableReactiveProperty<JunctionSegmentRow?> SelectedPathSegment { get; }
@@ -272,6 +274,7 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel : EditorDocu
     public ReactiveCommand<Unit> MovePathUpCommand { get; }
     public ReactiveCommand<Unit> MovePathDownCommand { get; }
     public ReactiveCommand<Unit> ClearTrafficDensityCommand { get; }
+    public ReactiveCommand<Unit> ClearAllowedTrafficCommand { get; }
     public ReactiveCommand<Unit> AddPathSegmentCommand { get; }
     public ReactiveCommand<Unit> RemovePathSegmentCommand { get; }
     public ReactiveCommand<Unit> MovePathSegmentUpCommand { get; }
@@ -367,6 +370,7 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel : EditorDocu
         PathToPortKey = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
         PathToPinIndex = new BindableReactiveProperty<decimal?>(0m).AddTo(Disposables);
         PathTrafficDensityFactor = new BindableReactiveProperty<decimal?>(null).AddTo(Disposables);
+        PathAllowedTrafficGroupKey = new BindableReactiveProperty<string?>(null).AddTo(Disposables);
 
         SelectedPathSegment = new BindableReactiveProperty<JunctionSegmentRow?>(null).AddTo(Disposables);
         HasSelectedPathSegment = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
@@ -511,6 +515,7 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel : EditorDocu
         MovePathUpCommand = new ReactiveCommand<Unit>(_ => MoveSelectedPath(-1)).AddTo(Disposables);
         MovePathDownCommand = new ReactiveCommand<Unit>(_ => MoveSelectedPath(1)).AddTo(Disposables);
         ClearTrafficDensityCommand = new ReactiveCommand<Unit>(_ => PathTrafficDensityFactor.Value = null).AddTo(Disposables);
+        ClearAllowedTrafficCommand = new ReactiveCommand<Unit>(_ => PathAllowedTrafficGroupKey.Value = null).AddTo(Disposables);
         AddPathSegmentCommand = new ReactiveCommand<Unit>(_ => AddPathSegment()).AddTo(Disposables);
         RemovePathSegmentCommand = new ReactiveCommand<Unit>(_ => RemoveSelectedPathSegment()).AddTo(Disposables);
         MovePathSegmentUpCommand = new ReactiveCommand<Unit>(_ => MoveSelectedPathSegment(-1)).AddTo(Disposables);
@@ -562,6 +567,7 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel : EditorDocu
         HookCommit(PathToPortKey, CommitSelectedPathMeta);
         HookCommit(PathToPinIndex, CommitSelectedPathMeta);
         HookCommit(PathTrafficDensityFactor, CommitSelectedPathMeta);
+        HookCommit(PathAllowedTrafficGroupKey, CommitSelectedPathMeta);
 
         SelectedPathSegment.Subscribe(_ => { if (!IsUpdatingLists) SyncPathSegmentInspector(); }).AddTo(Disposables);
         HookCommit(PathSegKind, CommitSelectedPathSegment);
@@ -785,11 +791,21 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel : EditorDocu
             List<string> portKeys = JunctionAnchorUtilities.EnumerateAvailablePortKeys(doc)
                 .Select(static p => p.PortKey)
                 .ToList();
+            List<string> trafficGroupKeys = project.CollectTrafficGroupKeys();
+            foreach (JunctionPathTemplateModel pathModel in doc.Paths)
+            {
+                if (!string.IsNullOrWhiteSpace(pathModel.AllowedTrafficGroupKey)
+                    && !trafficGroupKeys.Contains(pathModel.AllowedTrafficGroupKey, StringComparer.Ordinal))
+                {
+                    trafficGroupKeys.Add(pathModel.AllowedTrafficGroupKey);
+                }
+            }
 
             ObservableCollectionSync.SyncStrings(AvailableLaneLayoutKeys, layoutKeys);
             ObservableCollectionSync.SyncStrings(AvailableCrossSectionKeys, csKeys);
             ObservableCollectionSync.SyncStrings(AvailableModelKeys, modelKeys);
             ObservableCollectionSync.SyncStrings(AvailablePortKeys, portKeys);
+            ObservableCollectionSync.SyncStrings(AvailableTrafficGroupKeys, trafficGroupKeys);
 
             Ports.Clear();
             for (int i = 0; i < doc.Ports.Count; i++)
@@ -809,8 +825,9 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel : EditorDocu
             for (int i = 0; i < doc.Paths.Count; i++)
             {
                 JunctionPathTemplateModel w = doc.Paths[i];
+                string traffic = !string.IsNullOrWhiteSpace(w.AllowedTrafficGroupKey) ? $" [{w.AllowedTrafficGroupKey}]" : string.Empty;
                 string td = w.TrafficDensityFactor.HasValue ? $" td={w.TrafficDensityFactor.Value:0.##}" : string.Empty;
-                Paths.Add(new JunctionPathRow(i, w.Key, $"{w.Key}: {w.FromPortKey}[{w.FromPinIndex}]->{w.ToPortKey}[{w.ToPinIndex}]{td}"));
+                Paths.Add(new JunctionPathRow(i, w.Key, $"{w.Key}: {w.FromPortKey}[{w.FromPinIndex}]->{w.ToPortKey}[{w.ToPinIndex}]{traffic}{td}"));
             }
 
             Curves.Clear();

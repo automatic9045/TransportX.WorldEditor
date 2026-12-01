@@ -196,6 +196,8 @@ public static class WorldValidator
 
     private static void ValidateJunctionTemplates(WorldProject project, IList<ValidationIssue> issues)
     {
+        Dictionary<string, HashSet<string>> trafficGroupMembers = BuildTrafficGroupMembers(project.Init.LaneTraffic);
+
         foreach (KeyValuePair<string, JunctionTemplateDocument> kvp in project.JunctionTemplates)
         {
             JunctionTemplateDocument template = kvp.Value;
@@ -240,6 +242,7 @@ public static class WorldValidator
             {
                 ValidatePinReference(template, portLayouts, path.FromPortKey, path.FromPinIndex, path.Key, issues);
                 ValidatePinReference(template, portLayouts, path.ToPortKey, path.ToPinIndex, path.Key, issues);
+                ValidatePathAllowedTraffic(template, portLayouts, trafficGroupMembers, path, issues);
                 DistanceAnchorResolver.ValidateAndResolveJunctionPath(path, issues, null, template.RelativePath);
             }
 
@@ -251,6 +254,95 @@ public static class WorldValidator
                 }
 
                 DistanceAnchorResolver.ValidateAndResolveJunctionCurve(curve, issues, null, template.RelativePath);
+            }
+        }
+    }
+
+    private static Dictionary<string, HashSet<string>> BuildTrafficGroupMembers(LaneTrafficConfigModel config)
+    {
+        Dictionary<string, HashSet<string>> members = new(StringComparer.Ordinal);
+        foreach (LaneTrafficTypeDefinition typeDef in config.Types)
+        {
+            if (string.IsNullOrWhiteSpace(typeDef.Key) || members.ContainsKey(typeDef.Key))
+            {
+                continue;
+            }
+
+            members[typeDef.Key] = new HashSet<string>(StringComparer.Ordinal) { typeDef.Key };
+        }
+
+        foreach (LaneTrafficGroupDefinition groupDef in config.Groups)
+        {
+            if (string.IsNullOrWhiteSpace(groupDef.Key))
+            {
+                continue;
+            }
+
+            HashSet<string> groupTypes = new(StringComparer.Ordinal);
+            foreach (string typeKey in groupDef.TypeKeys)
+            {
+                if (members.TryGetValue(typeKey, out HashSet<string>? resolved))
+                {
+                    groupTypes.UnionWith(resolved);
+                }
+                else if (!string.IsNullOrWhiteSpace(typeKey))
+                {
+                    groupTypes.Add(typeKey);
+                }
+            }
+
+            members[groupDef.Key] = groupTypes;
+        }
+
+        return members;
+    }
+
+    private static void ValidatePathAllowedTraffic(
+        JunctionTemplateDocument template,
+        IReadOnlyDictionary<string, LaneLayoutDocument?> portLayouts,
+        IReadOnlyDictionary<string, HashSet<string>> trafficGroupMembers,
+        JunctionPathTemplateModel path,
+        IList<ValidationIssue> issues)
+    {
+        if (string.IsNullOrWhiteSpace(path.AllowedTrafficGroupKey))
+        {
+            return;
+        }
+
+        if (!trafficGroupMembers.TryGetValue(path.AllowedTrafficGroupKey, out HashSet<string>? allowedTypes))
+        {
+            issues.Add(new ValidationIssue(
+                ValidationSeverity.Error,
+                "JUNCTION_PATH_MISSING_TRAFFIC_GROUP",
+                $"ジャンクションテンプレート '{template.Key}' の進路パス '{path.Key}' が未登録の進路種別グループ '{path.AllowedTrafficGroupKey}' を指定しています。",
+                template.RelativePath));
+            return;
+        }
+
+        if (!portLayouts.TryGetValue(path.FromPortKey, out LaneLayoutDocument? fromLayout)
+            || fromLayout is null
+            || path.FromPinIndex < 0
+            || fromLayout.Lanes.Count <= path.FromPinIndex)
+        {
+            return;
+        }
+
+        string fromAllowedKey = fromLayout.Lanes[path.FromPinIndex].AllowedTrafficKey;
+        if (!trafficGroupMembers.TryGetValue(fromAllowedKey, out HashSet<string>? fromPinTypes))
+        {
+            return;
+        }
+
+        foreach (string typeKey in allowedTypes)
+        {
+            if (!fromPinTypes.Contains(typeKey))
+            {
+                issues.Add(new ValidationIssue(
+                    ValidationSeverity.Error,
+                    "JUNCTION_PATH_DISALLOWED_TRAFFIC",
+                    $"ジャンクションテンプレート '{template.Key}' の進路パス '{path.Key}' の進路種別 '{path.AllowedTrafficGroupKey}' に、始点ピン '{path.FromPortKey}[{path.FromPinIndex}]' ('{fromAllowedKey}') で許可されていない種別 '{typeKey}' が含まれています。",
+                    template.RelativePath));
+                return;
             }
         }
     }

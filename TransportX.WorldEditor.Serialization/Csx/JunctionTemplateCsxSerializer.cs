@@ -176,6 +176,14 @@ public static class JunctionTemplateCsxSerializer
                     CsxCodeWriter.FormatString(path.ToPortKey),
                     CsxCodeWriter.FormatInt(path.ToPinIndex)));
 
+            if (!string.IsNullOrWhiteSpace(path.AllowedTrafficGroupKey))
+            {
+                writer.AppendCall(
+                    pathVar,
+                    CsxApiSymbols.AllowTraffic,
+                    CsxCodeWriter.FormatString(path.AllowedTrafficGroupKey));
+            }
+
             if (path.TrafficDensityFactor.HasValue)
             {
                 writer.AppendCall(
@@ -599,6 +607,13 @@ public static class JunctionTemplateCsxSerializer
 
         string? method = RoslynCsxHelpers.GetInvokedMethodName(call);
         SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
+
+        if (method == CsxApiSymbols.AllowTraffic && args.Count == 1
+            && RoslynCsxHelpers.TryGetString(args[0].Expression, out string groupKey))
+        {
+            path.AllowedTrafficGroupKey = groupKey;
+            return true;
+        }
 
         if (method == CsxApiSymbols.TrafficDensity && args.Count == 1
             && RoslynCsxHelpers.TryGetDouble(args[0].Expression, out double factor))

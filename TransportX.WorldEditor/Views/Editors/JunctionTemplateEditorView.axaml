@@ -212,6 +212,12 @@
                   <ComboBox Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding AvailablePortKeys}" SelectedItem="{Binding PathToPortKey.Value, Mode=TwoWay}" />
                   <TextBlock Grid.Row="2" Grid.Column="2" Text="ピン" VerticalAlignment="Center" FontSize="12" />
                   <NumericUpDown Grid.Row="2" Grid.Column="3" Value="{Binding PathToPinIndex.Value, Mode=TwoWay}" Minimum="0" FormatString="0" ShowButtonSpinner="False" />
+
+                  <TextBlock Grid.Row="3" Grid.Column="0" Text="進路種別" VerticalAlignment="Center" FontSize="12" />
+                  <Grid Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3" ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                    <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" ItemsSource="{Binding AvailableTrafficGroupKeys}" SelectedItem="{Binding PathAllowedTrafficGroupKey.Value, Mode=TwoWay}" PlaceholderText="(始点ピンから継承)" />
+                    <Button Grid.Column="1" Content="×" Padding="6,2" Command="{Binding ClearAllowedTrafficCommand}" />
+                  </Grid>
                 </Grid>
 
                 <!-- Path Segments -->

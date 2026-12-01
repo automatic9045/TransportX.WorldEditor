@@ -284,6 +284,10 @@ public sealed class Phase5JunctionAndCurveTests
             editor.PathTrafficDensityFactor.Value = 0.65m;
             Assert.NotNull(doc.Paths[initialPaths].TrafficDensityFactor);
             Assert.Equal(0.65, doc.Paths[initialPaths].TrafficDensityFactor!.Value, 4);
+            Assert.Contains("Buses", editor.AvailableTrafficGroupKeys);
+            Assert.Contains("Cars", editor.AvailableTrafficGroupKeys);
+            editor.PathAllowedTrafficGroupKey.Value = "Buses";
+            Assert.Equal("Buses", doc.Paths[initialPaths].AllowedTrafficGroupKey);
             editor.AddPathExtrusionCommand.Execute(Unit.Default);
             Assert.Single(editor.PathExtrusions);
             editor.AddPathPropCommand.Execute(Unit.Default);
@@ -325,6 +329,7 @@ public sealed class Phase5JunctionAndCurveTests
             Assert.Single(roundTripped.Relays);
             Assert.Equal(initialPaths + 1, roundTripped.Paths.Count);
             Assert.Equal(0.65, roundTripped.Paths[initialPaths].TrafficDensityFactor!.Value, 4);
+            Assert.Equal("Buses", roundTripped.Paths[initialPaths].AllowedTrafficGroupKey);
             Assert.Single(roundTripped.Paths[initialPaths].WidthSegments);
             Assert.Single(roundTripped.Paths[initialPaths].Extrusions);
             Assert.Single(roundTripped.Paths[initialPaths].Props);

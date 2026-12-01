@@ -160,6 +160,7 @@ public sealed class CanonicalCsxSerializersTests
             ToPortKey = "N",
             ToPinIndex = 2,
             TrafficDensityFactor = 0.25,
+            AllowedTrafficGroupKey = "Buses",
         };
         path.Segments.Add(new JunctionCurveSegment(JunctionCurveSegmentKind.BezierTo, new PoseDegreesModel(7, -0.12, 8.5, 0, 90, 0), 0.7, "s_mid"));
         path.Segments.Add(new JunctionCurveSegment(JunctionCurveSegmentKind.StraightToEnd, PoseDegreesModel.Identity, 0.5, "s_end"));
@@ -218,6 +219,7 @@ public sealed class CanonicalCsxSerializersTests
 
         string csx = JunctionTemplateCsxSerializer.Generate(doc);
         Assert.DoesNotContain(".PutExtrusion(null,", csx, System.StringComparison.Ordinal);
+        Assert.Contains("tPath_ES_L.AllowTraffic(\"Buses\");", csx, System.StringComparison.Ordinal);
         Assert.Contains("tPath_ES_L.PutExtrusion(\"WhiteLine150\",", csx, System.StringComparison.Ordinal);
         Assert.Contains("tCurve_SN.PutExtrusion(\"WhiteLine150\",", csx, System.StringComparison.Ordinal);
         Assert.Contains("out var s_s_mid", csx, System.StringComparison.Ordinal);
@@ -232,6 +234,7 @@ public sealed class CanonicalCsxSerializersTests
         Assert.Equal(2, parsed!.Ports.Count);
         Assert.Single(parsed.Relays);
         Assert.Single(parsed.Paths);
+        Assert.Equal("Buses", parsed.Paths[0].AllowedTrafficGroupKey);
         Assert.Equal(0.25, parsed.Paths[0].TrafficDensityFactor!.Value, 6);
         Assert.Equal(2, parsed.Paths[0].Segments.Count);
         Assert.Equal("s_mid", parsed.Paths[0].Segments[0].OutputAnchorId);

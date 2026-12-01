@@ -105,6 +105,7 @@ public sealed class JunctionPathTemplateModel
     public List<CurvePropPlacementRule> Props { get; } = new();
     public List<CurveExtrusionPlacementRule> Extrusions { get; } = new();
     public double? TrafficDensityFactor { get; set; }
+    public string? AllowedTrafficGroupKey { get; set; }
 }
 
 /// <summary>

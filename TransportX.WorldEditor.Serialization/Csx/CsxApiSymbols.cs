@@ -116,6 +116,7 @@ public static class CsxApiSymbols
     public const string AddRelay = nameof(ScriptingCommands.JunctionTemplate.AddRelay);
     public const string Wire = nameof(ScriptingCommands.JunctionTemplate.Wire);
     public const string AddCurve = nameof(ScriptingCommands.JunctionTemplate.AddCurve);
+    public const string AllowTraffic = nameof(ScriptingCommands.JunctionPathTemplate.AllowTraffic);
     public const string TrafficDensity = nameof(ScriptingExtensions.JunctionPathTemplateExtensions.TrafficDensity);
     public const string Width = nameof(ScriptingCommands.JunctionPathTemplate.Width);
     public const string WidthTransitionTo = nameof(ScriptingCommands.JunctionPathTemplate.WidthPointList.TransitionTo);

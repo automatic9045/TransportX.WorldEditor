@@ -167,7 +167,8 @@ public sealed partial class EditorWorld
             foreach (JunctionPathTemplateModel w in jt.Paths)
             {
                 sb.Append("W:").Append(w.Key).Append(':').Append(w.FromPortKey).Append('[').Append(w.FromPinIndex).Append("]->")
-                  .Append(w.ToPortKey).Append('[').Append(w.ToPinIndex).Append(']').Append('#').Append(w.Segments.Count).Append('#').Append(w.WidthSegments.Count).Append(';');
+                  .Append(w.ToPortKey).Append('[').Append(w.ToPinIndex).Append(']').Append('@').Append(w.AllowedTrafficGroupKey)
+                  .Append('#').Append(w.Segments.Count).Append('#').Append(w.WidthSegments.Count).Append(';');
                 foreach (JunctionCurveSegment s in w.Segments)
                 {
                     sb.Append((int)s.Kind).Append(':')

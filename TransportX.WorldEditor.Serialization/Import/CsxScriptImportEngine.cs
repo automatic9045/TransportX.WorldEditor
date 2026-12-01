@@ -1147,6 +1147,14 @@ internal sealed class CsxScriptImportEngine
             string? method = RoslynCsxHelpers.GetInvokedMethodName(call);
             SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
 
+            if (method == CsxApiSymbols.AllowTraffic && args.Count == 1
+                && EvalResolver.TryGetString(args[0].Expression, out string groupKey))
+            {
+                FlushUnrecognized();
+                binding.Path.AllowedTrafficGroupKey = groupKey;
+                continue;
+            }
+
             if (method == CsxApiSymbols.TrafficDensity && args.Count == 1
                 && Evaluator.TryEvalDouble(args[0].Expression, out double factor))
             {

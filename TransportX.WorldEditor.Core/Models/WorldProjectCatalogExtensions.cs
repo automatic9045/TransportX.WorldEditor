@@ -71,4 +71,32 @@ public static class WorldProjectCatalogExtensions
             .OrderBy(static k => k, StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
+
+    /// <summary>
+    /// Collects distinct non-empty lane traffic group keys (including single-type keys registered via <c>AddType</c>).
+    /// </summary>
+    public static List<string> CollectTrafficGroupKeys(this WorldProject project)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+
+        List<string> keys = new();
+        HashSet<string> seen = new(StringComparer.Ordinal);
+        foreach (Network.LaneTrafficTypeDefinition typeDef in project.Init.LaneTraffic.Types)
+        {
+            if (!string.IsNullOrWhiteSpace(typeDef.Key) && seen.Add(typeDef.Key))
+            {
+                keys.Add(typeDef.Key);
+            }
+        }
+
+        foreach (Network.LaneTrafficGroupDefinition groupDef in project.Init.LaneTraffic.Groups)
+        {
+            if (!string.IsNullOrWhiteSpace(groupDef.Key) && seen.Add(groupDef.Key))
+            {
+                keys.Add(groupDef.Key);
+            }
+        }
+
+        return keys;
+    }
 }

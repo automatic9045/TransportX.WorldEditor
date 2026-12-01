@@ -50,6 +50,7 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel
             PathToPortKey.Value = path.ToPortKey;
             PathToPinIndex.Value = path.ToPinIndex;
             PathTrafficDensityFactor.Value = path.TrafficDensityFactor.HasValue ? (decimal)path.TrafficDensityFactor.Value : null;
+            PathAllowedTrafficGroupKey.Value = string.IsNullOrWhiteSpace(path.AllowedTrafficGroupKey) ? null : path.AllowedTrafficGroupKey;
 
             List<string> anchorOpts = new() { AbsoluteAnchorOption };
             IReadOnlyList<ResolvedAnchorInfo> pathAnchors = JunctionAnchorUtilities.CollectPathAnchors(doc, project.LaneLayouts, path);
@@ -230,6 +231,9 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel
         }
 
         double? td = PathTrafficDensityFactor.Value.HasValue ? (double)PathTrafficDensityFactor.Value.Value : null;
+        string? allowedTraffic = string.IsNullOrWhiteSpace(PathAllowedTrafficGroupKey.Value)
+            ? null
+            : PathAllowedTrafficGroupKey.Value.Trim();
         Workspace.MutateJunctionTemplate(
             TemplateKey,
             $"パス '{key}' を編集",
@@ -244,6 +248,7 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel
                     p.ToPortKey = PathToPortKey.Value.Trim();
                     p.ToPinIndex = int.Max(0, (int)(PathToPinIndex.Value ?? 0m));
                     p.TrafficDensityFactor = td;
+                    p.AllowedTrafficGroupKey = allowedTraffic;
                 }
             },
             $"JunctionTemplate.{TemplateKey}.PathMeta.{row.Index}");

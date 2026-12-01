@@ -768,6 +768,7 @@ public static class JunctionAnchorUtilities
             ToPortKey = source.ToPortKey,
             ToPinIndex = source.ToPinIndex,
             TrafficDensityFactor = source.TrafficDensityFactor,
+            AllowedTrafficGroupKey = source.AllowedTrafficGroupKey,
         };
         copy.Segments.AddRange(source.Segments);
         copy.WidthSegments.AddRange(source.WidthSegments);

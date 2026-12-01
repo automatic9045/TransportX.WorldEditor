@@ -93,6 +93,7 @@ public static partial class EditorSplineNetworkBuilder
                         errorCollector,
                         runtimeLayouts,
                         runtimeCrossSections,
+                        trafficGroups,
                         groupColors,
                         sharedBundleModels,
                         builtSplinesById,

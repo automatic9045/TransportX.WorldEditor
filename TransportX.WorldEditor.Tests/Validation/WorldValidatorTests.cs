@@ -310,4 +310,55 @@ public sealed class WorldValidatorTests
         Assert.Contains(issues, i => i.Code == "PLACEMENT_INVALID_KEY");
         Assert.Contains(issues, i => i.Code == "PLACEMENT_DUPLICATE_KEY");
     }
+
+    [Fact]
+    public void ValidateJunctionPathAllowedTraffic_AllowsSubset_AndRejectsMissingOrDisallowedTypes()
+    {
+        WorldProject project = new();
+        project.Init.LaneTraffic.Types.Add(new LaneTrafficTypeDefinition("Pedestrians", "歩行者", "#FFFF00"));
+        project.Init.LaneTraffic.Types.Add(new LaneTrafficTypeDefinition("Buses", "バス", "#00FF00"));
+        project.Init.LaneTraffic.Types.Add(new LaneTrafficTypeDefinition("NormalCars", "その他自動車", "#0000FF"));
+        project.Init.LaneTraffic.Groups.Add(new LaneTrafficGroupDefinition("Cars", ["Buses", "NormalCars"], "#00FFFF"));
+
+        LaneLayoutDocument layout = CreateSymmetricLayout("Layout1");
+        project.LaneLayouts[layout.Key] = layout;
+
+        JunctionTemplateDocument tpl = new() { Key = "J1", RelativePath = "Templates/Junctions/J1.csx" };
+        tpl.Ports.Add(new JunctionPortDefinition("S", "Layout1", PoseDegreesModel.Identity));
+        tpl.Ports.Add(new JunctionPortDefinition("N", "Layout1", new PoseDegreesModel(0, 0, 20, 0, 0, 0)));
+
+        tpl.Paths.Add(new JunctionPathTemplateModel
+        {
+            Key = "BusOnly",
+            FromPortKey = "S",
+            FromPinIndex = 0,
+            ToPortKey = "N",
+            ToPinIndex = 1,
+            AllowedTrafficGroupKey = "Buses",
+        });
+        tpl.Paths.Add(new JunctionPathTemplateModel
+        {
+            Key = "PedDisallowed",
+            FromPortKey = "S",
+            FromPinIndex = 0,
+            ToPortKey = "N",
+            ToPinIndex = 1,
+            AllowedTrafficGroupKey = "Pedestrians",
+        });
+        tpl.Paths.Add(new JunctionPathTemplateModel
+        {
+            Key = "UnknownGroup",
+            FromPortKey = "S",
+            FromPinIndex = 0,
+            ToPortKey = "N",
+            ToPinIndex = 1,
+            AllowedTrafficGroupKey = "Trains",
+        });
+        project.JunctionTemplates[tpl.Key] = tpl;
+
+        IReadOnlyList<ValidationIssue> issues = WorldValidator.Validate(project);
+        Assert.DoesNotContain(issues, i => i.Message.Contains("BusOnly"));
+        Assert.Contains(issues, i => i.Code == "JUNCTION_PATH_DISALLOWED_TRAFFIC" && i.Message.Contains("PedDisallowed"));
+        Assert.Contains(issues, i => i.Code == "JUNCTION_PATH_MISSING_TRAFFIC_GROUP" && i.Message.Contains("UnknownGroup"));
+    }
 }
