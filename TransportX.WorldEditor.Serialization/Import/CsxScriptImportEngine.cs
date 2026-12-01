@@ -146,6 +146,7 @@ internal sealed class CsxScriptImportEngine
     private readonly List<ParseDiagnostic> Diagnostics;
     private readonly ImportExpressionEvaluator Evaluator = new();
     private readonly EvaluatingCsxValueResolver EvalResolver;
+    private readonly EvaluatingCsxValueResolver WorldAnchorResolver;
     private readonly List<LexicalVarScope> VarScopes = new();
     private readonly HashSet<string> VisitedScripts = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> AbsorbedScriptPaths = new(StringComparer.OrdinalIgnoreCase);
@@ -171,6 +172,7 @@ internal sealed class CsxScriptImportEngine
         TargetProject = targetProject;
         Diagnostics = diagnostics;
         EvalResolver = new EvaluatingCsxValueResolver(Evaluator);
+        WorldAnchorResolver = new EvaluatingCsxValueResolver(Evaluator, AllocateWorldAnchor);
         VarScopes.Add(new LexicalVarScope());
     }
 
@@ -1099,100 +1101,13 @@ internal sealed class CsxScriptImportEngine
             return false;
         }
 
-        string receiverName = rootGlobal.Identifier.ValueText;
-        string? method = RoslynCsxHelpers.GetInvokedMethodName(call);
-        SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
-
-        switch (receiverName)
-        {
-            case CsxApiSymbols.Camera:
-                if (method == CsxApiSymbols.Locate
-                    && args.Count == 8
-                    && Evaluator.TryEvalInt(args[0].Expression, out int camCx)
-                    && Evaluator.TryEvalInt(args[1].Expression, out int camCz)
-                    && TryReadPose6(args, 2, out PoseDegreesModel camPose))
-                {
-                    TargetProject.Placement.Camera.Pose = new WorldPoseDegreesModel(new ChunkIndexModel(camCx, camCz), camPose);
-                    return true;
-                }
-                return false;
-
-            case CsxApiSymbols.Avatar:
-                if (method == CsxApiSymbols.Load && args.Count == 1 && Evaluator.TryEvalString(args[0].Expression, out string avatarPath))
-                {
-                    TargetProject.Placement.Avatar ??= new AvatarSettingsModel();
-                    TargetProject.Placement.Avatar.XmlPath = ResolveScriptAssetPath(avatarPath, filePath);
-                    return true;
-                }
-
-                if (method == CsxApiSymbols.Locate
-                    && (args.Count == 5 || args.Count == 8)
-                    && Evaluator.TryEvalInt(args[0].Expression, out int avCx)
-                    && Evaluator.TryEvalInt(args[1].Expression, out int avCz)
-                    && TryReadPose3Or6(args, 2, out PoseDegreesModel avPose))
-                {
-                    TargetProject.Placement.Avatar ??= new AvatarSettingsModel();
-                    TargetProject.Placement.Avatar.InitialPose = new WorldPoseDegreesModel(new ChunkIndexModel(avCx, avCz), avPose);
-                    return true;
-                }
-                return false;
-
-            case CsxApiSymbols.Environment:
-                if (method == CsxApiSymbols.SetDefault && args.Count == 1 && Evaluator.TryEvalString(args[0].Expression, out string envPath))
-                {
-                    TargetProject.Placement.EnvironmentPath = ResolveScriptAssetPath(envPath, filePath);
-                    return true;
-                }
-                return false;
-
-            case CsxApiSymbols.DirectionalLight:
-                if (method == CsxApiSymbols.SetColor && args.Count == 1 && Evaluator.TryEvalString(args[0].Expression, out string hex))
-                {
-                    TargetProject.Placement.DirectionalLight.ColorHex = hex;
-                    return true;
-                }
-
-                if (method == CsxApiSymbols.SetDirection
-                    && args.Count == 3
-                    && Evaluator.TryEvalDouble(args[0].Expression, out double dx)
-                    && Evaluator.TryEvalDouble(args[1].Expression, out double dy)
-                    && Evaluator.TryEvalDouble(args[2].Expression, out double dz))
-                {
-                    TargetProject.Placement.DirectionalLight.DirectionX = dx;
-                    TargetProject.Placement.DirectionalLight.DirectionY = dy;
-                    TargetProject.Placement.DirectionalLight.DirectionZ = dz;
-                    return true;
-                }
-
-                if (method == CsxApiSymbols.SetIntensity && args.Count == 1 && Evaluator.TryEvalDouble(args[0].Expression, out double intensity))
-                {
-                    TargetProject.Placement.DirectionalLight.Intensity = intensity;
-                    return true;
-                }
-                return false;
-
-            case CsxApiSymbols.Background:
-                if (method == CsxApiSymbols.Add && args.Count == 1 && Evaluator.TryEvalString(args[0].Expression, out string bgKey))
-                {
-                    TargetProject.Placement.BackgroundModels.Add(bgKey);
-                    return true;
-                }
-                return false;
-
-            case CsxApiSymbols.Network:
-                if (method == CsxApiSymbols.Connect
-                    && args.Count == 2
-                    && TryParsePortReference(args[0].Expression, out PortReferenceModel? portA)
-                    && TryParsePortReference(args[1].Expression, out PortReferenceModel? portB))
-                {
-                    TargetProject.Placement.Connections.Add(new ExplicitPortConnection(portA!, portB!));
-                    return true;
-                }
-                return false;
-
-            default:
-                return false;
-        }
+        return WorldPlacementCsxCodec.TryParseGlobalInvocation(
+            rootGlobal.Identifier.ValueText,
+            call,
+            EvalResolver,
+            TargetProject.Placement,
+            TryParsePortReference,
+            rawPath => ResolveScriptAssetPath(rawPath, filePath));
     }
 
     private void ApplySplineTemplateCalls(
@@ -1519,7 +1434,7 @@ internal sealed class CsxScriptImportEngine
 
         if (method == CsxApiSymbols.BeginSpline && TryParseChunksIndexer(rootReceiver, out ChunkIndexModel splineChunk))
         {
-            if (!TryParseBeginSplineArgs(args, out string? templateKey, out PoseDegreesModel pose))
+            if (!WorldPlacementCsxCodec.TryParseBeginSplineArgs(args, EvalResolver, out string? templateKey, out PoseDegreesModel pose))
             {
                 return false;
             }
@@ -1698,13 +1613,9 @@ internal sealed class CsxScriptImportEngine
 
         foreach (InvocationExpressionSyntax call in calls)
         {
-            if (RoslynCsxHelpers.GetInvokedMethodName(call) == CsxApiSymbols.PutProp
-                && (call.ArgumentList.Arguments.Count == 4 || call.ArgumentList.Arguments.Count == 7)
-                && Evaluator.TryEvalString(call.ArgumentList.Arguments[0].Expression, out string modelKey)
-                && TryReadPose3Or6(call.ArgumentList.Arguments, 1, out PoseDegreesModel pose))
+            if (WorldPlacementCsxCodec.TryApplyJunctionFactorySingleCall(call, EvalResolver, binding.Node))
             {
                 FlushPreBuild();
-                binding.Node.Props.Add(new JunctionStaticPropPlacement(modelKey, pose));
                 continue;
             }
 
@@ -2079,273 +1990,27 @@ internal sealed class CsxScriptImportEngine
 
     private bool TryApplySplineFactorySingleCall(InvocationExpressionSyntax call, SplinePlacementNode node)
     {
-        string? method = RoslynCsxHelpers.GetInvokedMethodName(call);
-        SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
-
-        if (method == CsxApiSymbols.ConnectBezier)
-        {
-            if (args.Count < 1 || 3 < args.Count || !TryParsePortReference(args[0].Expression, out PortReferenceModel? targetPort))
-            {
-                return false;
-            }
-
-            string? anchorId = null;
-            double handleScale = 0.5;
-            if (args.Count == 2)
-            {
-                if (TryReadOutWorldAnchor(args[1], out anchorId))
-                {
-                }
-                else if (!Evaluator.TryEvalDouble(args[1].Expression, out handleScale))
-                {
-                    return false;
-                }
-            }
-            else if (args.Count == 3)
-            {
-                if (!TryReadOutWorldAnchor(args[1], out anchorId) || !Evaluator.TryEvalDouble(args[2].Expression, out handleScale))
-                {
-                    return false;
-                }
-            }
-
-            node.ConnectBezier = new SplineConnectBezierModel(targetPort!, handleScale, anchorId);
-            return true;
-        }
-
-        if (method == CsxApiSymbols.PutProp)
-        {
-            string? key = null;
-            int bodyStartIdx = 0;
-            if (2 <= args.Count
-                && Evaluator.TryEvalNullableString(args[0].Expression, out string? maybeKey)
-                && Evaluator.TryEvalStringList(args[1].Expression, out _))
-            {
-                key = maybeKey;
-                bodyStartIdx = 1;
-            }
-
-            if (!TryParsePropBody(
-                args,
-                bodyStartIdx,
-                WorldAnchorAliases,
-                out List<string> models,
-                out PoseDegreesModel pose,
-                out AnchoredDistance from,
-                out double span,
-                out double interval,
-                out int count))
-            {
-                return false;
-            }
-
-            SplineInstancePropRule rule = new()
-            {
-                Key = key,
-                Pose = pose,
-                From = from,
-                Span = span,
-                Interval = interval,
-                Count = count,
-            };
-            rule.ModelKeys.AddRange(models);
-            node.Props.Add(rule);
-            return true;
-        }
-
-        if (method == CsxApiSymbols.SkipProp && TryParseSkipRule(args, out SplineSkipRule? propSkip))
-        {
-            node.PropSkips.Add(propSkip!);
-            return true;
-        }
-
-        if (method == CsxApiSymbols.PutExtrusion && TryParseCurveExtrusion(args, WorldAnchorAliases, out CurveExtrusionPlacementRule? extRule))
-        {
-            node.Extrusions.Add(extRule!);
-            return true;
-        }
-
-        if (method == CsxApiSymbols.SkipExtrusion && TryParseSkipRule(args, out SplineSkipRule? extSkip))
-        {
-            node.ExtrusionSkips.Add(extSkip!);
-            return true;
-        }
-
-        return false;
+        return WorldPlacementCsxCodec.TryApplySplineFactorySingleCall(
+            call,
+            WorldAnchorResolver,
+            WorldAnchorAliases,
+            TryParsePortReference,
+            node);
     }
 
     private bool TryApplySplineCurveCalls(IReadOnlyList<InvocationExpressionSyntax> calls, SplinePlacementNode node)
     {
-        foreach (InvocationExpressionSyntax call in calls)
-        {
-            string? method = RoslynCsxHelpers.GetInvokedMethodName(call);
-            if (method is null || !CsxApiSymbols.TryParseSplineCurveKind(method, out SplineCurveSegmentKind kind))
-            {
-                return false;
-            }
-
-            SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
-
-            if (kind == SplineCurveSegmentKind.Straight && (args.Count == 1 || args.Count == 2)
-                && Evaluator.TryEvalDouble(args[0].Expression, out double len))
-            {
-                string? anchor = null;
-                if (args.Count == 2 && !TryReadOutWorldAnchor(args[1], out anchor))
-                {
-                    return false;
-                }
-
-                node.Curves.Add(new SplineCurveSegment(SplineCurveSegmentKind.Straight, 0.0, len, anchor));
-                continue;
-            }
-
-            if ((kind == SplineCurveSegmentKind.ByRadius || kind == SplineCurveSegmentKind.ByCurvature)
-                && (args.Count == 2 || args.Count == 3)
-                && Evaluator.TryEvalDouble(args[0].Expression, out double val)
-                && Evaluator.TryEvalDouble(args[1].Expression, out double arcLen))
-            {
-                string? anchor = null;
-                if (args.Count == 3 && !TryReadOutWorldAnchor(args[2], out anchor))
-                {
-                    return false;
-                }
-
-                node.Curves.Add(new SplineCurveSegment(kind, val, arcLen, anchor));
-                continue;
-            }
-
-            return false;
-        }
-
-        return true;
+        return WorldPlacementCsxCodec.TryApplySplineCurveCalls(calls, WorldAnchorResolver, node);
     }
 
     private bool TryApplySplineGradientCalls(IReadOnlyList<InvocationExpressionSyntax> calls, SplinePlacementNode node)
     {
-        foreach (InvocationExpressionSyntax call in calls)
-        {
-            string? method = RoslynCsxHelpers.GetInvokedMethodName(call);
-            if (method is null || !CsxApiSymbols.TryParseSplineGradientKind(method, out SplineGradientSegmentKind kind))
-            {
-                return false;
-            }
-
-            SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
-
-            if (kind == SplineGradientSegmentKind.Constant && (args.Count == 1 || args.Count == 2)
-                && Evaluator.TryEvalDouble(args[0].Expression, out double cLen))
-            {
-                string? anchor = null;
-                if (args.Count == 2 && !TryReadOutWorldAnchor(args[1], out anchor))
-                {
-                    return false;
-                }
-
-                node.Gradients.Add(new SplineGradientSegment(SplineGradientSegmentKind.Constant, 0.0, cLen, anchor));
-                continue;
-            }
-
-            if (kind != SplineGradientSegmentKind.Constant && (args.Count == 2 || args.Count == 3)
-                && Evaluator.TryEvalDouble(args[0].Expression, out double delta)
-                && Evaluator.TryEvalDouble(args[1].Expression, out double tLen))
-            {
-                string? anchor = null;
-                if (args.Count == 3 && !TryReadOutWorldAnchor(args[2], out anchor))
-                {
-                    return false;
-                }
-
-                node.Gradients.Add(new SplineGradientSegment(kind, delta, tLen, anchor));
-                continue;
-            }
-
-            return false;
-        }
-
-        return true;
+        return WorldPlacementCsxCodec.TryApplySplineGradientCalls(calls, WorldAnchorResolver, node);
     }
 
     private bool TryApplySplineCantCalls(IReadOnlyList<InvocationExpressionSyntax> calls, SplinePlacementNode node)
     {
-        foreach (InvocationExpressionSyntax call in calls)
-        {
-            string? method = RoslynCsxHelpers.GetInvokedMethodName(call);
-            if (method is null || !CsxApiSymbols.TryParseSplineCantKind(method, out SplineCantSegmentKind kind))
-            {
-                return false;
-            }
-
-            SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
-
-            if (kind == SplineCantSegmentKind.Constant && (args.Count == 1 || args.Count == 2)
-                && Evaluator.TryEvalDouble(args[0].Expression, out double cLen))
-            {
-                string? anchor = null;
-                if (args.Count == 2 && !TryReadOutWorldAnchor(args[1], out anchor))
-                {
-                    return false;
-                }
-
-                node.Cants.Add(new SplineCantSegment(SplineCantSegmentKind.Constant, 0.0, 0.0, cLen, anchor));
-                continue;
-            }
-
-            if (kind == SplineCantSegmentKind.TransitionToHeight && (args.Count == 3 || args.Count == 4)
-                && Evaluator.TryEvalDouble(args[0].Expression, out double height)
-                && Evaluator.TryEvalDouble(args[1].Expression, out double gauge)
-                && Evaluator.TryEvalDouble(args[2].Expression, out double hLen))
-            {
-                string? anchor = null;
-                if (args.Count == 4 && !TryReadOutWorldAnchor(args[3], out anchor))
-                {
-                    return false;
-                }
-
-                node.Cants.Add(new SplineCantSegment(SplineCantSegmentKind.TransitionToHeight, height, gauge, hLen, anchor));
-                continue;
-            }
-
-            if (kind != SplineCantSegmentKind.Constant && kind != SplineCantSegmentKind.TransitionToHeight
-                && (args.Count == 2 || args.Count == 3)
-                && Evaluator.TryEvalDouble(args[0].Expression, out double target)
-                && Evaluator.TryEvalDouble(args[1].Expression, out double tLen))
-            {
-                string? anchor = null;
-                if (args.Count == 3 && !TryReadOutWorldAnchor(args[2], out anchor))
-                {
-                    return false;
-                }
-
-                node.Cants.Add(new SplineCantSegment(kind, target, 0.0, tLen, anchor));
-                continue;
-            }
-
-            return false;
-        }
-
-        return true;
-    }
-
-    private bool TryParseSkipRule(SeparatedSyntaxList<ArgumentSyntax> args, out SplineSkipRule? skip)
-    {
-        skip = null;
-        if (args.Count == 1 && Evaluator.TryEvalString(args[0].Expression, out string keyOnly))
-        {
-            skip = new SplineSkipRule(keyOnly, null, null);
-            return true;
-        }
-
-        if (args.Count == 3
-            && Evaluator.TryEvalString(args[0].Expression, out string key)
-            && Evaluator.TryEvalAnchoredDistance(args[1].Expression, WorldAnchorAliases, out AnchoredDistance from, out bool fromMax)
-            && !fromMax
-            && Evaluator.TryEvalAnchoredDistance(args[2].Expression, WorldAnchorAliases, out AnchoredDistance to, out _))
-        {
-            skip = new SplineSkipRule(key, from, to);
-            return true;
-        }
-
-        return false;
+        return WorldPlacementCsxCodec.TryApplySplineCantCalls(calls, WorldAnchorResolver, node);
     }
 
     private bool TryResolveBuiltNodeReceiver(ExpressionSyntax expr, out bool isJunction, out string nodeId)
@@ -2439,30 +2104,6 @@ internal sealed class CsxScriptImportEngine
         return CurveRuleCsxCodec.TryParseCurveProp(args, EvalResolver, anchorAliases, out rule);
     }
 
-    private bool TryParsePropBody(
-        SeparatedSyntaxList<ArgumentSyntax> args,
-        int startIdx,
-        IReadOnlyDictionary<string, string> anchorAliases,
-        out List<string> modelKeys,
-        out PoseDegreesModel pose,
-        out AnchoredDistance from,
-        out double span,
-        out double interval,
-        out int count)
-    {
-        return CurveRuleCsxCodec.TryParsePropBody(
-            args,
-            startIdx,
-            EvalResolver,
-            anchorAliases,
-            out modelKeys,
-            out pose,
-            out from,
-            out span,
-            out interval,
-            out count);
-    }
-
     private bool TryParseCurveExtrusion(
         SeparatedSyntaxList<ArgumentSyntax> args,
         IReadOnlyDictionary<string, string> anchorAliases,
@@ -2489,33 +2130,9 @@ internal sealed class CsxScriptImportEngine
         return CurveRuleCsxCodec.TryParseJunctionAddCurveOrigin(args, EvalResolver, out key, out origin);
     }
 
-    private bool TryParseBeginSplineArgs(SeparatedSyntaxList<ArgumentSyntax> args, out string? templateKey, out PoseDegreesModel pose)
-    {
-        templateKey = null;
-        pose = PoseDegreesModel.Identity;
-
-        if (args.Count == 3 || args.Count == 6)
-        {
-            return TryReadPose3Or6(args, 0, out pose);
-        }
-
-        if ((args.Count == 4 || args.Count == 7)
-            && Evaluator.TryEvalNullableString(args[0].Expression, out templateKey))
-        {
-            return TryReadPose3Or6(args, 1, out pose);
-        }
-
-        return false;
-    }
-
     private bool TryReadPose3Or6(SeparatedSyntaxList<ArgumentSyntax> args, int startIdx, out PoseDegreesModel pose)
     {
         return EvalResolver.TryReadPose3Or6(args, startIdx, out pose);
-    }
-
-    private bool TryReadPose6(SeparatedSyntaxList<ArgumentSyntax> args, int startIdx, out PoseDegreesModel pose)
-    {
-        return EvalResolver.TryReadPose6(args, startIdx, out pose);
     }
 
     private bool TryParseChunksIndexer(ExpressionSyntax expr, out ChunkIndexModel chunk)
@@ -2523,37 +2140,11 @@ internal sealed class CsxScriptImportEngine
         return EvalResolver.TryParseChunksIndexer(expr, out chunk);
     }
 
-    private static bool TryReadOutAnchor(ArgumentSyntax arg, out string? ssaAnchor, JunctionTemplateBinding templateBinding)
+    private string AllocateWorldAnchor(string rawAnchor)
     {
-        ssaAnchor = null;
-        if (!RoslynCsxHelpers.IsOutArgument(arg, out string? rawAnchor))
-        {
-            return false;
-        }
-
-        if (!string.IsNullOrEmpty(rawAnchor))
-        {
-            ssaAnchor = templateBinding.AllocateAnchor(rawAnchor);
-        }
-
-        return true;
-    }
-
-    private bool TryReadOutWorldAnchor(ArgumentSyntax arg, out string? ssaAnchor)
-    {
-        ssaAnchor = null;
-        if (!RoslynCsxHelpers.IsOutArgument(arg, out string? rawAnchor))
-        {
-            return false;
-        }
-
-        if (!string.IsNullOrEmpty(rawAnchor))
-        {
-            ssaAnchor = AllocateUniqueAnchor(rawAnchor, WorldDeclaredAnchors);
-            WorldAnchorAliases[rawAnchor] = ssaAnchor;
-        }
-
-        return true;
+        string ssaAnchor = AllocateUniqueAnchor(rawAnchor, WorldDeclaredAnchors);
+        WorldAnchorAliases[rawAnchor] = ssaAnchor;
+        return ssaAnchor;
     }
 
     private string ResolveScriptAssetPath(string path, string scriptFilePath)
