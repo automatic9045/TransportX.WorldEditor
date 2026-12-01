@@ -242,7 +242,7 @@ public sealed class Phase2ViewModelsTests
             csVm.SetVertexNormalFromCanvas(0, 1.0f, 1.0f);
             CrossSectionDocument csDoc = project.CrossSections["StandardRoad"];
             Assert.Equal(-4.5f, csDoc.Vertices[0].X, 2);
-            float normalLen = MathF.Sqrt(csDoc.Vertices[0].NormalX * csDoc.Vertices[0].NormalX + csDoc.Vertices[0].NormalY * csDoc.Vertices[0].NormalY);
+            float normalLen = float.Sqrt(csDoc.Vertices[0].NormalX * csDoc.Vertices[0].NormalX + csDoc.Vertices[0].NormalY * csDoc.Vertices[0].NormalY);
             Assert.InRange(normalLen, 0.99f, 1.01f);
 
             // Add 2nd ColliderMaterial and second Surface using it -> live error banner + DiagnosticsPanel updates
@@ -349,7 +349,7 @@ public sealed class Phase2ViewModelsTests
             using MainWindowViewModel shell = new MainWindowViewModel();
             shell.CreateAndActivateWorld(tempDir, "Author", "LocatorWorld", "Locator", "");
 
-            ViewLocator locator = new ViewLocator();
+            ViewLocator locator = new();
             Assert.IsNotAssignableFrom<Avalonia.Controls.Templates.IRecyclingDataTemplate>(locator);
 
             Assert.True(locator.Match(shell.ViewportDocument));

@@ -17,14 +17,14 @@ public static class ScriptManifestXmlSerializer
         ArgumentNullException.ThrowIfNull(filePath);
         ArgumentNullException.ThrowIfNull(xmlText);
 
-        List<ParseDiagnostic> diagnostics = new List<ParseDiagnostic>();
+        List<ParseDiagnostic> diagnostics = new();
         TxScriptManifest? dto = TransportXmlBridge.Deserialize<TxScriptManifest>(filePath, xmlText, diagnostics);
         if (dto is null)
         {
             return (null, diagnostics);
         }
 
-        ScriptManifestModel model = new ScriptManifestModel();
+        ScriptManifestModel model = new();
         foreach (TxDependency dep in dto.Dependencies)
         {
             TransportXmlBridge.AppendErrors(dep.Errors, filePath, diagnostics);
@@ -41,7 +41,7 @@ public static class ScriptManifestXmlSerializer
     {
         ArgumentNullException.ThrowIfNull(model);
 
-        TxScriptManifest dto = new TxScriptManifest();
+        TxScriptManifest dto = new();
         foreach (string depPath in model.Dependencies)
         {
             TxDependency dep = new TxDependency

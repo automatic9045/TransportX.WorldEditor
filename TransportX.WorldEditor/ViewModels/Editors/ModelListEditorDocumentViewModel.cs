@@ -235,7 +235,7 @@ public sealed class ModelListEditorDocumentViewModel : AssetListEditorDocumentVi
             Collider = ModelColliderSpec.NonCollision(),
         };
 
-        WorldFileTarget target = new WorldFileTarget(WorldFileKind.ModelsTxt, DocumentKey);
+        WorldFileTarget target = new(WorldFileKind.ModelsTxt, DocumentKey);
         Workspace.Execute(new DelegateEditorCommand(
             $"モデル '{key}' を追加",
             InvalidationScope.FullRebuild,
@@ -263,7 +263,7 @@ public sealed class ModelListEditorDocumentViewModel : AssetListEditorDocumentVi
         };
 
         int insertAt = doc.Entries.IndexOf(selected.Entry) + 1;
-        WorldFileTarget target = new WorldFileTarget(WorldFileKind.ModelsTxt, DocumentKey);
+        WorldFileTarget target = new(WorldFileKind.ModelsTxt, DocumentKey);
         Workspace.Execute(new DelegateEditorCommand(
             $"モデル '{selected.Key}' を複製",
             InvalidationScope.FullRebuild,
@@ -290,7 +290,7 @@ public sealed class ModelListEditorDocumentViewModel : AssetListEditorDocumentVi
         }
 
         ModelListEntry removed = selected.Entry;
-        WorldFileTarget target = new WorldFileTarget(WorldFileKind.ModelsTxt, DocumentKey);
+        WorldFileTarget target = new(WorldFileKind.ModelsTxt, DocumentKey);
         Workspace.Execute(new DelegateEditorCommand(
             $"モデル '{removed.Key}' を削除",
             InvalidationScope.FullRebuild,
@@ -376,7 +376,7 @@ public sealed class ModelListEditorDocumentViewModel : AssetListEditorDocumentVi
             return;
         }
 
-        WorldFileTarget target = new WorldFileTarget(WorldFileKind.ModelsTxt, DocumentKey);
+        WorldFileTarget target = new(WorldFileKind.ModelsTxt, DocumentKey);
         IsCommitting = true;
         try
         {
@@ -600,7 +600,7 @@ public sealed class ModelListEditorDocumentViewModel : AssetListEditorDocumentVi
 
     private static string FormatEntryLine(ModelListEntry entry)
     {
-        ModelListDocument temp = new ModelListDocument();
+        ModelListDocument temp = new();
         temp.Entries.Add(entry);
         return ModelListSerializer.Generate(temp).TrimEnd('\r', '\n');
     }

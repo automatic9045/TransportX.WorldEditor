@@ -18,7 +18,7 @@ public static class WorldInfoXmlSerializer
         ArgumentNullException.ThrowIfNull(filePath);
         ArgumentNullException.ThrowIfNull(xmlText);
 
-        List<ParseDiagnostic> diagnostics = new List<ParseDiagnostic>();
+        List<ParseDiagnostic> diagnostics = new();
         TxWorldInfo? dto = TransportXmlBridge.Deserialize<TxWorldInfo>(filePath, xmlText, diagnostics);
         if (dto is null)
         {

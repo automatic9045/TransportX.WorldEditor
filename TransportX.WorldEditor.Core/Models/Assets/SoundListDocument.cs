@@ -14,5 +14,5 @@ public sealed class SoundListDocument
 {
     public string? BundleKey { get; set; }
     public string RelativePath { get; set; } = "Sounds.txt";
-    public List<SoundListEntry> Entries { get; } = new List<SoundListEntry>();
+    public List<SoundListEntry> Entries { get; } = new();
 }

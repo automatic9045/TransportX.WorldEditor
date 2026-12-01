@@ -7,5 +7,5 @@ namespace TransportX.WorldEditor.Core.Models;
 /// </summary>
 public sealed class ScriptManifestModel
 {
-    public List<string> Dependencies { get; } = new List<string>();
+    public List<string> Dependencies { get; } = new();
 }

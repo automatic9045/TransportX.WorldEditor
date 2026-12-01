@@ -26,9 +26,8 @@ public static class NetworkTopologicalSorter
     {
         ArgumentNullException.ThrowIfNull(placement);
 
-        List<NetworkNodeRef> declarationOrder = new List<NetworkNodeRef>();
-        Dictionary<string, int> idToIndex = new Dictionary<string, int>(StringComparer.Ordinal);
-
+        List<NetworkNodeRef> declarationOrder = new();
+        Dictionary<string, int> idToIndex = new(StringComparer.Ordinal);
         for (int i = 0; i < placement.Splines.Count; i++)
         {
             SplinePlacementNode spline = placement.Splines[i];
@@ -133,7 +132,7 @@ public static class NetworkTopologicalSorter
             }
         }
 
-        List<string> cycleNodeIds = new List<string>();
+        List<string> cycleNodeIds = new();
         for (int i = 0; i < count; i++)
         {
             if (!visited[i])

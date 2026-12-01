@@ -10,8 +10,7 @@ namespace TransportX.WorldEditor.ViewModels.Dock;
 /// </summary>
 public abstract class EditorDocumentBase : Document, IDisposable
 {
-    protected CompositeDisposable Disposables { get; } = new CompositeDisposable();
-
+    protected CompositeDisposable Disposables { get; } = new();
     protected void BindDirtyTitle(
         Services.WorldWorkspaceService workspace,
         string baseTitle,

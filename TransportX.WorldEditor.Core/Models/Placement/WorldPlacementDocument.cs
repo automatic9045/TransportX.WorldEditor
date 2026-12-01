@@ -175,7 +175,7 @@ public sealed record SplineConnectBezierModel(
 public sealed class SplineInstancePropRule
 {
     public string? Key { get; set; }
-    public List<string> ModelKeys { get; } = new List<string>();
+    public List<string> ModelKeys { get; } = new();
     public PoseDegreesModel Pose { get; set; } = PoseDegreesModel.Identity;
     public AnchoredDistance From { get; set; } = AnchoredDistance.Zero;
     public double Span { get; set; }
@@ -202,14 +202,14 @@ public sealed class SplinePlacementNode
     public string? DisplayName { get; set; }
     public SplineOriginModel Origin { get; set; } = SplineOriginModel.FromChunk(ChunkIndexModel.Zero, PoseDegreesModel.Identity);
     public string? TemplateKey { get; set; }
-    public List<SplineCurveSegment> Curves { get; } = new List<SplineCurveSegment>();
-    public List<SplineGradientSegment> Gradients { get; } = new List<SplineGradientSegment>();
-    public List<SplineCantSegment> Cants { get; } = new List<SplineCantSegment>();
+    public List<SplineCurveSegment> Curves { get; } = new();
+    public List<SplineGradientSegment> Gradients { get; } = new();
+    public List<SplineCantSegment> Cants { get; } = new();
     public SplineConnectBezierModel? ConnectBezier { get; set; }
-    public List<SplineInstancePropRule> Props { get; } = new List<SplineInstancePropRule>();
-    public List<SplineSkipRule> PropSkips { get; } = new List<SplineSkipRule>();
-    public List<CurveExtrusionPlacementRule> Extrusions { get; } = new List<CurveExtrusionPlacementRule>();
-    public List<SplineSkipRule> ExtrusionSkips { get; } = new List<SplineSkipRule>();
+    public List<SplineInstancePropRule> Props { get; } = new();
+    public List<SplineSkipRule> PropSkips { get; } = new();
+    public List<CurveExtrusionPlacementRule> Extrusions { get; } = new();
+    public List<SplineSkipRule> ExtrusionSkips { get; } = new();
     public string? PreBuildUserCode { get; set; }
 }
 
@@ -257,8 +257,8 @@ public sealed class JunctionPathOverrideModel
 {
     public string PathKey { get; set; } = string.Empty;
     public double? TrafficDensityFactor { get; set; }
-    public List<CurvePropPlacementRule> Props { get; } = new List<CurvePropPlacementRule>();
-    public List<CurveExtrusionPlacementRule> Extrusions { get; } = new List<CurveExtrusionPlacementRule>();
+    public List<CurvePropPlacementRule> Props { get; } = new();
+    public List<CurveExtrusionPlacementRule> Extrusions { get; } = new();
 }
 
 /// <summary>
@@ -267,8 +267,8 @@ public sealed class JunctionPathOverrideModel
 public sealed class JunctionCurveOverrideModel
 {
     public string CurveKey { get; set; } = string.Empty;
-    public List<CurvePropPlacementRule> Props { get; } = new List<CurvePropPlacementRule>();
-    public List<CurveExtrusionPlacementRule> Extrusions { get; } = new List<CurveExtrusionPlacementRule>();
+    public List<CurvePropPlacementRule> Props { get; } = new();
+    public List<CurveExtrusionPlacementRule> Extrusions { get; } = new();
 }
 
 /// <summary>
@@ -281,9 +281,9 @@ public sealed class JunctionPlacementNode
     public string? DisplayName { get; set; }
     public string TemplateKey { get; set; } = string.Empty;
     public JunctionOriginModel Origin { get; set; } = JunctionOriginModel.FromChunk(ChunkIndexModel.Zero, PoseDegreesModel.Identity);
-    public List<JunctionStaticPropPlacement> Props { get; } = new List<JunctionStaticPropPlacement>();
-    public List<JunctionPathOverrideModel> PathOverrides { get; } = new List<JunctionPathOverrideModel>();
-    public List<JunctionCurveOverrideModel> CurveOverrides { get; } = new List<JunctionCurveOverrideModel>();
+    public List<JunctionStaticPropPlacement> Props { get; } = new();
+    public List<JunctionPathOverrideModel> PathOverrides { get; } = new();
+    public List<JunctionCurveOverrideModel> CurveOverrides { get; } = new();
     public string? PreBuildUserCode { get; set; }
 }
 
@@ -300,15 +300,15 @@ public sealed record ExplicitPortConnection(
 public sealed class WorldPlacementDocument
 {
     public string RelativePath { get; set; } = "World.csx";
-    public List<string> ExtraLoadScripts { get; } = new List<string>();
+    public List<string> ExtraLoadScripts { get; } = new();
     public CameraSettingsModel Camera { get; set; } = new CameraSettingsModel();
     public AvatarSettingsModel? Avatar { get; set; }
     public string? EnvironmentPath { get; set; }
     public DirectionalLightModel DirectionalLight { get; set; } = new DirectionalLightModel();
-    public List<string> BackgroundModels { get; } = new List<string>();
-    public List<ChunkPropPlacement> Props { get; } = new List<ChunkPropPlacement>();
-    public List<SplinePlacementNode> Splines { get; } = new List<SplinePlacementNode>();
-    public List<JunctionPlacementNode> Junctions { get; } = new List<JunctionPlacementNode>();
-    public List<ExplicitPortConnection> Connections { get; } = new List<ExplicitPortConnection>();
+    public List<string> BackgroundModels { get; } = new();
+    public List<ChunkPropPlacement> Props { get; } = new();
+    public List<SplinePlacementNode> Splines { get; } = new();
+    public List<JunctionPlacementNode> Junctions { get; } = new();
+    public List<ExplicitPortConnection> Connections { get; } = new();
     public string? UserCode { get; set; }
 }

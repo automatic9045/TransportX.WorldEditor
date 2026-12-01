@@ -31,7 +31,7 @@ public static class CrossSectionXmlSerializer
         ArgumentNullException.ThrowIfNull(filePath);
         ArgumentNullException.ThrowIfNull(xmlText);
 
-        List<ParseDiagnostic> diagnostics = new List<ParseDiagnostic>();
+        List<ParseDiagnostic> diagnostics = new();
         TxCrossSection? dto = TransportXmlBridge.Deserialize<TxCrossSection>(filePath, xmlText, diagnostics);
         if (dto is null)
         {
@@ -115,8 +115,7 @@ public static class CrossSectionXmlSerializer
     {
         ArgumentNullException.ThrowIfNull(model);
 
-        TxCrossSection dto = new TxCrossSection();
-
+        TxCrossSection dto = new();
         foreach (CrossSectionVertexModel v in model.Vertices)
         {
             TxCrossSectionVertex vDto = new TxCrossSectionVertex

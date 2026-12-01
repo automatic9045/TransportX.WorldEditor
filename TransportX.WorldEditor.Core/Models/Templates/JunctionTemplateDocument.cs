@@ -64,7 +64,7 @@ public sealed record JunctionWidthSegment(
 /// </summary>
 public sealed class CurvePropPlacementRule
 {
-    public List<string> ModelKeys { get; } = new List<string>();
+    public List<string> ModelKeys { get; } = new();
     public PoseDegreesModel Pose { get; set; } = PoseDegreesModel.Identity;
     public AnchoredDistance From { get; set; } = AnchoredDistance.Zero;
     public double Span { get; set; }
@@ -100,10 +100,10 @@ public sealed class JunctionPathTemplateModel
     public int FromPinIndex { get; set; }
     public string ToPortKey { get; set; } = string.Empty;
     public int ToPinIndex { get; set; }
-    public List<JunctionCurveSegment> Segments { get; } = new List<JunctionCurveSegment>();
-    public List<JunctionWidthSegment> WidthSegments { get; } = new List<JunctionWidthSegment>();
-    public List<CurvePropPlacementRule> Props { get; } = new List<CurvePropPlacementRule>();
-    public List<CurveExtrusionPlacementRule> Extrusions { get; } = new List<CurveExtrusionPlacementRule>();
+    public List<JunctionCurveSegment> Segments { get; } = new();
+    public List<JunctionWidthSegment> WidthSegments { get; } = new();
+    public List<CurvePropPlacementRule> Props { get; } = new();
+    public List<CurveExtrusionPlacementRule> Extrusions { get; } = new();
     public double? TrafficDensityFactor { get; set; }
 }
 
@@ -149,9 +149,9 @@ public sealed class JunctionCurveTemplateModel
 {
     public string Key { get; set; } = string.Empty;
     public JunctionCurveOriginModel Origin { get; set; } = JunctionCurveOriginModel.Absolute(PoseDegreesModel.Identity);
-    public List<JunctionCurveSegment> Segments { get; } = new List<JunctionCurveSegment>();
-    public List<CurvePropPlacementRule> Props { get; } = new List<CurvePropPlacementRule>();
-    public List<CurveExtrusionPlacementRule> Extrusions { get; } = new List<CurveExtrusionPlacementRule>();
+    public List<JunctionCurveSegment> Segments { get; } = new();
+    public List<CurvePropPlacementRule> Props { get; } = new();
+    public List<CurveExtrusionPlacementRule> Extrusions { get; } = new();
 }
 
 /// <summary>
@@ -168,10 +168,10 @@ public sealed class JunctionTemplateDocument
 {
     public string Key { get; set; } = string.Empty;
     public string RelativePath { get; set; } = string.Empty;
-    public List<JunctionPortDefinition> Ports { get; } = new List<JunctionPortDefinition>();
-    public List<JunctionRelayDefinition> Relays { get; } = new List<JunctionRelayDefinition>();
-    public List<JunctionPathTemplateModel> Paths { get; } = new List<JunctionPathTemplateModel>();
-    public List<JunctionCurveTemplateModel> Curves { get; } = new List<JunctionCurveTemplateModel>();
-    public List<JunctionStaticPropPlacement> Props { get; } = new List<JunctionStaticPropPlacement>();
+    public List<JunctionPortDefinition> Ports { get; } = new();
+    public List<JunctionRelayDefinition> Relays { get; } = new();
+    public List<JunctionPathTemplateModel> Paths { get; } = new();
+    public List<JunctionCurveTemplateModel> Curves { get; } = new();
+    public List<JunctionStaticPropPlacement> Props { get; } = new();
     public string? UserCode { get; set; }
 }

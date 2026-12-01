@@ -55,9 +55,8 @@ public sealed record DiagnosticEntryViewModel(
 public sealed class DiagnosticsToolViewModel : Tool, IDisposable
 {
     private readonly WorldWorkspaceService Workspace;
-    private readonly CompositeDisposable Disposables = new CompositeDisposable();
-
-    public ObservableCollection<DiagnosticEntryViewModel> Items { get; } = new ObservableCollection<DiagnosticEntryViewModel>();
+    private readonly CompositeDisposable Disposables = new();
+    public ObservableCollection<DiagnosticEntryViewModel> Items { get; } = new();
     public BindableReactiveProperty<string> HeaderSummary { get; }
     public BindableReactiveProperty<DiagnosticEntryViewModel?> SelectedEntry { get; }
 

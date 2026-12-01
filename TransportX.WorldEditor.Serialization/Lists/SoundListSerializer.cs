@@ -21,7 +21,7 @@ public static class SoundListSerializer
         ArgumentNullException.ThrowIfNull(filePath);
         ArgumentNullException.ThrowIfNull(text);
 
-        List<ParseDiagnostic> diagnostics = new List<ParseDiagnostic>();
+        List<ParseDiagnostic> diagnostics = new();
         SoundListDocument doc = new SoundListDocument
         {
             BundleKey = bundleKey,

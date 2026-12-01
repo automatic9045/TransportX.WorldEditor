@@ -24,7 +24,7 @@ public static class EditorCsxGenerator
         ArgumentNullException.ThrowIfNull(binPrefix);
         ArgumentNullException.ThrowIfNull(pluginsPrefix);
 
-        StringBuilder sb = new StringBuilder();
+        StringBuilder sb = new();
         sb.AppendLine($"#r \"{binPrefix}TransportX.dll\"");
         sb.AppendLine($"#r \"{binPrefix}TransportX.Extensions.dll\"");
         sb.AppendLine($"#r \"{binPrefix}TransportX.Scripting.dll\"");

@@ -23,9 +23,8 @@ public sealed class CommandExecutedEventArgs : EventArgs
 /// </summary>
 public sealed class CommandHistory
 {
-    private readonly Stack<IEditorCommand> UndoStack = new Stack<IEditorCommand>();
-    private readonly Stack<IEditorCommand> RedoStack = new Stack<IEditorCommand>();
-
+    private readonly Stack<IEditorCommand> UndoStack = new();
+    private readonly Stack<IEditorCommand> RedoStack = new();
     public bool CanUndo => 0 < UndoStack.Count;
     public bool CanRedo => 0 < RedoStack.Count;
     public int UndoCount => UndoStack.Count;

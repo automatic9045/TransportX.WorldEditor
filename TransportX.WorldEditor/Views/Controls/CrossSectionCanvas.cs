@@ -37,8 +37,7 @@ public sealed class CrossSectionCanvas : Control
     private int DragVertexIndex = -1;
     private Point LastPointerPos;
 
-    private static readonly Typeface LabelTypeface = new Typeface("Yu Gothic UI, Meiryo, Segoe UI");
-
+    private static readonly Typeface LabelTypeface = new("Yu Gothic UI, Meiryo, Segoe UI");
     public CrossSectionCanvas()
     {
         ClipToBounds = true;
@@ -121,7 +120,7 @@ public sealed class CrossSectionCanvas : Control
             return;
         }
 
-        Dictionary<string, CrossSectionVertexModel> vertexMap = new Dictionary<string, CrossSectionVertexModel>(StringComparer.Ordinal);
+        Dictionary<string, CrossSectionVertexModel> vertexMap = new(StringComparer.Ordinal);
         foreach (CrossSectionVertexModel v in doc.Vertices)
         {
             if (!string.IsNullOrEmpty(v.Key))
@@ -152,7 +151,7 @@ public sealed class CrossSectionCanvas : Control
         }
 
         int selectedVertexIdx = vm.SelectedVertex.Value?.Index ?? -1;
-        Pen normalPen = new Pen(new SolidColorBrush(Color.Parse("#5AD8A6")), 1.5);
+        Pen normalPen = new(new SolidColorBrush(Color.Parse("#5AD8A6")), 1.5);
         for (int i = 0; i < doc.Vertices.Count; i++)
         {
             CrossSectionVertexModel v = doc.Vertices[i];
@@ -182,11 +181,10 @@ public sealed class CrossSectionCanvas : Control
 
     private void DrawMetricGrid(DrawingContext context, Rect bounds, double originX, double originY)
     {
-        Pen minorPen = new Pen(new SolidColorBrush(Color.Parse("#1E232D")), 1);
-        Pen majorPen = new Pen(new SolidColorBrush(Color.Parse("#2B3240")), 1);
-        Pen axisXPen = new Pen(new SolidColorBrush(Color.Parse("#A34848")), 1.5);
-        Pen axisYPen = new Pen(new SolidColorBrush(Color.Parse("#488B68")), 1.5);
-
+        Pen minorPen = new(new SolidColorBrush(Color.Parse("#1E232D")), 1);
+        Pen majorPen = new(new SolidColorBrush(Color.Parse("#2B3240")), 1);
+        Pen axisXPen = new(new SolidColorBrush(Color.Parse("#A34848")), 1.5);
+        Pen axisYPen = new(new SolidColorBrush(Color.Parse("#488B68")), 1.5);
         int minX = (int)Math.Floor((-originX) / PixelsPerMeter) - 1;
         int maxX = (int)Math.Ceiling((bounds.Width - originX) / PixelsPerMeter) + 1;
         for (int m = minX; m <= maxX; m++)
@@ -316,8 +314,8 @@ public sealed class CrossSectionCanvas : Control
             float rawX = (float)((pos.X - originX) / PixelsPerMeter);
             float rawY = (float)((originY - pos.Y) / PixelsPerMeter);
             float step = e.KeyModifiers.HasFlag(KeyModifiers.Shift) ? 0.01f : 0.05f;
-            float snappedX = MathF.Round(rawX / step) * step;
-            float snappedY = MathF.Round(rawY / step) * step;
+            float snappedX = float.Round(rawX / step) * step;
+            float snappedY = float.Round(rawY / step) * step;
             vm.MoveVertexFromCanvas(DragVertexIndex, snappedX, snappedY);
         }
         else if (CurrentDrag == DragMode.VertexNormal)

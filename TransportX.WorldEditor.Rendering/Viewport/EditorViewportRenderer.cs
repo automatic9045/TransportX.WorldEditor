@@ -56,14 +56,14 @@ public sealed class EditorViewportRenderer : IDisposable
     private readonly Renderer RendererValue;
     private readonly PluginLoadContext AppContextValue;
     private readonly TxPlatform PlatformValue;
-    private readonly DummyInputHost InputHost = new DummyInputHost();
-    private readonly DummyInputContext InputContext = new DummyInputContext();
-    private readonly TimeManager RenderTime = new TimeManager();
+    private readonly DummyInputHost InputHost = new();
+    private readonly DummyInputContext InputContext = new();
+    private readonly TimeManager RenderTime = new();
     private ScriptVerificationRunner? VerificationRunner;
     private EditorRenderMode ActiveModeValue = EditorRenderMode.EditLivePreview;
     private bool Disposed;
 
-    public EditorErrorCollector ErrorCollector { get; } = new EditorErrorCollector();
+    public EditorErrorCollector ErrorCollector { get; } = new();
     public FreeCameraController CameraController { get; }
     public EditorWorld World { get; }
     public EditorRenderMode ActiveMode => ActiveModeValue;

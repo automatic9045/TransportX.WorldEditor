@@ -58,8 +58,7 @@ public sealed record ExternalFileReloadResult(
 /// </summary>
 public static partial class WorldProjectStorage
 {
-    private static readonly UTF8Encoding Utf8NoBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
-
+    private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
     public static WorldProjectLoadResult Load(string worldInfoPath)
     {
         ArgumentNullException.ThrowIfNull(worldInfoPath);
@@ -67,7 +66,7 @@ public static partial class WorldProjectStorage
         string fullWorldInfoPath = Path.GetFullPath(worldInfoPath);
         string worldInfoDir = Path.GetDirectoryName(fullWorldInfoPath) ?? Directory.GetCurrentDirectory();
 
-        List<ParseDiagnostic> diagnostics = new List<ParseDiagnostic>();
+        List<ParseDiagnostic> diagnostics = new();
         WorldProject project = new WorldProject
         {
             WorldInfoFilePath = fullWorldInfoPath,

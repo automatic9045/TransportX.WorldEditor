@@ -40,7 +40,7 @@ public sealed class SidecarSerializersTests
     [Fact]
     public void EditorCsxGeneratorIncludesCrossSectionsAndManifestPlugins()
     {
-        ScriptManifestModel manifest = new ScriptManifestModel();
+        ScriptManifestModel manifest = new();
         manifest.Dependencies.Add("$(plugins)TransportX.Domains.RoadTraffic.dll");
 
         string csx = EditorCsxGenerator.Generate(manifest);

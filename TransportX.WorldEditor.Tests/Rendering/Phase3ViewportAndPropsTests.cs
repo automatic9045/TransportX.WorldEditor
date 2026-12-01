@@ -61,7 +61,7 @@ public sealed class Phase3ViewportAndPropsTests
     [Fact]
     public void FreeCameraController_MovesAcross250mChunkBoundaries_ClampsPitch_AndJumps()
     {
-        FreeCameraController cam = new FreeCameraController();
+        FreeCameraController cam = new();
         cam.Locate(new WorldPoseDegreesModel(
             new ChunkIndexModel(0, 0),
             new PoseDegreesModel(125.0, 10.0, 245.0, 0.0, 0.0, 0.0)));
@@ -85,7 +85,7 @@ public sealed class Phase3ViewportAndPropsTests
 
         // Extreme vertical drag clamps pitch inside (-pi/2, +pi/2)
         cam.RotateRightDrag(new Vector2(0f, -50000f), new SizeI(1280, 720));
-        float halfPi = MathF.PI * 0.5f;
+        float halfPi = float.Pi * 0.5f;
         Assert.InRange(cam.Viewpoint.Angle.X, -halfPi, halfPi);
 
         // Chunk jump
@@ -104,7 +104,7 @@ public sealed class Phase3ViewportAndPropsTests
     [Fact]
     public void ViewportPickingAndGizmoService_RayPicking_GizmoHitTest_AndSnappingWork()
     {
-        FreeCameraController cam = new FreeCameraController();
+        FreeCameraController cam = new();
         cam.Locate(new WorldPoseDegreesModel(
             new ChunkIndexModel(0, 0),
             new PoseDegreesModel(100.0, 2.0, 90.0, 0.0, 0.0, 0.0)));
@@ -117,7 +117,7 @@ public sealed class Phase3ViewportAndPropsTests
         Assert.Equal(0, centerRay.OriginChunk.Z);
         Assert.InRange(centerRay.Direction.Z, 0.99f, 1.01f);
 
-        BoundingBox unitBox = new BoundingBox(new Vector3(-1f, 0f, -1f), new Vector3(1f, 3f, 1f));
+        BoundingBox unitBox = new(new Vector3(-1f, 0f, -1f), new Vector3(1f, 3f, 1f));
         List<PropPickCandidate> props = new List<PropPickCandidate>
         {
             new PropPickCandidate("prop_far", new WorldPoseDegreesModel(ChunkIndexModel.Zero, PoseDegreesModel.FromTranslation(100.0, 0.0, 120.0)), unitBox),
@@ -130,7 +130,7 @@ public sealed class Phase3ViewportAndPropsTests
         Assert.Equal("prop_near", hit!.Value.PropId);
 
         // Gizmo hit-testing: ray passing near X-axis arrow of gizmo at (100, 2, 100)
-        ViewportRay xArrowRay = new ViewportRay(ChunkIndex.Zero, new Vector3(101.5f, 2.0f, 90.0f), Vector3.UnitZ);
+        ViewportRay xArrowRay = new(ChunkIndex.Zero, new Vector3(101.5f, 2.0f, 90.0f), Vector3.UnitZ);
         GizmoAxis xHit = ViewportPickingAndGizmoService.HitTestGizmo(
             xArrowRay,
             new Vector3(100f, 2f, 100f),
@@ -271,9 +271,8 @@ public sealed class Phase3ViewportAndPropsTests
     [Fact]
     public void FreeCameraController_RepeatedMouseRotation_ProducesFiniteViewProjection()
     {
-        FreeCameraController cam = new FreeCameraController();
-        SizeI viewportSize = new SizeI(1280, 720);
-
+        FreeCameraController cam = new();
+        SizeI viewportSize = new(1280, 720);
         for (int i = 0; i < 120; i++)
         {
             float dx = (i % 3 == 0) ? 18f : -27f;
@@ -295,7 +294,7 @@ public sealed class Phase3ViewportAndPropsTests
                 Assert.True(float.IsFinite(value));
             }
 
-            float halfPi = MathF.PI * 0.5f;
+            float halfPi = float.Pi * 0.5f;
             Assert.InRange(cam.Viewpoint.Angle.X, -halfPi, halfPi);
         }
     }

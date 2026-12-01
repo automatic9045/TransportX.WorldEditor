@@ -63,7 +63,7 @@ public sealed class PropRenderEntry
 /// </summary>
 public sealed partial class EditorWorld : WorldBase
 {
-    private readonly ModelCollection ModelsStore = new ModelCollection();
+    private readonly ModelCollection ModelsStore = new();
     private readonly Dictionary<string, PropRenderEntry> PropEntries = new(StringComparer.Ordinal);
     private readonly List<OverlayTransformedModel> PersistentOverlayHandles = new();
     private readonly List<(Chunk Chunk, OverlayTransformedModel Handle)> DynamicNetworkOverlays = new();
@@ -156,7 +156,7 @@ public sealed partial class EditorWorld : WorldBase
 
     private void ReleaseAllModelBundles()
     {
-        List<string> bundleKeys = new List<string>();
+        List<string> bundleKeys = new();
         foreach (IModelBundle bundle in ModelsStore.Bundles)
         {
             bundleKeys.Add(bundle.Key);
@@ -209,7 +209,7 @@ public sealed partial class EditorWorld : WorldBase
         DefaultCameraPose = WorldCoordinateHelper.ToWorldPose(project.Placement.Camera.Pose);
         RebuildBackgroundModels(project);
 
-        HashSet<string> incomingIds = new HashSet<string>(StringComparer.Ordinal);
+        HashSet<string> incomingIds = new(StringComparer.Ordinal);
         foreach (ChunkPropPlacement prop in project.Placement.Props)
         {
             incomingIds.Add(prop.Id);
@@ -230,7 +230,7 @@ public sealed partial class EditorWorld : WorldBase
             }
         }
 
-        List<string> toRemove = new List<string>();
+        List<string> toRemove = new();
         foreach (string existingId in PropEntries.Keys)
         {
             if (!incomingIds.Contains(existingId))
@@ -308,7 +308,7 @@ public sealed partial class EditorWorld : WorldBase
         ArgumentNullException.ThrowIfNull(project);
 
         DirectionalLightModel dl = project.Placement.DirectionalLight;
-        Vector3 dir = new Vector3((float)dl.DirectionX, (float)dl.DirectionY, (float)dl.DirectionZ);
+        Vector3 dir = new((float)dl.DirectionX, (float)dl.DirectionY, (float)dl.DirectionZ);
         if (dir.LengthSquared() < 1e-6f)
         {
             dir = -Vector3.UnitY;
@@ -349,7 +349,7 @@ public sealed partial class EditorWorld : WorldBase
         }
 
         WorldPoseDegreesModel normalized = new WorldPoseDegreesModel(updatedProp.Chunk, updatedProp.Pose).Normalized();
-        ChunkIndex targetChunk = new ChunkIndex(normalized.Chunk.X, normalized.Chunk.Z);
+        ChunkIndex targetChunk = new(normalized.Chunk.X, normalized.Chunk.Z);
         Pose targetPose = WorldCoordinateHelper.ToLocalPose(normalized);
 
         if (entry.ChunkIndex == targetChunk)
@@ -407,7 +407,7 @@ public sealed partial class EditorWorld : WorldBase
     private void AddOrReplacePropInternal(ChunkPropPlacement prop)
     {
         WorldPoseDegreesModel normalized = new WorldPoseDegreesModel(prop.Chunk, prop.Pose).Normalized();
-        ChunkIndex chunkIdx = new ChunkIndex(normalized.Chunk.X, normalized.Chunk.Z);
+        ChunkIndex chunkIdx = new(normalized.Chunk.X, normalized.Chunk.Z);
         Pose pose = WorldCoordinateHelper.ToLocalPose(normalized);
 
         bool hasLoadedModel = ModelsStore.TryGetModel(prop.ModelKey, out ModelResourceSet found);

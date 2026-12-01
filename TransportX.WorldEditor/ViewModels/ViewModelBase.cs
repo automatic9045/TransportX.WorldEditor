@@ -8,8 +8,7 @@ namespace TransportX.WorldEditor.ViewModels;
 /// </summary>
 public abstract class ViewModelBase : IDisposable
 {
-    protected CompositeDisposable Disposables { get; } = new CompositeDisposable();
-
+    protected CompositeDisposable Disposables { get; } = new();
     public virtual void Dispose()
     {
         Disposables.Dispose();

@@ -57,7 +57,7 @@ public sealed class DummyAudioHost : IAudioHost
 /// </summary>
 public sealed class DummyAudioClient : IAudioClient
 {
-    public Listener Listener { get; } = new Listener();
+    public Listener Listener { get; } = new();
 }
 
 /// <summary>

@@ -298,7 +298,7 @@ public sealed partial class EditorWorld
 
     private static string ComputeModelsSignature(WorldProject project)
     {
-        System.Text.StringBuilder sb = new System.Text.StringBuilder();
+        System.Text.StringBuilder sb = new();
         sb.Append(project.WorldDirectory).Append('|');
         foreach (Core.Models.Assets.ModelListDocument doc in project.ModelLists.Values)
         {

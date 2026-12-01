@@ -32,7 +32,7 @@ internal static class RoslynCsxHelpers
         out SyntaxToken closingToken,
         out IReadOnlyDictionary<int, CsxPreBuildBlock> preBuildByIndex)
     {
-        Dictionary<int, CsxPreBuildBlock> map = new Dictionary<int, CsxPreBuildBlock>();
+        Dictionary<int, CsxPreBuildBlock> map = new();
         foreach (CsxPreBuildBlock block in sliced.PreBuildBlocks)
         {
             map[block.Index] = block;
@@ -112,7 +112,7 @@ internal static class RoslynCsxHelpers
 
     public static List<int> ExtractPreBuildPlaceholderIndices(SyntaxTriviaList triviaList)
     {
-        List<int> indices = new List<int>();
+        List<int> indices = new();
         foreach (SyntaxTrivia trivia in triviaList)
         {
             if (!trivia.IsKind(SyntaxKind.SingleLineCommentTrivia))
@@ -197,7 +197,7 @@ internal static class RoslynCsxHelpers
     public static (ExpressionSyntax RootReceiver, List<InvocationExpressionSyntax> CallsInOrder) UnwrapFluentChain(
         InvocationExpressionSyntax outerInvocation)
     {
-        Stack<InvocationExpressionSyntax> stack = new Stack<InvocationExpressionSyntax>();
+        Stack<InvocationExpressionSyntax> stack = new();
         ExpressionSyntax current = outerInvocation;
 
         while (current is InvocationExpressionSyntax inv)
@@ -482,7 +482,7 @@ internal static class RoslynCsxHelpers
 
     public static string FormatStringArray(IReadOnlyList<string> values)
     {
-        StringBuilder sb = new StringBuilder();
+        StringBuilder sb = new();
         sb.Append('[');
         for (int i = 0; i < values.Count; i++)
         {
@@ -631,7 +631,7 @@ internal static class RoslynCsxHelpers
         string editorGeneratedBody,
         string? userCode)
     {
-        StringBuilder sb = new StringBuilder();
+        StringBuilder sb = new();
         foreach (string load in loadDirectives)
         {
             sb.Append("#load ").Append(FormatStringLiteral(load)).Append('\n');

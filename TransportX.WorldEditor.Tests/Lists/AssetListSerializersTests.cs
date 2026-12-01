@@ -59,7 +59,7 @@ public sealed class AssetListSerializersTests
         Assert.NotEmpty(diag);
 
         ModelListDocument doc = new ModelListDocument { RelativePath = "Models.txt" };
-        ColliderMaterialParams mat = new ColliderMaterialParams(0.8f, 12.0f, 45.0f, 0.9f);
+        ColliderMaterialParams mat = new(0.8f, 12.0f, 45.0f, 0.9f);
         doc.Entries.Add(new ModelListEntry
         {
             Key = "WallBox",

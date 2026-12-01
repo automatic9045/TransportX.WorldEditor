@@ -51,10 +51,10 @@ public sealed class EditorSidecarMetadata
 {
     public int SchemaVersion { get; set; } = 1;
     public CameraBookmarkModel? LastCameraPose { get; set; }
-    public List<CameraBookmarkModel> CameraBookmarks { get; } = new List<CameraBookmarkModel>();
+    public List<CameraBookmarkModel> CameraBookmarks { get; } = new();
     public VisibilityLayerSettings VisibilityLayers { get; set; } = new VisibilityLayerSettings();
-    public List<string> HiddenNodeIds { get; } = new List<string>();
-    public List<BackgroundMapReference> BackgroundMaps { get; } = new List<BackgroundMapReference>();
-    public Dictionary<string, string> AnchorLabels { get; } = new Dictionary<string, string>();
+    public List<string> HiddenNodeIds { get; } = new();
+    public List<BackgroundMapReference> BackgroundMaps { get; } = new();
+    public Dictionary<string, string> AnchorLabels { get; } = new();
     public string? PlayerExecutablePath { get; set; }
 }

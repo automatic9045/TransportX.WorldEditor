@@ -52,10 +52,10 @@ public sealed record LaneDefinition(
 
         return string.Equals(AllowedTrafficKey, other.AllowedTrafficKey, StringComparison.Ordinal)
             && Directions == ReverseDirection(other.Directions)
-            && MathF.Abs(X + other.X) <= tolerance
-            && MathF.Abs(Y - other.Y) <= tolerance
-            && MathF.Abs(LeftWidth - other.RightWidth) <= tolerance
-            && MathF.Abs(RightWidth - other.LeftWidth) <= tolerance;
+            && float.Abs(X + other.X) <= tolerance
+            && float.Abs(Y - other.Y) <= tolerance
+            && float.Abs(LeftWidth - other.RightWidth) <= tolerance
+            && float.Abs(RightWidth - other.LeftWidth) <= tolerance;
     }
 }
 
@@ -69,8 +69,7 @@ public sealed class LaneLayoutDocument
     public string RelativePath { get; set; } = string.Empty;
     public string? OppositionBaseKey { get; set; }
     public bool IsOppositionDerived => !string.IsNullOrEmpty(OppositionBaseKey);
-    public List<LaneDefinition> Lanes { get; } = new List<LaneDefinition>();
-
+    public List<LaneDefinition> Lanes { get; } = new();
     public LaneLayoutDocument CreateOpposition(string oppositionKey = "", string oppositionRelativePath = "")
     {
         LaneLayoutDocument result = new LaneLayoutDocument

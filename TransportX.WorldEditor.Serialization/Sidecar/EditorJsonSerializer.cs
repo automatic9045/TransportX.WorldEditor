@@ -25,7 +25,7 @@ public static class EditorJsonSerializer
         ArgumentNullException.ThrowIfNull(filePath);
         ArgumentNullException.ThrowIfNull(jsonText);
 
-        List<ParseDiagnostic> diagnostics = new List<ParseDiagnostic>();
+        List<ParseDiagnostic> diagnostics = new();
         try
         {
             EditorSidecarMetadata? metadata = JsonSerializer.Deserialize<EditorSidecarMetadata>(jsonText, JsonOptions);

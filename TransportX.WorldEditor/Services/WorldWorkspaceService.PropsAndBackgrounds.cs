@@ -61,9 +61,8 @@ public sealed partial class WorldWorkspaceService
 
         WorldPoseDegreesModel normalized = rawPose.Normalized();
         string newId = GenerateNextPropId(project);
-        ChunkPropPlacement created = new ChunkPropPlacement(newId, modelKey.Trim(), normalized.Chunk, normalized.LocalPose);
-        WorldFileTarget worldTarget = new WorldFileTarget(WorldFileKind.WorldCsx, WorldProject.NormalizeRelativePath(project.Placement.RelativePath));
-
+        ChunkPropPlacement created = new(newId, modelKey.Trim(), normalized.Chunk, normalized.LocalPose);
+        WorldFileTarget worldTarget = new(WorldFileKind.WorldCsx, WorldProject.NormalizeRelativePath(project.Placement.RelativePath));
         Execute(new DelegateEditorCommand(
             $"プロップ '{newId}' ({created.ModelKey}) を配置",
             InvalidationScope.SingleElement,
@@ -109,8 +108,7 @@ public sealed partial class WorldWorkspaceService
         }
 
         ChunkPropPlacement removed = project.Placement.Props[index];
-        WorldFileTarget worldTarget = new WorldFileTarget(WorldFileKind.WorldCsx, WorldProject.NormalizeRelativePath(project.Placement.RelativePath));
-
+        WorldFileTarget worldTarget = new(WorldFileKind.WorldCsx, WorldProject.NormalizeRelativePath(project.Placement.RelativePath));
         Execute(new DelegateEditorCommand(
             $"プロップ '{propId}' を削除",
             InvalidationScope.SingleElement,
@@ -148,14 +146,14 @@ public sealed partial class WorldWorkspaceService
         }
 
         ChunkPropPlacement current = project.Placement.Props[index];
-        WorldPoseDegreesModel oldPose = new WorldPoseDegreesModel(current.Chunk, current.Pose);
+        WorldPoseDegreesModel oldPose = new(current.Chunk, current.Pose);
         WorldPoseDegreesModel normalized = newPose.Normalized();
         if (oldPose == normalized)
         {
             return false;
         }
 
-        WorldFileTarget worldTarget = new WorldFileTarget(WorldFileKind.WorldCsx, WorldProject.NormalizeRelativePath(project.Placement.RelativePath));
+        WorldFileTarget worldTarget = new(WorldFileKind.WorldCsx, WorldProject.NormalizeRelativePath(project.Placement.RelativePath));
         string key = mergeKey ?? $"Prop.Pose.{propId}";
 
         Execute(new MergeableValueCommand<WorldPoseDegreesModel>(
@@ -203,7 +201,7 @@ public sealed partial class WorldWorkspaceService
             return false;
         }
 
-        WorldFileTarget worldTarget = new WorldFileTarget(WorldFileKind.WorldCsx, WorldProject.NormalizeRelativePath(project.Placement.RelativePath));
+        WorldFileTarget worldTarget = new(WorldFileKind.WorldCsx, WorldProject.NormalizeRelativePath(project.Placement.RelativePath));
         Execute(new DelegateEditorCommand(
             $"プロップ '{propId}' のモデルを変更",
             InvalidationScope.SingleElement,
@@ -277,7 +275,7 @@ public sealed partial class WorldWorkspaceService
         }
 
         int insertIndex = project.Placement.BackgroundModels.Count;
-        WorldFileTarget worldTarget = new WorldFileTarget(WorldFileKind.WorldCsx, normalizedWorld);
+        WorldFileTarget worldTarget = new(WorldFileKind.WorldCsx, normalizedWorld);
         Execute(new DelegateEditorCommand(
             $"背景モデル '{trimmed}' を追加",
             InvalidationScope.FullRebuild,
@@ -311,7 +309,7 @@ public sealed partial class WorldWorkspaceService
         }
 
         string removed = project.Placement.BackgroundModels[index];
-        WorldFileTarget worldTarget = new WorldFileTarget(WorldFileKind.WorldCsx, normalizedWorld);
+        WorldFileTarget worldTarget = new(WorldFileKind.WorldCsx, normalizedWorld);
         Execute(new DelegateEditorCommand(
             $"背景モデル '{removed}' を削除",
             InvalidationScope.FullRebuild,
@@ -348,7 +346,7 @@ public sealed partial class WorldWorkspaceService
             return false;
         }
 
-        WorldFileTarget worldTarget = new WorldFileTarget(WorldFileKind.WorldCsx, normalizedWorld);
+        WorldFileTarget worldTarget = new(WorldFileKind.WorldCsx, normalizedWorld);
         Execute(new DelegateEditorCommand(
             $"背景モデル #{index} を '{trimmed}' に変更",
             InvalidationScope.FullRebuild,
@@ -391,7 +389,7 @@ public sealed partial class WorldWorkspaceService
             return false;
         }
 
-        WorldFileTarget worldTarget = new WorldFileTarget(WorldFileKind.WorldCsx, normalizedWorld);
+        WorldFileTarget worldTarget = new(WorldFileKind.WorldCsx, normalizedWorld);
         Execute(new DelegateEditorCommand(
             $"背景モデル #{oldIndex} の順序を変更",
             InvalidationScope.FullRebuild,

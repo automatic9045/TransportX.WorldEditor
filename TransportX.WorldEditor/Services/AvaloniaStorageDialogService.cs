@@ -169,7 +169,7 @@ public sealed class AvaloniaStorageDialogService : IFileDialogService
             suggestedStart = await owner.StorageProvider.TryGetFolderFromPathAsync(initialDirectory);
         }
 
-        List<string> patterns = new List<string>(extensions.Count);
+        List<string> patterns = new(extensions.Count);
         foreach (string ext in extensions)
         {
             patterns.Add(ext.StartsWith("*.", StringComparison.Ordinal) ? ext : $"*.{ext.TrimStart('.')}");
@@ -190,7 +190,7 @@ public sealed class AvaloniaStorageDialogService : IFileDialogService
             },
         });
 
-        List<string> paths = new List<string>(files.Count);
+        List<string> paths = new(files.Count);
         foreach (IStorageFile file in files)
         {
             string? localPath = file.TryGetLocalPath();

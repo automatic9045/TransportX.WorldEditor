@@ -78,14 +78,13 @@ public sealed partial class Win32HwndViewportHost : NativeControlHost, IViewport
 
     private static User32.WindowProc? StaticWndProcDelegate;
     private static readonly ConcurrentDictionary<nint, WeakReference<Win32HwndViewportHost>> HwndMap =
-        new ConcurrentDictionary<nint, WeakReference<Win32HwndViewportHost>>();
+        new();
     private static bool WindowClassRegistered;
-    private static readonly object ClassRegLock = new object();
-
+    private static readonly object ClassRegLock = new();
     public static readonly StyledProperty<WorldWorkspaceService?> WorkspaceProperty =
         AvaloniaProperty.Register<Win32HwndViewportHost, WorldWorkspaceService?>(nameof(Workspace));
 
-    private readonly Stopwatch FrameWatch = new Stopwatch();
+    private readonly Stopwatch FrameWatch = new();
     private DispatcherTimer? RenderTimer;
     private CompositeDisposable? WorkspaceSubscriptions;
     private WorldWorkspaceService? SubscribedWorkspace;

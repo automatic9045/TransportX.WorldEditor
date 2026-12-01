@@ -58,18 +58,16 @@ public sealed class AssetBrowserToolViewModel : Tool, IDisposable
     private readonly Action<AssetBrowserEntry> OpenCallback;
     private readonly Action<AssetBrowserEntry>? DeletedCallback;
     private readonly IFileDialogService DialogService;
-    private readonly CompositeDisposable Disposables = new CompositeDisposable();
-
-    public ObservableCollection<AssetBrowserEntry> Items { get; } = new ObservableCollection<AssetBrowserEntry>();
-    public ObservableCollection<AssetBrowserEntry> ActiveTabItems { get; } = new ObservableCollection<AssetBrowserEntry>();
-    public ObservableCollection<AssetBrowserEntry> BasicItems { get; } = new ObservableCollection<AssetBrowserEntry>();
-    public ObservableCollection<AssetBrowserEntry> ModelListItems { get; } = new ObservableCollection<AssetBrowserEntry>();
-    public ObservableCollection<AssetBrowserEntry> SoundListItems { get; } = new ObservableCollection<AssetBrowserEntry>();
+    private readonly CompositeDisposable Disposables = new();
+    public ObservableCollection<AssetBrowserEntry> Items { get; } = new();
+    public ObservableCollection<AssetBrowserEntry> ActiveTabItems { get; } = new();
+    public ObservableCollection<AssetBrowserEntry> BasicItems { get; } = new();
+    public ObservableCollection<AssetBrowserEntry> ModelListItems { get; } = new();
+    public ObservableCollection<AssetBrowserEntry> SoundListItems { get; } = new();
     public ObservableCollection<AssetBrowserEntry> CrossSectionListItems { get; } = new();
-    public ObservableCollection<AssetBrowserEntry> LaneLayoutItems { get; } = new ObservableCollection<AssetBrowserEntry>();
-    public ObservableCollection<AssetBrowserEntry> SplineTemplateItems { get; } = new ObservableCollection<AssetBrowserEntry>();
-    public ObservableCollection<AssetBrowserEntry> JunctionTemplateItems { get; } = new ObservableCollection<AssetBrowserEntry>();
-
+    public ObservableCollection<AssetBrowserEntry> LaneLayoutItems { get; } = new();
+    public ObservableCollection<AssetBrowserEntry> SplineTemplateItems { get; } = new();
+    public ObservableCollection<AssetBrowserEntry> JunctionTemplateItems { get; } = new();
     public BindableReactiveProperty<AssetBrowserEntry?> SelectedItem { get; }
     public BindableReactiveProperty<string> NewResourceKey { get; }
     public BindableReactiveProperty<int> SelectedTabIndex { get; }

@@ -47,7 +47,7 @@ public sealed class FreeCameraController
     public void Locate(WorldPoseDegreesModel poseModel)
     {
         WorldPoseDegreesModel normalized = poseModel.Normalized();
-        const float degToRad = MathF.PI / 180f;
+        const float degToRad = float.Pi / 180f;
         Vector2 angle = new Vector2(
             (float)normalized.LocalPose.RotationX * degToRad,
             (float)normalized.LocalPose.RotationY * degToRad);
@@ -127,7 +127,7 @@ public sealed class FreeCameraController
             worldUpMove -= 1f;
         }
 
-        if (localMove.LengthSquared() < 1e-6f && MathF.Abs(worldUpMove) < 1e-6f)
+        if (localMove.LengthSquared() < 1e-6f && float.Abs(worldUpMove) < 1e-6f)
         {
             return false;
         }
@@ -183,7 +183,7 @@ public sealed class FreeCameraController
         WorldPose current = Viewpoint.WorldPose;
         CameraPose camPose = new CameraPose(
             new ChunkIndex(chunkX, chunkZ),
-            new Vector3(Chunk.Size * 0.5f, MathF.Max(15f, current.Pose.Position.Y), Chunk.Size * 0.5f),
+            new Vector3(Chunk.Size * 0.5f, float.Max(15f, current.Pose.Position.Y), Chunk.Size * 0.5f),
             Viewpoint.Angle);
 
         Viewpoint.Locate(camPose);

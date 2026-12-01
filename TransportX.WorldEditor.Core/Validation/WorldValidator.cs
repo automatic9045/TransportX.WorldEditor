@@ -19,8 +19,7 @@ public static class WorldValidator
     {
         ArgumentNullException.ThrowIfNull(project);
 
-        List<ValidationIssue> issues = new List<ValidationIssue>();
-
+        List<ValidationIssue> issues = new();
         ValidateModelLists(project, issues);
         ValidateCrossSectionLists(project, issues);
         ValidateCrossSections(project, issues);
@@ -104,12 +103,10 @@ public static class WorldValidator
         foreach (KeyValuePair<string, CrossSectionDocument> kvp in project.CrossSections)
         {
             CrossSectionDocument cs = kvp.Value;
-            HashSet<string> vertexKeys = new HashSet<string>(cs.Vertices.Select(v => v.Key), StringComparer.Ordinal);
-            HashSet<string> materialNames = new HashSet<string>(cs.Materials.Select(m => m.Name), StringComparer.Ordinal);
-            HashSet<string> colliderMaterialNames = new HashSet<string>(cs.ColliderMaterials.Select(m => m.Name), StringComparer.Ordinal);
-
-            HashSet<string> usedColliderMaterials = new HashSet<string>(StringComparer.Ordinal);
-
+            HashSet<string> vertexKeys = new(cs.Vertices.Select(v => v.Key), StringComparer.Ordinal);
+            HashSet<string> materialNames = new(cs.Materials.Select(m => m.Name), StringComparer.Ordinal);
+            HashSet<string> colliderMaterialNames = new(cs.ColliderMaterials.Select(m => m.Name), StringComparer.Ordinal);
+            HashSet<string> usedColliderMaterials = new(StringComparer.Ordinal);
             for (int i = 0; i < cs.Surfaces.Count; i++)
             {
                 CrossSectionSurfaceModel surface = cs.Surfaces[i];
@@ -300,7 +297,7 @@ public static class WorldValidator
                 placement.RelativePath));
         }
 
-        Dictionary<string, SplinePlacementNode> splineById = new Dictionary<string, SplinePlacementNode>(StringComparer.Ordinal);
+        Dictionary<string, SplinePlacementNode> splineById = new(StringComparer.Ordinal);
         foreach (SplinePlacementNode spline in placement.Splines)
         {
             if (!splineById.TryAdd(spline.Id, spline))
@@ -313,7 +310,7 @@ public static class WorldValidator
             }
         }
 
-        Dictionary<string, JunctionPlacementNode> junctionById = new Dictionary<string, JunctionPlacementNode>(StringComparer.Ordinal);
+        Dictionary<string, JunctionPlacementNode> junctionById = new(StringComparer.Ordinal);
         foreach (JunctionPlacementNode junction in placement.Junctions)
         {
             if (splineById.ContainsKey(junction.Id) || !junctionById.TryAdd(junction.Id, junction))
@@ -326,7 +323,7 @@ public static class WorldValidator
             }
         }
 
-        HashSet<string> usedNodeKeys = new HashSet<string>(StringComparer.Ordinal);
+        HashSet<string> usedNodeKeys = new(StringComparer.Ordinal);
         foreach (SplinePlacementNode spline in placement.Splines)
         {
             ValidateNodeKey(spline.Id, spline.Key, "スプライン", usedNodeKeys, placement.RelativePath, issues);

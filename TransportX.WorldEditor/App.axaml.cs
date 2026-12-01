@@ -77,8 +77,7 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             MainWindow? mainWindow = null;
-            AvaloniaStorageDialogService dialogService = new AvaloniaStorageDialogService(() => mainWindow);
-
+            AvaloniaStorageDialogService dialogService = new(() => mainWindow);
             async Task<NewWorldPromptResult?> PromptNewWorldAsync()
             {
                 if (mainWindow is null)
@@ -86,7 +85,7 @@ public partial class App : Application
                     return null;
                 }
 
-                NewWorldDialogWindow dialog = new NewWorldDialogWindow();
+                NewWorldDialogWindow dialog = new();
                 bool? confirmed = await dialog.ShowDialog<bool?>(mainWindow);
                 if (confirmed == true && dialog.Confirmed)
                 {

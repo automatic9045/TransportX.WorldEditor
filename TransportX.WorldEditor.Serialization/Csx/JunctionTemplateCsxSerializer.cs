@@ -25,8 +25,7 @@ public static class JunctionTemplateCsxSerializer
         ArgumentNullException.ThrowIfNull(sourceText);
 
         CsxSlicedFile sliced = CsxMarkerSlicer.Slice(filePath, sourceText);
-        List<ParseDiagnostic> diagnostics = new List<ParseDiagnostic>(sliced.Diagnostics);
-
+        List<ParseDiagnostic> diagnostics = new(sliced.Diagnostics);
         foreach (CsxPreBuildBlock orphan in sliced.PreBuildBlocks)
         {
             diagnostics.Add(new ParseDiagnostic(
@@ -55,9 +54,8 @@ public static class JunctionTemplateCsxSerializer
         };
 
         string? junctionVarName = null;
-        Dictionary<string, JunctionPathTemplateModel> pathVars = new Dictionary<string, JunctionPathTemplateModel>(StringComparer.Ordinal);
-        Dictionary<string, JunctionCurveTemplateModel> curveVars = new Dictionary<string, JunctionCurveTemplateModel>(StringComparer.Ordinal);
-
+        Dictionary<string, JunctionPathTemplateModel> pathVars = new(StringComparer.Ordinal);
+        Dictionary<string, JunctionCurveTemplateModel> curveVars = new(StringComparer.Ordinal);
         foreach (StatementSyntax statement in statements)
         {
             if (statement is EmptyStatementSyntax)

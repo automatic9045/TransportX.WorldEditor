@@ -22,7 +22,7 @@ public static class EnvironmentProfileXmlSerializer
         ArgumentNullException.ThrowIfNull(filePath);
         ArgumentNullException.ThrowIfNull(xmlText);
 
-        List<ParseDiagnostic> diagnostics = new List<ParseDiagnostic>();
+        List<ParseDiagnostic> diagnostics = new();
         TxEnvironmentProfile? dto = TransportXmlBridge.Deserialize<TxEnvironmentProfile>(filePath, xmlText, diagnostics);
         if (dto is null)
         {
@@ -73,7 +73,7 @@ public static class EnvironmentProfileXmlSerializer
     {
         ArgumentNullException.ThrowIfNull(model);
 
-        TxEnvironmentProfile dto = new TxEnvironmentProfile();
+        TxEnvironmentProfile dto = new();
         dto.IBL.DiffuseTexturePath = new TransportX.Scripting.Data.XmlValue<string?>(model.Ibl.DiffuseTexturePath);
         dto.IBL.SpecularTexturePath = new TransportX.Scripting.Data.XmlValue<string?>(model.Ibl.SpecularTexturePath);
         dto.IBL.Intensity = new TransportX.Scripting.Data.XmlValue<float>(model.Ibl.Intensity);

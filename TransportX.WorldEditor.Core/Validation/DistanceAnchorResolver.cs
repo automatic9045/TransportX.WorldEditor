@@ -21,7 +21,7 @@ public static class DistanceAnchorResolver
         ArgumentNullException.ThrowIfNull(spline);
         ArgumentNullException.ThrowIfNull(issues);
 
-        Dictionary<string, double> anchors = new Dictionary<string, double>(StringComparer.Ordinal);
+        Dictionary<string, double> anchors = new(StringComparer.Ordinal);
         double curveS = 0.0;
 
         foreach (SplineCurveSegment segment in spline.Curves)
@@ -82,8 +82,7 @@ public static class DistanceAnchorResolver
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(issues);
 
-        Dictionary<string, double> anchors = new Dictionary<string, double>(StringComparer.Ordinal);
-
+        Dictionary<string, double> anchors = new(StringComparer.Ordinal);
         foreach (JunctionCurveSegment segment in path.Segments)
         {
             if (!string.IsNullOrEmpty(segment.OutputAnchorId))
@@ -136,8 +135,7 @@ public static class DistanceAnchorResolver
         ArgumentNullException.ThrowIfNull(curve);
         ArgumentNullException.ThrowIfNull(issues);
 
-        Dictionary<string, double> anchors = new Dictionary<string, double>(StringComparer.Ordinal);
-
+        Dictionary<string, double> anchors = new(StringComparer.Ordinal);
         foreach (JunctionCurveSegment segment in curve.Segments)
         {
             if (!string.IsNullOrEmpty(segment.OutputAnchorId))

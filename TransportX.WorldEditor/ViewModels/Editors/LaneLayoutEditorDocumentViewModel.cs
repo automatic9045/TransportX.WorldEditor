@@ -73,10 +73,9 @@ public sealed class LaneLayoutEditorDocumentViewModel : EditorDocumentBase
     public string LayoutKey { get; }
     public IReadOnlyList<LaneFlowDirections> FlowDirectionsValues { get; } = Enum.GetValues<LaneFlowDirections>();
 
-    public ObservableCollection<LaneRowViewModel> Lanes { get; } = new ObservableCollection<LaneRowViewModel>();
-    public ObservableCollection<LaneRowViewModel> MirrorLanes { get; } = new ObservableCollection<LaneRowViewModel>();
-    public ObservableCollection<string> AvailableTrafficKeys { get; } = new ObservableCollection<string>();
-
+    public ObservableCollection<LaneRowViewModel> Lanes { get; } = new();
+    public ObservableCollection<LaneRowViewModel> MirrorLanes { get; } = new();
+    public ObservableCollection<string> AvailableTrafficKeys { get; } = new();
     public BindableReactiveProperty<LaneRowViewModel?> SelectedLane { get; }
     public BindableReactiveProperty<bool> HasSelection { get; }
     public BindableReactiveProperty<bool> ShowOppositionMirror { get; }
@@ -182,16 +181,15 @@ public sealed class LaneLayoutEditorDocumentViewModel : EditorDocumentBase
         }
 
         LaneDefinition oldLane = doc.Lanes[index];
-        float roundedX = MathF.Round(newX, 2);
-        float roundedY = MathF.Round(newY, 2);
-        if (MathF.Abs(oldLane.X - roundedX) < 1e-4f && MathF.Abs(oldLane.Y - roundedY) < 1e-4f)
+        float roundedX = float.Round(newX, 2);
+        float roundedY = float.Round(newY, 2);
+        if (float.Abs(oldLane.X - roundedX) < 1e-4f && float.Abs(oldLane.Y - roundedY) < 1e-4f)
         {
             return;
         }
 
         LaneDefinition updated = oldLane with { X = roundedX, Y = roundedY };
-        WorldFileTarget target = new WorldFileTarget(WorldFileKind.LaneLayoutXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
-
+        WorldFileTarget target = new(WorldFileKind.LaneLayoutXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
         Workspace.Execute(new MergeableValueCommand<LaneDefinition>(
             $"レーン #{index} を移動",
             $"LaneLayout.{LayoutKey}.Drag.{index}",
@@ -218,9 +216,8 @@ public sealed class LaneLayoutEditorDocumentViewModel : EditorDocumentBase
 
         string defaultTraffic = AvailableTrafficKeys.FirstOrDefault() ?? "Cars";
         float nextX = doc.Lanes.Count == 0 ? 0f : doc.Lanes[^1].X + 4.0f;
-        LaneDefinition added = new LaneDefinition(defaultTraffic, LaneFlowDirections.InOut, nextX, 0f, 1.5f, 1.5f);
-        WorldFileTarget target = new WorldFileTarget(WorldFileKind.LaneLayoutXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
-
+        LaneDefinition added = new(defaultTraffic, LaneFlowDirections.InOut, nextX, 0f, 1.5f, 1.5f);
+        WorldFileTarget target = new(WorldFileKind.LaneLayoutXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
         Workspace.Execute(new DelegateEditorCommand(
             $"Layout '{LayoutKey}' にレーンを追加",
             InvalidationScope.FullRebuild,
@@ -242,8 +239,7 @@ public sealed class LaneLayoutEditorDocumentViewModel : EditorDocumentBase
 
         int idx = selected.Index;
         LaneDefinition removed = doc.Lanes[idx];
-        WorldFileTarget target = new WorldFileTarget(WorldFileKind.LaneLayoutXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
-
+        WorldFileTarget target = new(WorldFileKind.LaneLayoutXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
         Workspace.Execute(new DelegateEditorCommand(
             $"レーン #{idx} を削除",
             InvalidationScope.FullRebuild,
@@ -268,7 +264,7 @@ public sealed class LaneLayoutEditorDocumentViewModel : EditorDocumentBase
             return;
         }
 
-        WorldFileTarget target = new WorldFileTarget(WorldFileKind.LaneLayoutXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
+        WorldFileTarget target = new(WorldFileKind.LaneLayoutXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
         Workspace.Execute(new DelegateEditorCommand(
             $"レーン #{oldIndex} の順序を変更",
             InvalidationScope.FullRebuild,
@@ -313,7 +309,7 @@ public sealed class LaneLayoutEditorDocumentViewModel : EditorDocumentBase
             return;
         }
 
-        WorldFileTarget target = new WorldFileTarget(WorldFileKind.LaneLayoutXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
+        WorldFileTarget target = new(WorldFileKind.LaneLayoutXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
         IsCommitting = true;
         try
         {
@@ -345,7 +341,7 @@ public sealed class LaneLayoutEditorDocumentViewModel : EditorDocumentBase
         LaneLayoutDocument? doc = GetDocument();
 
         List<string> newTrafficKeys = new();
-        Dictionary<string, string> colorMap = new Dictionary<string, string>(StringComparer.Ordinal);
+        Dictionary<string, string> colorMap = new(StringComparer.Ordinal);
         if (project is not null)
         {
             foreach (LaneTrafficTypeDefinition t in project.Init.LaneTraffic.Types)

@@ -42,7 +42,7 @@ public sealed partial class EditorWorld
 
         Material selMat = Material.Default();
         selMat.Name = "SelectionBox";
-        BoundingBox initialBounds = new BoundingBox(new Vector3(-0.5f), new Vector3(0.5f));
+        BoundingBox initialBounds = new(new Vector3(-0.5f), new Vector3(0.5f));
         WireframeDebugModel selBox = EditorWireframeBuilder.CreateBoundingBox(device, selMat, initialBounds.Min, initialBounds.Max);
         selBox.Color = new Vector4(1f, 0.92f, 0.2f, 1f);
         LastSelectionBounds = initialBounds;
@@ -172,7 +172,7 @@ public sealed partial class EditorWorld
 
             if (toolMode == EditorToolMode.Translate)
             {
-                Pose gizmoPose = new Pose(entry.Model.Pose.Position);
+                Pose gizmoPose = new(entry.Model.Pose.Position);
                 UpdateGizmoAxisOverlay(chunk, TranslateXOverlay, gizmoPose,
                     activeOrHoveredAxis == GizmoAxis.X ? new Vector4(1f, 0.95f, 0.25f, 1f) : new Vector4(1f, 0.22f, 0.22f, 1f));
                 UpdateGizmoAxisOverlay(chunk, TranslateYOverlay, gizmoPose,
@@ -182,7 +182,7 @@ public sealed partial class EditorWorld
             }
             else if (toolMode == EditorToolMode.Rotate)
             {
-                Pose gizmoPose = new Pose(entry.Model.Pose.Position);
+                Pose gizmoPose = new(entry.Model.Pose.Position);
                 UpdateGizmoAxisOverlay(chunk, RotateYOverlay, gizmoPose,
                     activeOrHoveredAxis == GizmoAxis.Yaw ? new Vector4(1f, 0.95f, 0.25f, 1f) : new Vector4(0.35f, 0.9f, 1.0f, 1f));
             }
@@ -502,7 +502,7 @@ public sealed partial class EditorWorld
             max += new Vector3(0.05f);
         }
 
-        BoundingBox desiredBounds = new BoundingBox(min, max);
+        BoundingBox desiredBounds = new(min, max);
         if (LastSelectionBounds.HasValue && LastSelectionBounds.Value == desiredBounds)
         {
             return;

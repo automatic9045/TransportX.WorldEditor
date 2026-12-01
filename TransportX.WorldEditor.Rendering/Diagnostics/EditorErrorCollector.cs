@@ -11,9 +11,8 @@ namespace TransportX.WorldEditor.Rendering.Diagnostics;
 /// </summary>
 public sealed class EditorErrorCollector : IErrorCollector
 {
-    private readonly Lock SyncRoot = new Lock();
-    private readonly List<Error> ErrorsList = new List<Error>();
-
+    private readonly Lock SyncRoot = new();
+    private readonly List<Error> ErrorsList = new();
     public IReadOnlyList<Error> Errors
     {
         get

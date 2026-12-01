@@ -22,8 +22,7 @@ public sealed record CrossSectionTextureSlotModel(
     string? Path = null,
     TextureSampleModeModel SampleMode = TextureSampleModeModel.Texture)
 {
-    public static CrossSectionTextureSlotModel Empty { get; } = new CrossSectionTextureSlotModel(null, TextureSampleModeModel.Texture);
-
+    public static CrossSectionTextureSlotModel Empty { get; } = new(null, TextureSampleModeModel.Texture);
     public bool IsEmpty => string.IsNullOrEmpty(Path);
 }
 
@@ -50,7 +49,7 @@ public sealed class CrossSectionSurfaceModel
     public float VOffset { get; set; }
     public string MaterialName { get; set; } = string.Empty;
     public string? ColliderMaterialName { get; set; }
-    public List<string> VertexKeys { get; } = new List<string>();
+    public List<string> VertexKeys { get; } = new();
 }
 
 /// <summary>
@@ -138,8 +137,8 @@ public sealed class CrossSectionDocument
 {
     public string Key { get; set; } = string.Empty;
     public string RelativePath { get; set; } = string.Empty;
-    public List<CrossSectionVertexModel> Vertices { get; } = new List<CrossSectionVertexModel>();
-    public List<CrossSectionSurfaceModel> Surfaces { get; } = new List<CrossSectionSurfaceModel>();
-    public List<CrossSectionMaterialModel> Materials { get; } = new List<CrossSectionMaterialModel>();
-    public List<CrossSectionColliderMaterialModel> ColliderMaterials { get; } = new List<CrossSectionColliderMaterialModel>();
+    public List<CrossSectionVertexModel> Vertices { get; } = new();
+    public List<CrossSectionSurfaceModel> Surfaces { get; } = new();
+    public List<CrossSectionMaterialModel> Materials { get; } = new();
+    public List<CrossSectionColliderMaterialModel> ColliderMaterials { get; } = new();
 }

@@ -135,8 +135,8 @@ public static class ViewportPickingAndGizmoService
         Vector4 nearH = Vector4.Transform(new Vector4(ndcX, ndcY, 0f, 1f), invViewProj);
         Vector4 farH = Vector4.Transform(new Vector4(ndcX, ndcY, 1f, 1f), invViewProj);
 
-        Vector3 nearPos = MathF.Abs(nearH.W) < 1e-6f ? viewContext.WorldPose.Pose.Position : new Vector3(nearH.X, nearH.Y, nearH.Z) / nearH.W;
-        Vector3 farPos = MathF.Abs(farH.W) < 1e-6f ? nearPos + Vector3.UnitZ : new Vector3(farH.X, farH.Y, farH.Z) / farH.W;
+        Vector3 nearPos = float.Abs(nearH.W) < 1e-6f ? viewContext.WorldPose.Pose.Position : new Vector3(nearH.X, nearH.Y, nearH.Z) / nearH.W;
+        Vector3 farPos = float.Abs(farH.W) < 1e-6f ? nearPos + Vector3.UnitZ : new Vector3(farH.X, farH.Y, farH.Z) / farH.W;
 
         Vector3 dir = farPos - nearPos;
         if (dir.LengthSquared() < 1e-8f)
@@ -367,7 +367,7 @@ public static class ViewportPickingAndGizmoService
             {
                 float radialDist = new Vector2(hitPos.X - gizmoCenterRelCameraChunk.X, hitPos.Z - gizmoCenterRelCameraChunk.Z).Length();
                 const float ringRadius = 2.2f;
-                if (MathF.Abs(radialDist - ringRadius) <= 0.48f)
+                if (float.Abs(radialDist - ringRadius) <= 0.48f)
                 {
                     return GizmoAxis.Yaw;
                 }
@@ -394,7 +394,7 @@ public static class ViewportPickingAndGizmoService
         float e = Vector3.Dot(v, w0);
 
         float denom = a * c - b * b;
-        if (MathF.Abs(denom) < 1e-5f)
+        if (float.Abs(denom) < 1e-5f)
         {
             axisParameter = 0f;
             return false;
@@ -415,14 +415,14 @@ public static class ViewportPickingAndGizmoService
             return false;
         }
 
-        Vector2 offset = new Vector2(hitPos.X - gizmoCenter.X, hitPos.Z - gizmoCenter.Z);
+        Vector2 offset = new(hitPos.X - gizmoCenter.X, hitPos.Z - gizmoCenter.Z);
         if (offset.LengthSquared() < 1e-6f)
         {
             angleDeg = 0f;
             return false;
         }
 
-        angleDeg = MathF.Atan2(offset.X, offset.Y) * (180f / MathF.PI);
+        angleDeg = float.Atan2(offset.X, offset.Y) * (180f / float.Pi);
         return true;
     }
 
@@ -468,7 +468,7 @@ public static class ViewportPickingAndGizmoService
 
     public static bool TryIntersectHorizontalPlane(ViewportRay ray, float planeY, out Vector3 hitPoint)
     {
-        if (MathF.Abs(ray.Direction.Y) < 1e-6f)
+        if (float.Abs(ray.Direction.Y) < 1e-6f)
         {
             hitPoint = Vector3.Zero;
             return false;
@@ -529,7 +529,7 @@ public static class ViewportPickingAndGizmoService
 
     private static bool ClipAxis(float o, float d, float min, float max, ref float tMin, ref float tMax)
     {
-        if (MathF.Abs(d) < 1e-7f)
+        if (float.Abs(d) < 1e-7f)
         {
             return min <= o && o <= max;
         }
@@ -623,8 +623,8 @@ public static class ViewportPickingAndGizmoService
             }
         }
 
-        sc = MathF.Abs(sN) < 1e-6f ? 0f : sN / sD;
-        tc = MathF.Abs(tN) < 1e-6f ? 0f : tN / tD;
+        sc = float.Abs(sN) < 1e-6f ? 0f : sN / sD;
+        tc = float.Abs(tN) < 1e-6f ? 0f : tN / tD;
 
         Vector3 dP = w + (sc * u) - (tc * v);
         return dP.Length();

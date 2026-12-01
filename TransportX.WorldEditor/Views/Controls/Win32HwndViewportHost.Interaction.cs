@@ -616,8 +616,7 @@ public sealed partial class Win32HwndViewportHost
             return;
         }
 
-        SizeI clientSize = new SizeI(Renderer.PixelWidth, Renderer.PixelHeight);
-
+        SizeI clientSize = new(Renderer.PixelWidth, Renderer.PixelHeight);
         if (IsRightDown)
         {
             Renderer.CameraController.RotateRightDrag(new Vector2(deltaX, deltaY), clientSize);

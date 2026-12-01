@@ -50,7 +50,7 @@ public sealed class WorldValidatorTests
     [Fact]
     public void ValidateRejectsMixedColliderMaterialsInCrossSection()
     {
-        WorldProject project = new WorldProject();
+        WorldProject project = new();
         CrossSectionDocument cs = new CrossSectionDocument
         {
             Key = "MixedRoad",
@@ -90,7 +90,7 @@ public sealed class WorldValidatorTests
     [Fact]
     public void ValidateEnforcesNoneModelPathRulesInModelList()
     {
-        WorldProject project = new WorldProject();
+        WorldProject project = new();
         ModelListDocument list = new ModelListDocument { RelativePath = "Models.txt" };
         list.Entries.Add(new ModelListEntry { Key = "OkBox", ModelPath = null, Collider = ModelColliderSpec.BoxCollider(1f, 1f, 1f) });
         list.Entries.Add(new ModelListEntry { Key = "BadHull", ModelPath = null, Collider = ModelColliderSpec.ConvexHull() });
@@ -127,7 +127,7 @@ public sealed class WorldValidatorTests
     [Fact]
     public void ValidateRejectsIntoJunctionAfterConnectBezier()
     {
-        WorldProject project = new WorldProject();
+        WorldProject project = new();
         LaneLayoutDocument layout = CreateSymmetricLayout("Layout1");
         project.LaneLayouts[layout.Key] = layout;
 
@@ -189,7 +189,7 @@ public sealed class WorldValidatorTests
         prop.ModelKeys.Add("Sign");
         spline.Props.Add(prop);
 
-        List<ValidationIssue> issues = new List<ValidationIssue>();
+        List<ValidationIssue> issues = new();
         Dictionary<string, double> anchors = DistanceAnchorResolver.ValidateAndResolveSpline(spline, issues);
 
         Assert.Empty(issues);
@@ -213,7 +213,7 @@ public sealed class WorldValidatorTests
             AnchoredDistance.Absolute(5.0),
             "w_later"));
 
-        List<ValidationIssue> pathIssues = new List<ValidationIssue>();
+        List<ValidationIssue> pathIssues = new();
         DistanceAnchorResolver.ValidateAndResolveJunctionPath(badPath, pathIssues);
         Assert.Contains(pathIssues, i => i.Code == "ANCHOR_UNDECLARED");
     }
@@ -221,7 +221,7 @@ public sealed class WorldValidatorTests
     [Fact]
     public void TopologicalSorterOrdersDependenciesAndDetectsCycles()
     {
-        WorldPlacementDocument doc = new WorldPlacementDocument();
+        WorldPlacementDocument doc = new();
         SplinePlacementNode s2 = new SplinePlacementNode
         {
             Id = "s2",
@@ -249,7 +249,7 @@ public sealed class WorldValidatorTests
         Assert.Equal(["s1", "j1", "s2"], ids);
 
         // Connected branches stay contiguous: A1 -> A2 -> A3 stays together before unrelated B1 -> B2
-        WorldPlacementDocument branched = new WorldPlacementDocument();
+        WorldPlacementDocument branched = new();
         branched.Splines.Add(new SplinePlacementNode { Id = "A1", Origin = SplineOriginModel.FromChunk(ChunkIndexModel.Zero, PoseDegreesModel.Identity) });
         branched.Splines.Add(new SplinePlacementNode { Id = "A2", Origin = SplineOriginModel.FromSpline("A1") });
         branched.Splines.Add(new SplinePlacementNode { Id = "B1", Origin = SplineOriginModel.FromChunk(new ChunkIndexModel(2, 0), PoseDegreesModel.Identity) });
@@ -260,7 +260,7 @@ public sealed class WorldValidatorTests
         Assert.Empty(branchedSort.CycleNodeIds);
         Assert.Equal(["A1", "A2", "A3", "B1", "B2"], branchedSort.OrderedNodes.Select(n => n.Id).ToList());
 
-        WorldPlacementDocument cyclic = new WorldPlacementDocument();
+        WorldPlacementDocument cyclic = new();
         cyclic.Splines.Add(new SplinePlacementNode { Id = "a", Origin = SplineOriginModel.FromSpline("b") });
         cyclic.Splines.Add(new SplinePlacementNode { Id = "b", Origin = SplineOriginModel.FromSpline("a") });
 
@@ -298,7 +298,7 @@ public sealed class WorldValidatorTests
         Assert.False(CSharpIdentifierUtilities.IsValidNodeKey("bad\tkey"));
         Assert.False(CSharpIdentifierUtilities.IsValidNodeKey("bad\nkey"));
 
-        WorldProject project = new WorldProject();
+        WorldProject project = new();
         project.Placement.Splines.Add(new SplinePlacementNode { Id = "s1", Key = null });
         project.Placement.Splines.Add(new SplinePlacementNode { Id = "s2", Key = "bad\tkey" });
         project.Placement.Splines.Add(new SplinePlacementNode { Id = "s3", Key = "1号線-北" });

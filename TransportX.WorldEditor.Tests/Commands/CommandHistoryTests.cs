@@ -83,9 +83,8 @@ public sealed class CommandHistoryTests
     [Fact]
     public void ExecuteUndoRedo_MaintainsStacksAndClearsRedoOnNewExecute()
     {
-        CounterBox box = new CounterBox();
-        CommandHistory history = new CommandHistory();
-
+        CounterBox box = new();
+        CommandHistory history = new();
         history.Execute(new AddValueCommand(box, 10, "Add 10"));
         history.Execute(new AddValueCommand(box, 5, "Add 5"));
 
@@ -111,8 +110,7 @@ public sealed class CommandHistoryTests
     public void Execute_CoalescesMergeableCommands()
     {
         CounterBox box = new CounterBox { Value = 1 };
-        CommandHistory history = new CommandHistory();
-
+        CommandHistory history = new();
         history.Execute(new SetValueMergeableCommand(box, "drag-x", 1, 2));
         history.Execute(new SetValueMergeableCommand(box, "drag-x", 2, 7));
 

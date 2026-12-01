@@ -23,6 +23,6 @@ public sealed record LaneTrafficGroupDefinition(
 /// </summary>
 public sealed class LaneTrafficConfigModel
 {
-    public List<LaneTrafficTypeDefinition> Types { get; } = new List<LaneTrafficTypeDefinition>();
-    public List<LaneTrafficGroupDefinition> Groups { get; } = new List<LaneTrafficGroupDefinition>();
+    public List<LaneTrafficTypeDefinition> Types { get; } = new();
+    public List<LaneTrafficGroupDefinition> Groups { get; } = new();
 }

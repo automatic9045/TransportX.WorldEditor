@@ -34,7 +34,7 @@ public static partial class ModelListSerializer
         ArgumentNullException.ThrowIfNull(filePath);
         ArgumentNullException.ThrowIfNull(text);
 
-        List<ParseDiagnostic> diagnostics = new List<ParseDiagnostic>();
+        List<ParseDiagnostic> diagnostics = new();
         ModelListDocument doc = new ModelListDocument
         {
             BundleKey = bundleKey,
@@ -127,7 +127,7 @@ public static partial class ModelListSerializer
     {
         ArgumentNullException.ThrowIfNull(document);
 
-        StringBuilder sb = new StringBuilder();
+        StringBuilder sb = new();
         foreach (ModelListEntry entry in document.Entries)
         {
             string modelPathText = string.IsNullOrWhiteSpace(entry.ModelPath) ? ModelListTokens.NoneModelPath : entry.ModelPath;
@@ -346,8 +346,8 @@ public static partial class ModelListSerializer
         parsedArgs = new List<object>();
 
         string? funcName = null;
-        List<string> argTexts = new List<string>();
-        StringBuilder buffer = new StringBuilder();
+        List<string> argTexts = new();
+        StringBuilder buffer = new();
         bool isArgBegun = false;
         bool isInLiteral = false;
         bool isEscapingInLiteral = false;

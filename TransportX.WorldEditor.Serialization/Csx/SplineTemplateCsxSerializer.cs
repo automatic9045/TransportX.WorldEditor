@@ -24,8 +24,7 @@ public static class SplineTemplateCsxSerializer
         ArgumentNullException.ThrowIfNull(sourceText);
 
         CsxSlicedFile sliced = CsxMarkerSlicer.Slice(filePath, sourceText);
-        List<ParseDiagnostic> diagnostics = new List<ParseDiagnostic>(sliced.Diagnostics);
-
+        List<ParseDiagnostic> diagnostics = new(sliced.Diagnostics);
         foreach (CsxPreBuildBlock orphan in sliced.PreBuildBlocks)
         {
             diagnostics.Add(new ParseDiagnostic(

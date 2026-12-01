@@ -9,7 +9,7 @@ public sealed class AnchoredDistanceTests
     [Fact]
     public void TryResolve_ReturnsOffsetDirectlyForAbsoluteDistance()
     {
-        Dictionary<string, double> anchors = new Dictionary<string, double>();
+        Dictionary<string, double> anchors = new();
         AnchoredDistance distance = AnchoredDistance.Absolute(42.5);
 
         bool resolved = distance.TryResolve(anchors, out double value);
@@ -42,7 +42,7 @@ public sealed class AnchoredDistanceTests
     [Fact]
     public void TryResolve_ReturnsFalseWhenAnchorIsMissing()
     {
-        Dictionary<string, double> anchors = new Dictionary<string, double>();
+        Dictionary<string, double> anchors = new();
         AnchoredDistance missing = AnchoredDistance.RelativeTo("s_unknown", -4.0);
 
         bool resolved = missing.TryResolve(anchors, out double value);

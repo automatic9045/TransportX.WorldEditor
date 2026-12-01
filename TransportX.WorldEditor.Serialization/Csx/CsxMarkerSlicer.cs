@@ -89,11 +89,10 @@ public static partial class CsxMarkerSlicer
         ArgumentNullException.ThrowIfNull(sourceText);
 
         List<LineSpan> lines = SplitLineSpans(sourceText);
-        List<string> loadDirectives = new List<string>();
-        List<ParseDiagnostic> diagnostics = new List<ParseDiagnostic>();
-        List<CsxPreBuildBlock> preBuildBlocks = new List<CsxPreBuildBlock>();
-        List<string> editorGeneratedLines = new List<string>();
-
+        List<string> loadDirectives = new();
+        List<ParseDiagnostic> diagnostics = new();
+        List<CsxPreBuildBlock> preBuildBlocks = new();
+        List<string> editorGeneratedLines = new();
         BlockRegion region = BlockRegion.BeforeBody;
         int editorGeneratedStartLine = 0;
         int preBuildOpenIndex = -1;
@@ -406,7 +405,7 @@ public static partial class CsxMarkerSlicer
 
     private static List<LineSpan> SplitLineSpans(string sourceText)
     {
-        List<LineSpan> result = new List<LineSpan>();
+        List<LineSpan> result = new();
         int lineNumber = 1;
         int index = 0;
 

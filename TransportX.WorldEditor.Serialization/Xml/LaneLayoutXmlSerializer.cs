@@ -25,7 +25,7 @@ public static class LaneLayoutXmlSerializer
         ArgumentNullException.ThrowIfNull(filePath);
         ArgumentNullException.ThrowIfNull(xmlText);
 
-        List<ParseDiagnostic> diagnostics = new List<ParseDiagnostic>();
+        List<ParseDiagnostic> diagnostics = new();
         TxLaneLayout? dto = TransportXmlBridge.Deserialize<TxLaneLayout>(filePath, xmlText, diagnostics);
         if (dto is null)
         {
@@ -57,7 +57,7 @@ public static class LaneLayoutXmlSerializer
     {
         ArgumentNullException.ThrowIfNull(model);
 
-        TxLaneLayout dto = new TxLaneLayout();
+        TxLaneLayout dto = new();
         foreach (LaneDefinition lane in model.Lanes)
         {
             TxLane laneDto = new TxLane

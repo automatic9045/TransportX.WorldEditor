@@ -82,8 +82,7 @@ public sealed partial class MainWindowViewModel : IDisposable
     private readonly Func<Task<WorldImportOptions?>>? ImportWorldPrompt;
     private readonly Func<string, IReadOnlyList<StandaloneImportCandidate>, Task<IReadOnlyList<StandaloneImportCandidate>?>>? SelectImportTemplatesPrompt;
     private readonly Func<string, string, Task<UnsavedChangesExitChoice>>? CloseDirtyStandaloneTabPrompt;
-    private readonly CompositeDisposable Disposables = new CompositeDisposable();
-
+    private readonly CompositeDisposable Disposables = new();
     public WorldWorkspaceService Workspace { get; }
 
     public ViewportDocumentViewModel ViewportDocument { get; }

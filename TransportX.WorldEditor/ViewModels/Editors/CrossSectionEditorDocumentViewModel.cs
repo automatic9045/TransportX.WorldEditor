@@ -34,15 +34,13 @@ public sealed partial class CrossSectionEditorDocumentViewModel : EditorDocument
     public BindableReactiveProperty<string> ValidationBannerText { get; }
     public BindableReactiveProperty<bool> HasValidationBanner { get; }
 
-    public ObservableCollection<CrossSectionVertexRow> Vertices { get; } = new ObservableCollection<CrossSectionVertexRow>();
-    public ObservableCollection<CrossSectionSurfaceRow> Surfaces { get; } = new ObservableCollection<CrossSectionSurfaceRow>();
-    public ObservableCollection<CrossSectionMaterialModel> Materials { get; } = new ObservableCollection<CrossSectionMaterialModel>();
-    public ObservableCollection<CrossSectionColliderMaterialModel> ColliderMaterials { get; } = new ObservableCollection<CrossSectionColliderMaterialModel>();
-
-    public ObservableCollection<string> AvailableMaterialNames { get; } = new ObservableCollection<string>();
-    public ObservableCollection<string> AvailableColliderMaterialOptions { get; } = new ObservableCollection<string>();
-    public ObservableCollection<string> AvailableVertexKeys { get; } = new ObservableCollection<string>();
-
+    public ObservableCollection<CrossSectionVertexRow> Vertices { get; } = new();
+    public ObservableCollection<CrossSectionSurfaceRow> Surfaces { get; } = new();
+    public ObservableCollection<CrossSectionMaterialModel> Materials { get; } = new();
+    public ObservableCollection<CrossSectionColliderMaterialModel> ColliderMaterials { get; } = new();
+    public ObservableCollection<string> AvailableMaterialNames { get; } = new();
+    public ObservableCollection<string> AvailableColliderMaterialOptions { get; } = new();
+    public ObservableCollection<string> AvailableVertexKeys { get; } = new();
     // Selected Vertex state
     public BindableReactiveProperty<CrossSectionVertexRow?> SelectedVertex { get; }
     public BindableReactiveProperty<bool> HasSelectedVertex { get; }
@@ -61,7 +59,7 @@ public sealed partial class CrossSectionEditorDocumentViewModel : EditorDocument
     public BindableReactiveProperty<decimal?> SurfaceVOffset { get; }
     public BindableReactiveProperty<string> SurfaceMaterialName { get; }
     public BindableReactiveProperty<string> SurfaceColliderOption { get; }
-    public ObservableCollection<string> SelectedSurfaceVertexKeys { get; } = new ObservableCollection<string>();
+    public ObservableCollection<string> SelectedSurfaceVertexKeys { get; } = new();
     public BindableReactiveProperty<int> SelectedSurfaceVertexIndex { get; }
     public BindableReactiveProperty<string> VertexKeyToAdd { get; }
 
@@ -376,16 +374,16 @@ public sealed partial class CrossSectionEditorDocumentViewModel : EditorDocument
         }
 
         CrossSectionVertexModel vertex = doc.Vertices[vertexIndex];
-        float rx = MathF.Round(newX, 3);
-        float ry = MathF.Round(newY, 3);
+        float rx = float.Round(newX, 3);
+        float ry = float.Round(newY, 3);
         float oldX = vertex.X;
         float oldY = vertex.Y;
-        if (MathF.Abs(oldX - rx) < 1e-4f && MathF.Abs(oldY - ry) < 1e-4f)
+        if (float.Abs(oldX - rx) < 1e-4f && float.Abs(oldY - ry) < 1e-4f)
         {
             return;
         }
 
-        WorldFileTarget target = new WorldFileTarget(WorldFileKind.CrossSectionXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
+        WorldFileTarget target = new(WorldFileKind.CrossSectionXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
         Workspace.Execute(new MergeableValueCommand<System.Numerics.Vector2>(
             $"頂点 '{vertex.Key}' を移動",
             $"CS.{CrossSectionKey}.VPos.{vertexIndex}",
@@ -414,15 +412,15 @@ public sealed partial class CrossSectionEditorDocumentViewModel : EditorDocument
             return;
         }
 
-        float len = MathF.Sqrt(lenSq);
-        float nx = MathF.Round(rawNx / len, 3);
-        float ny = MathF.Round(rawNy / len, 3);
+        float len = float.Sqrt(lenSq);
+        float nx = float.Round(rawNx / len, 3);
+        float ny = float.Round(rawNy / len, 3);
 
         CrossSectionVertexModel vertex = doc.Vertices[vertexIndex];
         float oldNx = vertex.NormalX;
         float oldNy = vertex.NormalY;
 
-        WorldFileTarget target = new WorldFileTarget(WorldFileKind.CrossSectionXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
+        WorldFileTarget target = new(WorldFileKind.CrossSectionXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
         Workspace.Execute(new MergeableValueCommand<System.Numerics.Vector2>(
             $"頂点 '{vertex.Key}' の法線を調整",
             $"CS.{CrossSectionKey}.VNorm.{vertexIndex}",

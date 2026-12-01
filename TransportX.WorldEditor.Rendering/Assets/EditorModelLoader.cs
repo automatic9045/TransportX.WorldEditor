@@ -40,7 +40,7 @@ public static class EditorModelLoader
             physicsHost.Simulation,
             errorCollector);
 
-        HashSet<string> loadedKeys = new HashSet<string>(StringComparer.Ordinal);
+        HashSet<string> loadedKeys = new(StringComparer.Ordinal);
         int bundleIndex = 0;
 
         foreach (ModelListDocument listDoc in project.ModelLists.Values)
@@ -49,7 +49,7 @@ public static class EditorModelLoader
                 ? $"EditorBundle_{bundleIndex++}"
                 : listDoc.BundleKey;
 
-            Dictionary<string, ModelResourceSet> bundleModels = new Dictionary<string, ModelResourceSet>(StringComparer.Ordinal);
+            Dictionary<string, ModelResourceSet> bundleModels = new(StringComparer.Ordinal);
             string listDir = Path.GetDirectoryName(Path.Combine(project.WorldDirectory, listDoc.RelativePath))
                 ?? project.WorldDirectory;
 
@@ -74,8 +74,8 @@ public static class EditorModelLoader
                 }
             }
 
-            List<ID3D11ShaderResourceView> texturesCopy = new List<ID3D11ShaderResourceView>(factory.Textures);
-            ModelBundle bundle = new ModelBundle(bundleKey, bundleModels, texturesCopy);
+            List<ID3D11ShaderResourceView> texturesCopy = new(factory.Textures);
+            ModelBundle bundle = new(bundleKey, bundleModels, texturesCopy);
             targetCollection.AdoptBundle(bundle, allowOverride: true);
         }
     }
@@ -174,19 +174,19 @@ public static class EditorModelLoader
         {
             case ModelColliderKind.Box:
             {
-                Box box = new Box(MathF.Max(0.01f, spec.SizeX), MathF.Max(0.01f, spec.SizeY), MathF.Max(0.01f, spec.SizeZ));
+                Box box = new(float.Max(0.01f, spec.SizeX), float.Max(0.01f, spec.SizeY), float.Max(0.01f, spec.SizeZ));
                 return baseModel with { Collider = ColliderFactory.Box(physicsHost.Simulation, box, material, offset) };
             }
 
             case ModelColliderKind.Cylinder:
             {
-                Cylinder cyl = new Cylinder(MathF.Max(0.01f, spec.SizeX), MathF.Max(0.01f, spec.SizeY));
+                Cylinder cyl = new(float.Max(0.01f, spec.SizeX), float.Max(0.01f, spec.SizeY));
                 return baseModel with { Collider = ColliderFactory.Cylinder(physicsHost.Simulation, cyl, material, offset) };
             }
 
             case ModelColliderKind.Sphere:
             {
-                Sphere sphere = new Sphere(MathF.Max(0.01f, spec.SizeX));
+                Sphere sphere = new(float.Max(0.01f, spec.SizeX));
                 return baseModel with { Collider = ColliderFactory.Sphere(physicsHost.Simulation, sphere, material, offset) };
             }
 

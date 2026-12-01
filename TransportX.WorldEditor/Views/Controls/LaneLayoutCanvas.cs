@@ -28,8 +28,7 @@ public sealed class LaneLayoutCanvas : Control
     private bool IsPanning;
     private Point LastPointerPos;
 
-    private static readonly Typeface LabelTypeface = new Typeface("Yu Gothic UI, Meiryo, Segoe UI");
-
+    private static readonly Typeface LabelTypeface = new("Yu Gothic UI, Meiryo, Segoe UI");
     public LaneLayoutCanvas()
     {
         ClipToBounds = true;
@@ -126,10 +125,9 @@ public sealed class LaneLayoutCanvas : Control
 
     private void DrawGrid(DrawingContext context, Rect bounds, double originX, double originY)
     {
-        Pen minorPen = new Pen(new SolidColorBrush(Color.Parse("#1E232D")), 1);
-        Pen majorPen = new Pen(new SolidColorBrush(Color.Parse("#29303D")), 1);
-        Pen axisPen = new Pen(new SolidColorBrush(Color.Parse("#4C566A")), 1.5);
-
+        Pen minorPen = new(new SolidColorBrush(Color.Parse("#1E232D")), 1);
+        Pen majorPen = new(new SolidColorBrush(Color.Parse("#29303D")), 1);
+        Pen axisPen = new(new SolidColorBrush(Color.Parse("#4C566A")), 1.5);
         double maxX = (bounds.Width - originX) / PixelsPerMeter + 2;
         double minX = (-originX) / PixelsPerMeter - 2;
         int startM = (int)Math.Floor(minX);
@@ -151,7 +149,7 @@ public sealed class LaneLayoutCanvas : Control
 
     private static void DrawCenterAxis(DrawingContext context, double originX, double topY, double bottomY, double groundY)
     {
-        Pen axisPen = new Pen(new SolidColorBrush(Color.Parse("#4C566A")), 1);
+        Pen axisPen = new(new SolidColorBrush(Color.Parse("#4C566A")), 1);
         context.DrawLine(axisPen, new Point(originX, topY), new Point(originX, bottomY));
         context.DrawLine(axisPen, new Point(0, groundY), new Point(3000, groundY));
     }
@@ -173,8 +171,7 @@ public sealed class LaneLayoutCanvas : Control
         double centerScreenX = originX + row.X * PixelsPerMeter;
         double laneTopY = originY - row.Y * PixelsPerMeter - 26;
         double rectWidth = Math.Max(4.0, rightScreenX - leftScreenX);
-        Rect bandRect = new Rect(leftScreenX, laneTopY, rectWidth, 26);
-
+        Rect bandRect = new(leftScreenX, laneTopY, rectWidth, 26);
         context.FillRectangle(new SolidColorBrush(fill), bandRect);
         context.DrawRectangle(null, new Pen(new SolidColorBrush(stroke), isSelected ? 2.0 : 1.2), bandRect);
 
@@ -217,7 +214,7 @@ public sealed class LaneLayoutCanvas : Control
                 double leftX = centerX + (row.X - row.LeftWidth) * PixelsPerMeter;
                 double rightX = centerX + (row.X + row.RightWidth) * PixelsPerMeter;
                 double topY = originY - row.Y * PixelsPerMeter - 26;
-                Rect rect = new Rect(leftX, topY, Math.Max(4.0, rightX - leftX), 32);
+                Rect rect = new(leftX, topY, Math.Max(4.0, rightX - leftX), 32);
                 if (rect.Contains(pos))
                 {
                     hitIndex = i;
@@ -259,8 +256,8 @@ public sealed class LaneLayoutCanvas : Control
 
             bool fine = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
             float step = fine ? 0.05f : 0.25f;
-            float snappedX = MathF.Round(rawX / step) * step;
-            float snappedY = MathF.Round(rawY / step) * step;
+            float snappedX = float.Round(rawX / step) * step;
+            float snappedY = float.Round(rawY / step) * step;
 
             vm.MoveLaneFromCanvas(DraggedLaneIndex, snappedX, snappedY);
         }

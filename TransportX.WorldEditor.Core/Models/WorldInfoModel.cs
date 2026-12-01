@@ -13,5 +13,5 @@ public sealed class WorldInfoModel
     public string Path { get; set; } = "$(bin)TransportX.Scripting.dll";
     public string? Identifier { get; set; }
     public string? AppPath { get; set; }
-    public List<string> Args { get; } = new List<string>();
+    public List<string> Args { get; } = new();
 }

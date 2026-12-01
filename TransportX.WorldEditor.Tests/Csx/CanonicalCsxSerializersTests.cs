@@ -504,7 +504,7 @@ public sealed class CanonicalCsxSerializersTests
     [Fact]
     public void PutProp_InfiniteCountOmitsCountOverload_AndPreservesEmptyModelKey()
     {
-        WorldPlacementDocument doc = new WorldPlacementDocument();
+        WorldPlacementDocument doc = new();
         SplinePlacementNode spline = new SplinePlacementNode
         {
             Id = "spline_001",

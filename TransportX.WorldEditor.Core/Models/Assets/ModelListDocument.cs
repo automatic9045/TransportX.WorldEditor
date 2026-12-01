@@ -185,5 +185,5 @@ public sealed class ModelListDocument
 {
     public string? BundleKey { get; set; }
     public string RelativePath { get; set; } = "Models.txt";
-    public List<ModelListEntry> Entries { get; } = new List<ModelListEntry>();
+    public List<ModelListEntry> Entries { get; } = new();
 }

@@ -9,7 +9,7 @@ namespace TransportX.WorldEditor.Core.Models.Templates;
 public sealed class SplineTemplatePropRule
 {
     public string? Key { get; set; }
-    public List<string> ModelKeys { get; } = new List<string>();
+    public List<string> ModelKeys { get; } = new();
     public PoseDegreesModel Pose { get; set; } = PoseDegreesModel.Identity;
     public double From { get; set; }
     public double Span { get; set; }
@@ -41,7 +41,7 @@ public sealed class SplineTemplateDocument
     public string Key { get; set; } = string.Empty;
     public string RelativePath { get; set; } = string.Empty;
     public string OutletLayoutKey { get; set; } = string.Empty;
-    public List<SplineTemplatePropRule> Props { get; } = new List<SplineTemplatePropRule>();
-    public List<SplineTemplateExtrusionRule> Extrusions { get; } = new List<SplineTemplateExtrusionRule>();
+    public List<SplineTemplatePropRule> Props { get; } = new();
+    public List<SplineTemplateExtrusionRule> Extrusions { get; } = new();
     public string? UserCode { get; set; }
 }

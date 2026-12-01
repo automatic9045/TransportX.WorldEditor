@@ -45,26 +45,23 @@ public sealed class WorldProject
     public WorldPlacementDocument Placement { get; set; } = new WorldPlacementDocument();
     public EditorSidecarMetadata Sidecar { get; set; } = new EditorSidecarMetadata();
 
-    public Dictionary<string, ModelListDocument> ModelLists { get; } = new Dictionary<string, ModelListDocument>(StringComparer.OrdinalIgnoreCase);
-    public Dictionary<string, SoundListDocument> SoundLists { get; } = new Dictionary<string, SoundListDocument>(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, ModelListDocument> ModelLists { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, SoundListDocument> SoundLists { get; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, CrossSectionListDocument> CrossSectionLists { get; } = new(StringComparer.OrdinalIgnoreCase);
-    public Dictionary<string, LaneLayoutDocument> LaneLayouts { get; } = new Dictionary<string, LaneLayoutDocument>(StringComparer.Ordinal);
-    public Dictionary<string, CrossSectionDocument> CrossSections { get; } = new Dictionary<string, CrossSectionDocument>(StringComparer.Ordinal);
-    public Dictionary<string, EnvironmentProfileDocument> Environments { get; } = new Dictionary<string, EnvironmentProfileDocument>(StringComparer.OrdinalIgnoreCase);
-    public Dictionary<string, SplineTemplateDocument> SplineTemplates { get; } = new Dictionary<string, SplineTemplateDocument>(StringComparer.Ordinal);
-    public Dictionary<string, JunctionTemplateDocument> JunctionTemplates { get; } = new Dictionary<string, JunctionTemplateDocument>(StringComparer.Ordinal);
-
+    public Dictionary<string, LaneLayoutDocument> LaneLayouts { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, CrossSectionDocument> CrossSections { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, EnvironmentProfileDocument> Environments { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, SplineTemplateDocument> SplineTemplates { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, JunctionTemplateDocument> JunctionTemplates { get; } = new(StringComparer.Ordinal);
     /// <summary>
     /// Normalized relative paths of files marked read-only because their <c>&lt;editor-generated&gt;</c>
     /// region failed canonical AST parsing.
     /// </summary>
-    public HashSet<string> ProtectedFiles { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
+    public HashSet<string> ProtectedFiles { get; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>
     /// Tracks files with unsaved modifications for differential persistence.
     /// </summary>
-    public HashSet<WorldFileTarget> DirtyFiles { get; } = new HashSet<WorldFileTarget>();
-
+    public HashSet<WorldFileTarget> DirtyFiles { get; } = new();
     public static string NormalizeRelativePath(string relativePath)
     {
         ArgumentNullException.ThrowIfNull(relativePath);

@@ -178,7 +178,7 @@ public sealed class EnvironmentEditorDocumentViewModel : EditorDocumentBase
 
             float oldVal = getter(doc);
             float fNew = (float)newVal;
-            if (MathF.Abs(oldVal - fNew) < 1e-6f)
+            if (float.Abs(oldVal - fNew) < 1e-6f)
             {
                 return;
             }
@@ -211,7 +211,7 @@ public sealed class EnvironmentEditorDocumentViewModel : EditorDocumentBase
 
             float oldVal = getter(doc);
             float fNew = (float)newVal.Value;
-            if (MathF.Abs(oldVal - fNew) < 1e-6f)
+            if (float.Abs(oldVal - fNew) < 1e-6f)
             {
                 return;
             }

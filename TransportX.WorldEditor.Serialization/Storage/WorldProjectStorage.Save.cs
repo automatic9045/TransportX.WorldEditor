@@ -47,10 +47,9 @@ public static partial class WorldProjectStorage
 
     private static WorldProjectSaveResult SaveTargets(WorldProject project, List<WorldFileTarget> targets)
     {
-        List<string> writtenFiles = new List<string>();
-        List<string> skippedProtected = new List<string>();
-        List<ParseDiagnostic> diagnostics = new List<ParseDiagnostic>();
-
+        List<string> writtenFiles = new();
+        List<string> skippedProtected = new();
+        List<ParseDiagnostic> diagnostics = new();
         foreach (WorldFileTarget target in targets)
         {
             string normalizedRel = WorldProject.NormalizeRelativePath(target.RelativePath);
@@ -82,7 +81,7 @@ public static partial class WorldProjectStorage
         }
 
         // Remove dirty markers for resource targets that were deleted from the project (e.g. LaneLayout/ModelList removal)
-        List<WorldFileTarget> remainingDirty = new List<WorldFileTarget>(project.DirtyFiles);
+        List<WorldFileTarget> remainingDirty = new(project.DirtyFiles);
         foreach (WorldFileTarget dirtyTarget in remainingDirty)
         {
             string normalizedRel = WorldProject.NormalizeRelativePath(dirtyTarget.RelativePath);
@@ -127,7 +126,7 @@ public static partial class WorldProjectStorage
 
     private static List<WorldFileTarget> ExpandTargetsForDirtySave(WorldProject project)
     {
-        List<WorldFileTarget> list = new List<WorldFileTarget>(project.DirtyFiles);
+        List<WorldFileTarget> list = new(project.DirtyFiles);
         bool manifestDirty = list.Any(t => t.Kind == WorldFileKind.Manifest);
         bool hasEditorCsx = list.Any(t => t.Kind == WorldFileKind.EditorCsx);
         if (manifestDirty && !hasEditorCsx)
@@ -140,8 +139,7 @@ public static partial class WorldProjectStorage
 
     private static List<WorldFileTarget> CollectAllTargets(WorldProject project, bool scriptsAndMetadataOnly)
     {
-        List<WorldFileTarget> list = new List<WorldFileTarget>();
-
+        List<WorldFileTarget> list = new();
         if (!string.IsNullOrEmpty(project.WorldInfoFilePath))
         {
             list.Add(new WorldFileTarget(WorldFileKind.WorldInfo, Path.GetFileName(project.WorldInfoFilePath)));

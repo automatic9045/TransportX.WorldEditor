@@ -61,12 +61,11 @@ public static class EditorWireframeBuilder
 {
     public static WireframeDebugModel CreateChunkGrid(ID3D11Device device, float gridExtentMeters = 250f, float subStepMeters = 25f)
     {
-        List<Vertex> vertices = new List<Vertex>();
-        List<int> indices = new List<int>();
-        Vector4 subColor = new Vector4(0.32f, 0.36f, 0.42f, 0.45f);
-        Vector4 borderColor = new Vector4(0.25f, 0.72f, 1.0f, 0.85f);
-
-        int steps = (int)MathF.Round(gridExtentMeters / subStepMeters);
+        List<Vertex> vertices = new();
+        List<int> indices = new();
+        Vector4 subColor = new(0.32f, 0.36f, 0.42f, 0.45f);
+        Vector4 borderColor = new(0.25f, 0.72f, 1.0f, 0.85f);
+        int steps = (int)float.Round(gridExtentMeters / subStepMeters);
         for (int i = 0; i <= steps; i++)
         {
             float coord = i * subStepMeters;
@@ -90,13 +89,12 @@ public static class EditorWireframeBuilder
         float length = 2.5f)
     {
         Vector3 dir = Vector3.Normalize(direction);
-        Vector3 upHint = MathF.Abs(dir.Y) < 0.9f ? Vector3.UnitY : Vector3.UnitX;
+        Vector3 upHint = float.Abs(dir.Y) < 0.9f ? Vector3.UnitY : Vector3.UnitX;
         Vector3 side1 = Vector3.Normalize(Vector3.Cross(dir, upHint));
         Vector3 side2 = Vector3.Normalize(Vector3.Cross(dir, side1));
 
-        List<Vertex> vertices = new List<Vertex>();
-        List<int> indices = new List<int>();
-
+        List<Vertex> vertices = new();
+        List<int> indices = new();
         Vector3 tip = dir * length;
         Vector3 baseCone = dir * (length * 0.82f);
         float headRadius = length * 0.07f;
@@ -118,19 +116,18 @@ public static class EditorWireframeBuilder
         int segments = 48)
     {
         Vector3 n = Vector3.Normalize(axis);
-        Vector3 refVec = MathF.Abs(n.Y) < 0.9f ? Vector3.UnitY : Vector3.UnitX;
+        Vector3 refVec = float.Abs(n.Y) < 0.9f ? Vector3.UnitY : Vector3.UnitX;
         Vector3 u = Vector3.Normalize(Vector3.Cross(n, refVec));
         Vector3 v = Vector3.Normalize(Vector3.Cross(n, u));
 
-        List<Vertex> vertices = new List<Vertex>();
-        List<int> indices = new List<int>();
-
+        List<Vertex> vertices = new();
+        List<int> indices = new();
         for (int i = 0; i < segments; i++)
         {
-            float a0 = (i / (float)segments) * MathF.Tau;
-            float a1 = ((i + 1) / (float)segments) * MathF.Tau;
-            Vector3 p0 = (u * MathF.Cos(a0) + v * MathF.Sin(a0)) * radius;
-            Vector3 p1 = (u * MathF.Cos(a1) + v * MathF.Sin(a1)) * radius;
+            float a0 = (i / (float)segments) * float.Tau;
+            float a1 = ((i + 1) / (float)segments) * float.Tau;
+            Vector3 p0 = (u * float.Cos(a0) + v * float.Sin(a0)) * radius;
+            Vector3 p1 = (u * float.Cos(a1) + v * float.Sin(a1)) * radius;
             AddLine(vertices, indices, p0, p1, Vector4.One);
         }
 
@@ -139,8 +136,8 @@ public static class EditorWireframeBuilder
 
     public static WireframeDebugModel CreatePlacementCursor(ID3D11Device device, Vector4 color, float radius = 1.0f)
     {
-        List<Vertex> vertices = new List<Vertex>();
-        List<int> indices = new List<int>();
+        List<Vertex> vertices = new();
+        List<int> indices = new();
         AddLine(vertices, indices, new Vector3(-radius, 0.05f, 0f), new Vector3(radius, 0.05f, 0f), Vector4.One);
         AddLine(vertices, indices, new Vector3(0f, 0.05f, -radius), new Vector3(0f, 0.05f, radius), Vector4.One);
         AddLine(vertices, indices, Vector3.Zero, new Vector3(0f, 1.5f, 0f), Vector4.One);

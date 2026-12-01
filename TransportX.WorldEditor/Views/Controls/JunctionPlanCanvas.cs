@@ -32,8 +32,7 @@ public sealed class JunctionPlanCanvas : Control
     private int DraggedRelayIndex = -1;
     private Point LastPointerPos;
 
-    private static readonly Typeface LabelTypeface = new Typeface("Yu Gothic UI, Meiryo, Segoe UI");
-
+    private static readonly Typeface LabelTypeface = new("Yu Gothic UI, Meiryo, Segoe UI");
     public JunctionPlanCanvas()
     {
         ClipToBounds = true;
@@ -185,9 +184,8 @@ public sealed class JunctionPlanCanvas : Control
     private void DrawGrid(DrawingContext context, Rect bounds, double originX, double originY)
     {
         double stepMeters = PixelsPerMeter < 6.0 ? 10.0 : (PixelsPerMeter < 14.0 ? 5.0 : 2.0);
-        Pen minorPen = new Pen(new SolidColorBrush(Color.Parse("#222833")), 1);
-        Pen axisPen = new Pen(new SolidColorBrush(Color.Parse("#4A5568")), 1.5);
-
+        Pen minorPen = new(new SolidColorBrush(Color.Parse("#222833")), 1);
+        Pen axisPen = new(new SolidColorBrush(Color.Parse("#4A5568")), 1.5);
         double leftM = (0 - originX) / PixelsPerMeter;
         double rightM = (bounds.Width - originX) / PixelsPerMeter;
         int startX = (int)double.Floor(leftM / stepMeters) - 1;
@@ -472,7 +470,7 @@ public sealed class JunctionPlanCanvas : Control
         }
 
         double t = Math.Clamp(((p.X - a.X) * dx + (p.Y - a.Y) * dy) / lenSq, 0.0, 1.0);
-        Point proj = new Point(a.X + t * dx, a.Y + t * dy);
+        Point proj = new(a.X + t * dx, a.Y + t * dy);
         return Distance(p, proj);
     }
 

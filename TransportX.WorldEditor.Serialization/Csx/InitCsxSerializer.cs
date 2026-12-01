@@ -26,7 +26,7 @@ public static class InitCsxSerializer
         ArgumentNullException.ThrowIfNull(sourceText);
 
         CsxSlicedFile sliced = CsxMarkerSlicer.Slice(filePath, sourceText);
-        List<ParseDiagnostic> diagnostics = new List<ParseDiagnostic>(sliced.Diagnostics);
+        List<ParseDiagnostic> diagnostics = new(sliced.Diagnostics);
         if (0 < sliced.PreBuildBlocks.Count)
         {
             foreach (CsxPreBuildBlock orphan in sliced.PreBuildBlocks)

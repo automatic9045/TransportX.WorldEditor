@@ -73,8 +73,7 @@ public static class CSharpSyntaxHighlightClassifier
 
         SyntaxTree tree = CSharpSyntaxTree.ParseText(code, ScriptParseOptions);
         SyntaxNode root = tree.GetRoot();
-        List<CSharpHighlightSpan> spans = new List<CSharpHighlightSpan>();
-
+        List<CSharpHighlightSpan> spans = new();
         foreach (SyntaxTrivia trivia in root.DescendantTrivia(descendIntoTrivia: true))
         {
             if (trivia.IsKind(SyntaxKind.SingleLineCommentTrivia)

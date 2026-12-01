@@ -42,8 +42,7 @@ public sealed partial class WorldWorkspaceService
 
         string normalizedRel = WorldProject.NormalizeRelativePath(relativePath);
         LaneLayoutDocument doc = CreateDefaultSymmetricLayout(key, normalizedRel);
-        ResourceLoadReference initRef = new ResourceLoadReference(key, normalizedRel);
-
+        ResourceLoadReference initRef = new(key, normalizedRel);
         IReadOnlyList<WorldFileTarget> targets = new WorldFileTarget[]
         {
             new WorldFileTarget(WorldFileKind.LaneLayoutXml, normalizedRel),
@@ -254,7 +253,7 @@ public sealed partial class WorldWorkspaceService
         }
 
         ModelListDocument doc = new ModelListDocument { RelativePath = normalizedRel };
-        AssetListLoadReference initRef = new AssetListLoadReference(null, normalizedRel);
+        AssetListLoadReference initRef = new(null, normalizedRel);
         IReadOnlyList<WorldFileTarget> targets = new WorldFileTarget[]
         {
             new WorldFileTarget(WorldFileKind.ModelsTxt, normalizedRel),
@@ -294,7 +293,7 @@ public sealed partial class WorldWorkspaceService
         }
 
         SoundListDocument doc = new SoundListDocument { RelativePath = normalizedRel };
-        AssetListLoadReference initRef = new AssetListLoadReference(null, normalizedRel);
+        AssetListLoadReference initRef = new(null, normalizedRel);
         IReadOnlyList<WorldFileTarget> targets = new WorldFileTarget[]
         {
             new WorldFileTarget(WorldFileKind.SoundsTxt, normalizedRel),

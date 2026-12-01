@@ -102,8 +102,7 @@ public sealed partial class CrossSectionEditorDocumentViewModel
         float nextX = doc.Vertices.Count == 0 ? 0f : doc.Vertices[^1].X + 1.0f;
         float nextY = doc.Vertices.Count == 0 ? 0f : doc.Vertices[^1].Y;
         CrossSectionVertexModel v = new CrossSectionVertexModel { Key = key, X = nextX, Y = nextY };
-        WorldFileTarget target = new WorldFileTarget(WorldFileKind.CrossSectionXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
-
+        WorldFileTarget target = new(WorldFileKind.CrossSectionXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
         Workspace.Execute(new DelegateEditorCommand(
             $"頂点 '{key}' を追加",
             InvalidationScope.TemplateDependents,
@@ -130,7 +129,7 @@ public sealed partial class CrossSectionEditorDocumentViewModel
         }
 
         CrossSectionVertexModel removed = row.Model;
-        WorldFileTarget target = new WorldFileTarget(WorldFileKind.CrossSectionXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
+        WorldFileTarget target = new(WorldFileKind.CrossSectionXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
         Workspace.Execute(new DelegateEditorCommand(
             $"頂点 '{removed.Key}' を削除",
             InvalidationScope.TemplateDependents,
@@ -176,7 +175,7 @@ public sealed partial class CrossSectionEditorDocumentViewModel
         float newU = (float)(VertexU.Value ?? 0m);
         string newColor = string.IsNullOrWhiteSpace(VertexColorHex.Value) ? "#FFFFFF" : VertexColorHex.Value.Trim();
 
-        WorldFileTarget target = new WorldFileTarget(WorldFileKind.CrossSectionXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
+        WorldFileTarget target = new(WorldFileKind.CrossSectionXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
         IsCommitting = true;
         try
         {
@@ -230,7 +229,7 @@ public sealed partial class CrossSectionEditorDocumentViewModel
             s.VertexKeys.Add(doc.Vertices[1].Key);
         }
 
-        WorldFileTarget target = new WorldFileTarget(WorldFileKind.CrossSectionXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
+        WorldFileTarget target = new(WorldFileKind.CrossSectionXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
         Workspace.Execute(new DelegateEditorCommand(
             "Surface を追加",
             InvalidationScope.TemplateDependents,
@@ -257,7 +256,7 @@ public sealed partial class CrossSectionEditorDocumentViewModel
         }
 
         CrossSectionSurfaceModel removed = row.Model;
-        WorldFileTarget target = new WorldFileTarget(WorldFileKind.CrossSectionXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
+        WorldFileTarget target = new(WorldFileKind.CrossSectionXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
         Workspace.Execute(new DelegateEditorCommand(
             $"Surface[{idx}] を削除",
             InvalidationScope.TemplateDependents,
@@ -278,7 +277,7 @@ public sealed partial class CrossSectionEditorDocumentViewModel
 
         CrossSectionSurfaceModel surface = row.Model;
         int insertIdx = surface.VertexKeys.Count;
-        WorldFileTarget target = new WorldFileTarget(WorldFileKind.CrossSectionXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
+        WorldFileTarget target = new(WorldFileKind.CrossSectionXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
         Workspace.Execute(new DelegateEditorCommand(
             $"Surface へ頂点参照 '{vKey}' を追加",
             InvalidationScope.TemplateDependents,
@@ -299,7 +298,7 @@ public sealed partial class CrossSectionEditorDocumentViewModel
 
         CrossSectionSurfaceModel surface = row.Model;
         string removedKey = surface.VertexKeys[idx];
-        WorldFileTarget target = new WorldFileTarget(WorldFileKind.CrossSectionXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
+        WorldFileTarget target = new(WorldFileKind.CrossSectionXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
         Workspace.Execute(new DelegateEditorCommand(
             $"Surface から頂点参照 '{removedKey}' を削除",
             InvalidationScope.TemplateDependents,
@@ -338,7 +337,7 @@ public sealed partial class CrossSectionEditorDocumentViewModel
             return;
         }
 
-        WorldFileTarget target = new WorldFileTarget(WorldFileKind.CrossSectionXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
+        WorldFileTarget target = new(WorldFileKind.CrossSectionXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
         IsCommitting = true;
         try
         {
@@ -379,7 +378,7 @@ public sealed partial class CrossSectionEditorDocumentViewModel
         {
             Name = $"Material_{doc.Materials.Count + 1}",
         };
-        WorldFileTarget target = new WorldFileTarget(WorldFileKind.CrossSectionXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
+        WorldFileTarget target = new(WorldFileKind.CrossSectionXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
         Workspace.Execute(new DelegateEditorCommand(
             $"Material '{mat.Name}' を追加",
             InvalidationScope.TemplateDependents,
@@ -405,7 +404,7 @@ public sealed partial class CrossSectionEditorDocumentViewModel
             return;
         }
 
-        WorldFileTarget target = new WorldFileTarget(WorldFileKind.CrossSectionXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
+        WorldFileTarget target = new(WorldFileKind.CrossSectionXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
         Workspace.Execute(new DelegateEditorCommand(
             $"Material '{mat.Name}' を削除",
             InvalidationScope.TemplateDependents,
@@ -450,7 +449,7 @@ public sealed partial class CrossSectionEditorDocumentViewModel
         CrossSectionTextureSlotModel newMt = MakeSlot(MetallicTexPath.Value, TextureSampleModeModel.Texture);
         CrossSectionTextureSlotModel newEm = MakeSlot(EmissiveTexPath.Value, EmissiveTexMode.Value);
 
-        WorldFileTarget target = new WorldFileTarget(WorldFileKind.CrossSectionXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
+        WorldFileTarget target = new(WorldFileKind.CrossSectionXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
         IsCommitting = true;
         try
         {
@@ -540,7 +539,7 @@ public sealed partial class CrossSectionEditorDocumentViewModel
         {
             Name = $"Collider_{doc.ColliderMaterials.Count + 1}",
         };
-        WorldFileTarget target = new WorldFileTarget(WorldFileKind.CrossSectionXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
+        WorldFileTarget target = new(WorldFileKind.CrossSectionXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
         Workspace.Execute(new DelegateEditorCommand(
             $"ColliderMaterial '{cm.Name}' を追加",
             InvalidationScope.TemplateDependents,
@@ -566,7 +565,7 @@ public sealed partial class CrossSectionEditorDocumentViewModel
             return;
         }
 
-        WorldFileTarget target = new WorldFileTarget(WorldFileKind.CrossSectionXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
+        WorldFileTarget target = new(WorldFileKind.CrossSectionXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
         Workspace.Execute(new DelegateEditorCommand(
             $"ColliderMaterial '{cm.Name}' を削除",
             InvalidationScope.TemplateDependents,
@@ -596,7 +595,7 @@ public sealed partial class CrossSectionEditorDocumentViewModel
         float newSf = (float)(ColliderSpringFreq.Value ?? 30m);
         float newSdr = (float)(ColliderSpringDamping.Value ?? 1m);
 
-        WorldFileTarget target = new WorldFileTarget(WorldFileKind.CrossSectionXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
+        WorldFileTarget target = new(WorldFileKind.CrossSectionXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
         IsCommitting = true;
         try
         {

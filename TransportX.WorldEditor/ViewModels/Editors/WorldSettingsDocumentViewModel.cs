@@ -32,17 +32,17 @@ public sealed class WorldSettingsDocumentViewModel : EditorDocumentBase
     public BindableReactiveProperty<string> AppPath { get; }
     public BindableReactiveProperty<string> MainScriptArg { get; }
 
-    public ObservableCollection<string> ManifestDependencies { get; } = new ObservableCollection<string>();
+    public ObservableCollection<string> ManifestDependencies { get; } = new();
     public BindableReactiveProperty<string?> SelectedDependency { get; }
     public BindableReactiveProperty<string> NewDependencyPath { get; }
 
-    public ObservableCollection<LaneTrafficTypeDefinition> TrafficTypes { get; } = new ObservableCollection<LaneTrafficTypeDefinition>();
+    public ObservableCollection<LaneTrafficTypeDefinition> TrafficTypes { get; } = new();
     public BindableReactiveProperty<LaneTrafficTypeDefinition?> SelectedTrafficType { get; }
     public BindableReactiveProperty<string> NewTrafficTypeKey { get; }
     public BindableReactiveProperty<string> NewTrafficTypeName { get; }
     public BindableReactiveProperty<string> NewTrafficTypeColor { get; }
 
-    public ObservableCollection<LaneTrafficGroupRowViewModel> TrafficGroups { get; } = new ObservableCollection<LaneTrafficGroupRowViewModel>();
+    public ObservableCollection<LaneTrafficGroupRowViewModel> TrafficGroups { get; } = new();
     public BindableReactiveProperty<LaneTrafficGroupRowViewModel?> SelectedTrafficGroup { get; }
     public BindableReactiveProperty<string> NewTrafficGroupKey { get; }
     public BindableReactiveProperty<string> NewTrafficGroupTypeKeys { get; }
@@ -150,7 +150,7 @@ public sealed class WorldSettingsDocumentViewModel : EditorDocumentBase
                 return;
             }
 
-            WorldFileTarget fileTarget = new WorldFileTarget(WorldFileKind.InitCsx, WorldProject.NormalizeRelativePath(project.Init.RelativePath));
+            WorldFileTarget fileTarget = new(WorldFileKind.InitCsx, WorldProject.NormalizeRelativePath(project.Init.RelativePath));
             IsCommitting = true;
             try
             {
@@ -327,7 +327,7 @@ public sealed class WorldSettingsDocumentViewModel : EditorDocumentBase
             string.IsNullOrWhiteSpace(NewTrafficTypeName.Value) ? key : NewTrafficTypeName.Value.Trim(),
             string.IsNullOrWhiteSpace(NewTrafficTypeColor.Value) ? "#FFFFFF" : NewTrafficTypeColor.Value.Trim());
 
-        WorldFileTarget initTarget = new WorldFileTarget(WorldFileKind.InitCsx, WorldProject.NormalizeRelativePath(project.Init.RelativePath));
+        WorldFileTarget initTarget = new(WorldFileKind.InitCsx, WorldProject.NormalizeRelativePath(project.Init.RelativePath));
         Workspace.Execute(new DelegateEditorCommand(
             $"交通種別 '{key}' を追加",
             InvalidationScope.FullRebuild,
@@ -354,7 +354,7 @@ public sealed class WorldSettingsDocumentViewModel : EditorDocumentBase
             return;
         }
 
-        WorldFileTarget initTarget = new WorldFileTarget(WorldFileKind.InitCsx, WorldProject.NormalizeRelativePath(project.Init.RelativePath));
+        WorldFileTarget initTarget = new(WorldFileKind.InitCsx, WorldProject.NormalizeRelativePath(project.Init.RelativePath));
         Workspace.Execute(new DelegateEditorCommand(
             $"交通種別 '{selected.Key}' を削除",
             InvalidationScope.FullRebuild,
@@ -382,7 +382,7 @@ public sealed class WorldSettingsDocumentViewModel : EditorDocumentBase
             typeKeys,
             string.IsNullOrWhiteSpace(NewTrafficGroupColor.Value) ? "#00FFFF" : NewTrafficGroupColor.Value.Trim());
 
-        WorldFileTarget initTarget = new WorldFileTarget(WorldFileKind.InitCsx, WorldProject.NormalizeRelativePath(project.Init.RelativePath));
+        WorldFileTarget initTarget = new(WorldFileKind.InitCsx, WorldProject.NormalizeRelativePath(project.Init.RelativePath));
         Workspace.Execute(new DelegateEditorCommand(
             $"交通グループ '{key}' を追加",
             InvalidationScope.FullRebuild,
@@ -410,7 +410,7 @@ public sealed class WorldSettingsDocumentViewModel : EditorDocumentBase
         }
 
         LaneTrafficGroupDefinition def = selected.Definition;
-        WorldFileTarget initTarget = new WorldFileTarget(WorldFileKind.InitCsx, WorldProject.NormalizeRelativePath(project.Init.RelativePath));
+        WorldFileTarget initTarget = new(WorldFileKind.InitCsx, WorldProject.NormalizeRelativePath(project.Init.RelativePath));
         Workspace.Execute(new DelegateEditorCommand(
             $"交通グループ '{def.Key}' を削除",
             InvalidationScope.FullRebuild,
