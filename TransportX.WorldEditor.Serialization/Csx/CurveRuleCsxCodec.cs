@@ -9,14 +9,40 @@ namespace TransportX.WorldEditor.Serialization.Csx;
 
 /// <summary>
 /// Shared AST parser and canonical code formatter for <c>PutProp</c>, <c>PutExtrusion</c>,
-/// and <c>StraightTo</c>/<c>BezierTo</c> segments shared between <see cref="JunctionTemplateCsxSerializer"/>
-/// and <see cref="WorldCsxSerializer"/>.
+/// <c>StraightTo</c>/<c>BezierTo</c> segments, width segments, and spline/junction template calls
+/// shared across canonical serializers and <see cref="Import.CsxScriptImportEngine"/> via
+/// <see cref="ICsxValueResolver"/>.
 /// </summary>
 internal static class CurveRuleCsxCodec
 {
     public static bool TryParsePropBody(
         SeparatedSyntaxList<ArgumentSyntax> args,
         int startIdx,
+        out List<string> modelKeys,
+        out PoseDegreesModel pose,
+        out AnchoredDistance from,
+        out double span,
+        out double interval,
+        out int count)
+    {
+        return TryParsePropBody(
+            args,
+            startIdx,
+            LiteralCsxValueResolver.Instance,
+            anchorAliases: null,
+            out modelKeys,
+            out pose,
+            out from,
+            out span,
+            out interval,
+            out count);
+    }
+
+    public static bool TryParsePropBody(
+        SeparatedSyntaxList<ArgumentSyntax> args,
+        int startIdx,
+        ICsxValueResolver resolver,
+        IReadOnlyDictionary<string, string>? anchorAliases,
         out List<string> modelKeys,
         out PoseDegreesModel pose,
         out AnchoredDistance from,
@@ -31,7 +57,7 @@ internal static class CurveRuleCsxCodec
         interval = 1.0;
         count = int.MaxValue;
 
-        if (args.Count <= startIdx || !RoslynCsxHelpers.TryGetStringList(args[startIdx].Expression, out modelKeys))
+        if (args.Count <= startIdx || !resolver.TryGetStringList(args[startIdx].Expression, out modelKeys))
         {
             return false;
         }
@@ -66,9 +92,9 @@ internal static class CurveRuleCsxCodec
             return false;
         }
 
-        if (!RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out double x)
-            || !RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out double y)
-            || !RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out double z))
+        if (!resolver.TryGetDouble(args[idx++].Expression, out double x)
+            || !resolver.TryGetDouble(args[idx++].Expression, out double y)
+            || !resolver.TryGetDouble(args[idx++].Expression, out double z))
         {
             return false;
         }
@@ -78,26 +104,26 @@ internal static class CurveRuleCsxCodec
         double rz = 0.0;
         if (hasRot)
         {
-            if (!RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out rx)
-                || !RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out ry)
-                || !RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out rz))
+            if (!resolver.TryGetDouble(args[idx++].Expression, out rx)
+                || !resolver.TryGetDouble(args[idx++].Expression, out ry)
+                || !resolver.TryGetDouble(args[idx++].Expression, out rz))
             {
                 return false;
             }
         }
 
-        if (!RoslynCsxHelpers.TryParseAnchoredDistance(args[idx++], out from, out bool isMax) || isMax)
+        if (!resolver.TryGetAnchoredDistance(args[idx++].Expression, anchorAliases, out from, out bool isMax) || isMax)
         {
             return false;
         }
 
-        if (!RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out span)
-            || !RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out interval))
+        if (!resolver.TryGetDouble(args[idx++].Expression, out span)
+            || !resolver.TryGetDouble(args[idx++].Expression, out interval))
         {
             return false;
         }
 
-        if (hasCount && !RoslynCsxHelpers.TryGetInt(args[idx].Expression, out count))
+        if (hasCount && !resolver.TryGetInt(args[idx].Expression, out count))
         {
             return false;
         }
@@ -108,10 +134,21 @@ internal static class CurveRuleCsxCodec
 
     public static bool TryParseCurveProp(SeparatedSyntaxList<ArgumentSyntax> args, out CurvePropPlacementRule? rule)
     {
+        return TryParseCurveProp(args, LiteralCsxValueResolver.Instance, anchorAliases: null, out rule);
+    }
+
+    public static bool TryParseCurveProp(
+        SeparatedSyntaxList<ArgumentSyntax> args,
+        ICsxValueResolver resolver,
+        IReadOnlyDictionary<string, string>? anchorAliases,
+        out CurvePropPlacementRule? rule)
+    {
         rule = null;
         if (!TryParsePropBody(
             args,
             0,
+            resolver,
+            anchorAliases,
             out List<string> models,
             out PoseDegreesModel pose,
             out AnchoredDistance from,
@@ -138,6 +175,15 @@ internal static class CurveRuleCsxCodec
         SeparatedSyntaxList<ArgumentSyntax> args,
         out CurveExtrusionPlacementRule? rule)
     {
+        return TryParseCurveExtrusion(args, LiteralCsxValueResolver.Instance, anchorAliases: null, out rule);
+    }
+
+    public static bool TryParseCurveExtrusion(
+        SeparatedSyntaxList<ArgumentSyntax> args,
+        ICsxValueResolver resolver,
+        IReadOnlyDictionary<string, string>? anchorAliases,
+        out CurveExtrusionPlacementRule? rule)
+    {
         rule = null;
         if (args.Count < 5)
         {
@@ -147,14 +193,14 @@ internal static class CurveRuleCsxCodec
         string? key = null;
         int idx = 0;
 
-        if (RoslynCsxHelpers.TryGetNullableString(args[0].Expression, out string? maybeKey)
-            && RoslynCsxHelpers.TryGetString(args[1].Expression, out _))
+        if (resolver.TryGetNullableString(args[0].Expression, out string? maybeKey)
+            && resolver.TryGetString(args[1].Expression, out _))
         {
             key = maybeKey;
             idx = 1;
         }
 
-        if (!RoslynCsxHelpers.TryGetString(args[idx].Expression, out string csKey))
+        if (!resolver.TryGetString(args[idx].Expression, out string csKey))
         {
             return false;
         }
@@ -183,37 +229,37 @@ internal static class CurveRuleCsxCodec
 
         if (hasXY)
         {
-            if (!RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out offsetX)
-                || !RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out offsetY))
+            if (!resolver.TryGetDouble(args[idx++].Expression, out offsetX)
+                || !resolver.TryGetDouble(args[idx++].Expression, out offsetY))
             {
                 return false;
             }
         }
 
-        if (!RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out baseInterval)
-            || !RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out maxDeviation)
-            || !RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out maxAngleDelta))
+        if (!resolver.TryGetDouble(args[idx++].Expression, out baseInterval)
+            || !resolver.TryGetDouble(args[idx++].Expression, out maxDeviation)
+            || !resolver.TryGetDouble(args[idx++].Expression, out maxAngleDelta))
         {
             return false;
         }
 
         if (hasUV)
         {
-            if (!RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out vScale)
-                || !RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out vOffset))
+            if (!resolver.TryGetDouble(args[idx++].Expression, out vScale)
+                || !resolver.TryGetDouble(args[idx++].Expression, out vOffset))
             {
                 return false;
             }
         }
 
-        if (!RoslynCsxHelpers.TryParseAnchoredDistance(args[idx++], out from, out bool fromMax) || fromMax)
+        if (!resolver.TryGetAnchoredDistance(args[idx++].Expression, anchorAliases, out from, out bool fromMax) || fromMax)
         {
             return false;
         }
 
         if (hasTo)
         {
-            if (!RoslynCsxHelpers.TryParseAnchoredDistance(args[idx], out AnchoredDistance toVal, out bool toIsMax))
+            if (!resolver.TryGetAnchoredDistance(args[idx].Expression, anchorAliases, out AnchoredDistance toVal, out bool toIsMax))
             {
                 return false;
             }
@@ -236,6 +282,303 @@ internal static class CurveRuleCsxCodec
             To = to,
         };
         return true;
+    }
+
+    public static bool TryParseSplineTemplateProp(
+        SeparatedSyntaxList<ArgumentSyntax> args,
+        ICsxValueResolver resolver,
+        out SplineTemplatePropRule? rule)
+    {
+        rule = null;
+        if (args.Count < 7)
+        {
+            return false;
+        }
+
+        string? key = null;
+        int idx = 0;
+
+        if (resolver.TryGetNullableString(args[0].Expression, out string? maybeKey)
+            && resolver.TryGetStringList(args[1].Expression, out _))
+        {
+            key = maybeKey;
+            idx = 1;
+        }
+
+        if (!resolver.TryGetStringList(args[idx].Expression, out List<string> models))
+        {
+            return false;
+        }
+
+        idx++;
+        int rem = args.Count - idx;
+        if (rem != 6 && rem != 9)
+        {
+            return false;
+        }
+
+        if (!resolver.TryGetDouble(args[idx++].Expression, out double x)
+            || !resolver.TryGetDouble(args[idx++].Expression, out double y)
+            || !resolver.TryGetDouble(args[idx++].Expression, out double z))
+        {
+            return false;
+        }
+
+        double rx = 0.0;
+        double ry = 0.0;
+        double rz = 0.0;
+        if (rem == 9)
+        {
+            if (!resolver.TryGetDouble(args[idx++].Expression, out rx)
+                || !resolver.TryGetDouble(args[idx++].Expression, out ry)
+                || !resolver.TryGetDouble(args[idx++].Expression, out rz))
+            {
+                return false;
+            }
+        }
+
+        if (!resolver.TryGetDouble(args[idx++].Expression, out double from)
+            || !resolver.TryGetDouble(args[idx++].Expression, out double span)
+            || !resolver.TryGetDouble(args[idx].Expression, out double interval))
+        {
+            return false;
+        }
+
+        rule = new SplineTemplatePropRule
+        {
+            Key = key,
+            Pose = new PoseDegreesModel(x, y, z, rx, ry, rz),
+            From = from,
+            Span = span,
+            Interval = interval,
+        };
+        rule.ModelKeys.AddRange(models);
+        return true;
+    }
+
+    public static bool TryParseSplineTemplateExtrusion(
+        SeparatedSyntaxList<ArgumentSyntax> args,
+        ICsxValueResolver resolver,
+        out SplineTemplateExtrusionRule? rule)
+    {
+        rule = null;
+        if (args.Count < 5)
+        {
+            return false;
+        }
+
+        string? key = null;
+        int idx = 0;
+
+        if (resolver.TryGetNullableString(args[0].Expression, out string? maybeKey)
+            && resolver.TryGetString(args[1].Expression, out _))
+        {
+            key = maybeKey;
+            idx = 1;
+        }
+
+        if (!resolver.TryGetString(args[idx].Expression, out string csKey))
+        {
+            return false;
+        }
+
+        idx++;
+        int rem = args.Count - idx;
+        double offsetX = 0.0;
+        double offsetY = 0.0;
+        double baseInterval;
+        double maxDev;
+        double maxAngle;
+        double vScale = 1.0;
+        double vOffset = 0.0;
+        double from;
+
+        if (rem == 4)
+        {
+            if (!resolver.TryGetDouble(args[idx++].Expression, out baseInterval)
+                || !resolver.TryGetDouble(args[idx++].Expression, out maxDev)
+                || !resolver.TryGetDouble(args[idx++].Expression, out maxAngle)
+                || !resolver.TryGetDouble(args[idx].Expression, out from))
+            {
+                return false;
+            }
+        }
+        else if (rem == 6)
+        {
+            if (!resolver.TryGetDouble(args[idx++].Expression, out offsetX)
+                || !resolver.TryGetDouble(args[idx++].Expression, out offsetY)
+                || !resolver.TryGetDouble(args[idx++].Expression, out baseInterval)
+                || !resolver.TryGetDouble(args[idx++].Expression, out maxDev)
+                || !resolver.TryGetDouble(args[idx++].Expression, out maxAngle)
+                || !resolver.TryGetDouble(args[idx].Expression, out from))
+            {
+                return false;
+            }
+        }
+        else if (rem == 8)
+        {
+            if (!resolver.TryGetDouble(args[idx++].Expression, out offsetX)
+                || !resolver.TryGetDouble(args[idx++].Expression, out offsetY)
+                || !resolver.TryGetDouble(args[idx++].Expression, out baseInterval)
+                || !resolver.TryGetDouble(args[idx++].Expression, out maxDev)
+                || !resolver.TryGetDouble(args[idx++].Expression, out maxAngle)
+                || !resolver.TryGetDouble(args[idx++].Expression, out vScale)
+                || !resolver.TryGetDouble(args[idx++].Expression, out vOffset)
+                || !resolver.TryGetDouble(args[idx].Expression, out from))
+            {
+                return false;
+            }
+        }
+        else
+        {
+            return false;
+        }
+
+        rule = new SplineTemplateExtrusionRule
+        {
+            Key = key,
+            CrossSectionKey = csKey,
+            OffsetX = offsetX,
+            OffsetY = offsetY,
+            BaseInterval = baseInterval,
+            MaxDeviation = maxDev,
+            MaxAngleDeltaDeg = maxAngle,
+            VIntervalScale = vScale,
+            VOffset = vOffset,
+            From = from,
+        };
+        return true;
+    }
+
+    public static bool TryParseJunctionTemplateCall(
+        InvocationExpressionSyntax call,
+        ICsxValueResolver resolver,
+        JunctionTemplateDocument doc)
+    {
+        string? method = RoslynCsxHelpers.GetInvokedMethodName(call);
+        SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
+
+        if (method == CsxApiSymbols.AddPort && args.Count == 8
+            && resolver.TryGetString(args[0].Expression, out string portKey)
+            && resolver.TryGetString(args[1].Expression, out string portLayout)
+            && resolver.TryReadPose6(args, 2, out PoseDegreesModel portPose))
+        {
+            doc.Ports.Add(new JunctionPortDefinition(portKey, portLayout, portPose));
+            return true;
+        }
+
+        if (method == CsxApiSymbols.AddRelay && args.Count == 9
+            && resolver.TryGetString(args[0].Expression, out string inKey)
+            && resolver.TryGetString(args[1].Expression, out string outKey)
+            && resolver.TryGetString(args[2].Expression, out string relayLayout)
+            && resolver.TryReadPose6(args, 3, out PoseDegreesModel relayPose))
+        {
+            doc.Relays.Add(new JunctionRelayDefinition(inKey, outKey, relayLayout, relayPose));
+            return true;
+        }
+
+        if (method == CsxApiSymbols.PutProp && (args.Count == 4 || args.Count == 7)
+            && resolver.TryGetString(args[0].Expression, out string modelKey)
+            && resolver.TryReadPose3Or6(args, 1, out PoseDegreesModel pose))
+        {
+            doc.Props.Add(new JunctionStaticPropPlacement(modelKey, pose));
+            return true;
+        }
+
+        return false;
+    }
+
+    public static bool TryParseJunctionAddCurveOrigin(
+        SeparatedSyntaxList<ArgumentSyntax> args,
+        ICsxValueResolver resolver,
+        out string key,
+        out JunctionCurveOriginModel? origin)
+    {
+        key = string.Empty;
+        origin = null;
+
+        if (args.Count == 7
+            && resolver.TryGetString(args[0].Expression, out key)
+            && resolver.TryReadPose6(args, 1, out PoseDegreesModel absPose))
+        {
+            origin = JunctionCurveOriginModel.Absolute(absPose);
+            return true;
+        }
+
+        if ((args.Count == 3 || args.Count == 9)
+            && resolver.TryGetString(args[0].Expression, out key)
+            && resolver.TryGetString(args[1].Expression, out string portKey)
+            && resolver.TryGetInt(args[2].Expression, out int pinIndex))
+        {
+            if (args.Count == 3)
+            {
+                origin = JunctionCurveOriginModel.FromPortPin(portKey, pinIndex);
+                return true;
+            }
+
+            if (resolver.TryReadPose6(args, 3, out PoseDegreesModel relOffset))
+            {
+                origin = JunctionCurveOriginModel.FromPortPinWithOffset(portKey, pinIndex, relOffset);
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public static bool TryParseJunctionWidthSegment(
+        InvocationExpressionSyntax call,
+        ICsxValueResolver resolver,
+        IReadOnlyDictionary<string, string>? anchorAliases,
+        out JunctionWidthSegment? segment)
+    {
+        segment = null;
+        string? method = RoslynCsxHelpers.GetInvokedMethodName(call);
+        if (method is null || !CsxApiSymbols.TryParseJunctionWidthKind(method, out JunctionWidthSegmentKind kind))
+        {
+            return false;
+        }
+
+        SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
+
+        if (kind == JunctionWidthSegmentKind.Constant && (args.Count == 1 || args.Count == 2))
+        {
+            if (!resolver.TryGetAnchoredDistance(args[0].Expression, anchorAliases, out AnchoredDistance length, out bool isMax) || isMax)
+            {
+                return false;
+            }
+
+            string? anchor = null;
+            if (args.Count == 2 && !resolver.TryReadOutAnchor(args[1], out anchor))
+            {
+                return false;
+            }
+
+            segment = new JunctionWidthSegment(JunctionWidthSegmentKind.Constant, 0.0, 0.0, length, anchor);
+            return true;
+        }
+
+        if (kind == JunctionWidthSegmentKind.TransitionTo && (args.Count == 3 || args.Count == 4))
+        {
+            if (!resolver.TryGetDouble(args[0].Expression, out double left)
+                || !resolver.TryGetDouble(args[1].Expression, out double right)
+                || !resolver.TryGetAnchoredDistance(args[2].Expression, anchorAliases, out AnchoredDistance length, out bool isMax)
+                || isMax)
+            {
+                return false;
+            }
+
+            string? anchor = null;
+            if (args.Count == 4 && !resolver.TryReadOutAnchor(args[3], out anchor))
+            {
+                return false;
+            }
+
+            segment = new JunctionWidthSegment(JunctionWidthSegmentKind.TransitionTo, left, right, length, anchor);
+            return true;
+        }
+
+        return false;
     }
 
     public static string FormatCurveProp(string indent, string targetExpr, CurvePropPlacementRule prop)
@@ -271,6 +614,15 @@ internal static class CurveRuleCsxCodec
         bool allowToEnd,
         out JunctionCurveSegment? segment)
     {
+        return TryParseJunctionCurveSegment(call, allowToEnd, LiteralCsxValueResolver.Instance, out segment);
+    }
+
+    public static bool TryParseJunctionCurveSegment(
+        InvocationExpressionSyntax call,
+        bool allowToEnd,
+        ICsxValueResolver resolver,
+        out JunctionCurveSegment? segment)
+    {
         segment = null;
         string? method = RoslynCsxHelpers.GetInvokedMethodName(call);
         if (method is null || !CsxApiSymbols.TryParseJunctionCurveKind(method, out JunctionCurveSegmentKind kind))
@@ -287,13 +639,13 @@ internal static class CurveRuleCsxCodec
                 return false;
             }
 
-            if (!TryReadPose6(args, 0, out PoseDegreesModel pose))
+            if (!resolver.TryReadPose6(args, 0, out PoseDegreesModel pose))
             {
                 return false;
             }
 
             string? anchorId = null;
-            if (args.Count == 7 && !RoslynCsxHelpers.IsCanonicalOutAnchorArgument(args[6], out anchorId))
+            if (args.Count == 7 && !resolver.TryReadOutAnchor(args[6], out anchorId))
             {
                 return false;
             }
@@ -309,7 +661,7 @@ internal static class CurveRuleCsxCodec
                 return false;
             }
 
-            if (!TryReadPose6(args, 0, out PoseDegreesModel pose))
+            if (!resolver.TryReadPose6(args, 0, out PoseDegreesModel pose))
             {
                 return false;
             }
@@ -319,18 +671,18 @@ internal static class CurveRuleCsxCodec
 
             if (args.Count == 7)
             {
-                if (RoslynCsxHelpers.IsCanonicalOutAnchorArgument(args[6], out anchorId))
+                if (resolver.TryReadOutAnchor(args[6], out anchorId))
                 {
                 }
-                else if (!RoslynCsxHelpers.TryGetDouble(args[6].Expression, out handleScale))
+                else if (!resolver.TryGetDouble(args[6].Expression, out handleScale))
                 {
                     return false;
                 }
             }
             else if (args.Count == 8)
             {
-                if (!RoslynCsxHelpers.IsCanonicalOutAnchorArgument(args[6], out anchorId)
-                    || !RoslynCsxHelpers.TryGetDouble(args[7].Expression, out handleScale))
+                if (!resolver.TryReadOutAnchor(args[6], out anchorId)
+                    || !resolver.TryGetDouble(args[7].Expression, out handleScale))
                 {
                     return false;
                 }
@@ -343,7 +695,7 @@ internal static class CurveRuleCsxCodec
         if (allowToEnd && kind == JunctionCurveSegmentKind.StraightToEnd)
         {
             string? anchorId = null;
-            if (args.Count == 1 && !RoslynCsxHelpers.IsCanonicalOutAnchorArgument(args[0], out anchorId))
+            if (args.Count == 1 && !resolver.TryReadOutAnchor(args[0], out anchorId))
             {
                 return false;
             }
@@ -369,18 +721,18 @@ internal static class CurveRuleCsxCodec
 
             if (args.Count == 1)
             {
-                if (RoslynCsxHelpers.IsCanonicalOutAnchorArgument(args[0], out anchorId))
+                if (resolver.TryReadOutAnchor(args[0], out anchorId))
                 {
                 }
-                else if (!RoslynCsxHelpers.TryGetDouble(args[0].Expression, out handleScale))
+                else if (!resolver.TryGetDouble(args[0].Expression, out handleScale))
                 {
                     return false;
                 }
             }
             else if (args.Count == 2)
             {
-                if (!RoslynCsxHelpers.IsCanonicalOutAnchorArgument(args[0], out anchorId)
-                    || !RoslynCsxHelpers.TryGetDouble(args[1].Expression, out handleScale))
+                if (!resolver.TryReadOutAnchor(args[0], out anchorId)
+                    || !resolver.TryGetDouble(args[1].Expression, out handleScale))
                 {
                     return false;
                 }
@@ -395,23 +747,6 @@ internal static class CurveRuleCsxCodec
 
     public static bool TryReadPose6(SeparatedSyntaxList<ArgumentSyntax> args, int startIdx, out PoseDegreesModel pose)
     {
-        pose = PoseDegreesModel.Identity;
-        if (args.Count < startIdx + 6)
-        {
-            return false;
-        }
-
-        if (!RoslynCsxHelpers.TryGetDouble(args[startIdx].Expression, out double x)
-            || !RoslynCsxHelpers.TryGetDouble(args[startIdx + 1].Expression, out double y)
-            || !RoslynCsxHelpers.TryGetDouble(args[startIdx + 2].Expression, out double z)
-            || !RoslynCsxHelpers.TryGetDouble(args[startIdx + 3].Expression, out double rx)
-            || !RoslynCsxHelpers.TryGetDouble(args[startIdx + 4].Expression, out double ry)
-            || !RoslynCsxHelpers.TryGetDouble(args[startIdx + 5].Expression, out double rz))
-        {
-            return false;
-        }
-
-        pose = new PoseDegreesModel(x, y, z, rx, ry, rz);
-        return true;
+        return LiteralCsxValueResolver.Instance.TryReadPose6(args, startIdx, out pose);
     }
 }

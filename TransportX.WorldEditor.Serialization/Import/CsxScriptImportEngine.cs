@@ -1342,37 +1342,7 @@ internal sealed class CsxScriptImportEngine
 
     private bool TryApplyJunctionTemplateSingleCall(InvocationExpressionSyntax call, JunctionTemplateBinding binding)
     {
-        string? method = RoslynCsxHelpers.GetInvokedMethodName(call);
-        SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
-
-        if (method == CsxApiSymbols.AddPort && args.Count == 8
-            && Evaluator.TryEvalString(args[0].Expression, out string portKey)
-            && Evaluator.TryEvalString(args[1].Expression, out string portLayout)
-            && TryReadPose6(args, 2, out PoseDegreesModel portPose))
-        {
-            binding.Document.Ports.Add(new JunctionPortDefinition(portKey, portLayout, portPose));
-            return true;
-        }
-
-        if (method == CsxApiSymbols.AddRelay && args.Count == 9
-            && Evaluator.TryEvalString(args[0].Expression, out string inKey)
-            && Evaluator.TryEvalString(args[1].Expression, out string outKey)
-            && Evaluator.TryEvalString(args[2].Expression, out string relayLayout)
-            && TryReadPose6(args, 3, out PoseDegreesModel relayPose))
-        {
-            binding.Document.Relays.Add(new JunctionRelayDefinition(inKey, outKey, relayLayout, relayPose));
-            return true;
-        }
-
-        if (method == CsxApiSymbols.PutProp && (args.Count == 4 || args.Count == 7)
-            && Evaluator.TryEvalString(args[0].Expression, out string modelKey)
-            && TryReadPose3Or6(args, 1, out PoseDegreesModel pose))
-        {
-            binding.Document.Props.Add(new JunctionStaticPropPlacement(modelKey, pose));
-            return true;
-        }
-
-        return false;
+        return CurveRuleCsxCodec.TryParseJunctionTemplateCall(call, EvalResolver, binding.Document);
     }
 
     private void ApplyJunctionPathCallChain(
@@ -1442,6 +1412,7 @@ internal sealed class CsxScriptImportEngine
     {
         List<InvocationExpressionSyntax> fallbackTail = new();
         bool fellBackToUserCode = false;
+        EvaluatingCsxValueResolver anchorResolver = new(Evaluator, binding.ParentTemplate.AllocateAnchor);
 
         for (int i = 0; i < calls.Count; i++)
         {
@@ -1452,41 +1423,14 @@ internal sealed class CsxScriptImportEngine
                 continue;
             }
 
-            string? method = RoslynCsxHelpers.GetInvokedMethodName(call);
-            SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
-
-            if (method is not null && CsxApiSymbols.TryParseJunctionWidthKind(method, out JunctionWidthSegmentKind kind))
+            if (CurveRuleCsxCodec.TryParseJunctionWidthSegment(
+                call,
+                anchorResolver,
+                binding.ParentTemplate.AnchorAliases,
+                out JunctionWidthSegment? widthSeg))
             {
-                if (kind == JunctionWidthSegmentKind.Constant && (args.Count == 1 || args.Count == 2))
-                {
-                    if (Evaluator.TryEvalAnchoredDistance(args[0].Expression, binding.ParentTemplate.AnchorAliases, out AnchoredDistance length, out bool isMax)
-                        && !isMax)
-                    {
-                        string? anchor = null;
-                        bool anchorOk = args.Count == 1 || TryReadOutAnchor(args[1], out anchor, binding.ParentTemplate);
-                        if (anchorOk)
-                        {
-                            binding.Path.WidthSegments.Add(new JunctionWidthSegment(JunctionWidthSegmentKind.Constant, 0.0, 0.0, length, anchor));
-                            continue;
-                        }
-                    }
-                }
-                else if (kind == JunctionWidthSegmentKind.TransitionTo && (args.Count == 3 || args.Count == 4))
-                {
-                    if (Evaluator.TryEvalDouble(args[0].Expression, out double left)
-                        && Evaluator.TryEvalDouble(args[1].Expression, out double right)
-                        && Evaluator.TryEvalAnchoredDistance(args[2].Expression, binding.ParentTemplate.AnchorAliases, out AnchoredDistance length, out bool isMax)
-                        && !isMax)
-                    {
-                        string? anchor = null;
-                        bool anchorOk = args.Count == 3 || TryReadOutAnchor(args[3], out anchor, binding.ParentTemplate);
-                        if (anchorOk)
-                        {
-                            binding.Path.WidthSegments.Add(new JunctionWidthSegment(JunctionWidthSegmentKind.TransitionTo, left, right, length, anchor));
-                            continue;
-                        }
-                    }
-                }
+                binding.Path.WidthSegments.Add(widthSeg!);
+                continue;
             }
 
             fellBackToUserCode = true;
@@ -2479,162 +2423,12 @@ internal sealed class CsxScriptImportEngine
 
     private bool TryParseSplineTemplateExtrusion(SeparatedSyntaxList<ArgumentSyntax> args, out SplineTemplateExtrusionRule? rule)
     {
-        rule = null;
-        if (args.Count < 5)
-        {
-            return false;
-        }
-
-        string? key = null;
-        int idx = 0;
-
-        if (Evaluator.TryEvalNullableString(args[0].Expression, out string? maybeKey)
-            && Evaluator.TryEvalString(args[1].Expression, out _))
-        {
-            key = maybeKey;
-            idx = 1;
-        }
-
-        if (!Evaluator.TryEvalString(args[idx].Expression, out string csKey))
-        {
-            return false;
-        }
-
-        idx++;
-        int rem = args.Count - idx;
-        double offsetX = 0.0;
-        double offsetY = 0.0;
-        double baseInterval;
-        double maxDev;
-        double maxAngle;
-        double vScale = 1.0;
-        double vOffset = 0.0;
-        double from;
-
-        if (rem == 4)
-        {
-            if (!Evaluator.TryEvalDouble(args[idx++].Expression, out baseInterval)
-                || !Evaluator.TryEvalDouble(args[idx++].Expression, out maxDev)
-                || !Evaluator.TryEvalDouble(args[idx++].Expression, out maxAngle)
-                || !Evaluator.TryEvalDouble(args[idx].Expression, out from))
-            {
-                return false;
-            }
-        }
-        else if (rem == 6)
-        {
-            if (!Evaluator.TryEvalDouble(args[idx++].Expression, out offsetX)
-                || !Evaluator.TryEvalDouble(args[idx++].Expression, out offsetY)
-                || !Evaluator.TryEvalDouble(args[idx++].Expression, out baseInterval)
-                || !Evaluator.TryEvalDouble(args[idx++].Expression, out maxDev)
-                || !Evaluator.TryEvalDouble(args[idx++].Expression, out maxAngle)
-                || !Evaluator.TryEvalDouble(args[idx].Expression, out from))
-            {
-                return false;
-            }
-        }
-        else if (rem == 8)
-        {
-            if (!Evaluator.TryEvalDouble(args[idx++].Expression, out offsetX)
-                || !Evaluator.TryEvalDouble(args[idx++].Expression, out offsetY)
-                || !Evaluator.TryEvalDouble(args[idx++].Expression, out baseInterval)
-                || !Evaluator.TryEvalDouble(args[idx++].Expression, out maxDev)
-                || !Evaluator.TryEvalDouble(args[idx++].Expression, out maxAngle)
-                || !Evaluator.TryEvalDouble(args[idx++].Expression, out vScale)
-                || !Evaluator.TryEvalDouble(args[idx++].Expression, out vOffset)
-                || !Evaluator.TryEvalDouble(args[idx].Expression, out from))
-            {
-                return false;
-            }
-        }
-        else
-        {
-            return false;
-        }
-
-        rule = new SplineTemplateExtrusionRule
-        {
-            Key = key,
-            CrossSectionKey = csKey,
-            OffsetX = offsetX,
-            OffsetY = offsetY,
-            BaseInterval = baseInterval,
-            MaxDeviation = maxDev,
-            MaxAngleDeltaDeg = maxAngle,
-            VIntervalScale = vScale,
-            VOffset = vOffset,
-            From = from,
-        };
-        return true;
+        return CurveRuleCsxCodec.TryParseSplineTemplateExtrusion(args, EvalResolver, out rule);
     }
 
     private bool TryParseSplineTemplateProp(SeparatedSyntaxList<ArgumentSyntax> args, out SplineTemplatePropRule? rule)
     {
-        rule = null;
-        if (args.Count < 7)
-        {
-            return false;
-        }
-
-        string? key = null;
-        int idx = 0;
-
-        if (Evaluator.TryEvalNullableString(args[0].Expression, out string? maybeKey)
-            && Evaluator.TryEvalStringList(args[1].Expression, out _))
-        {
-            key = maybeKey;
-            idx = 1;
-        }
-
-        if (!Evaluator.TryEvalStringList(args[idx].Expression, out List<string> models))
-        {
-            return false;
-        }
-
-        idx++;
-        int rem = args.Count - idx;
-        if (rem != 6 && rem != 9)
-        {
-            return false;
-        }
-
-        if (!Evaluator.TryEvalDouble(args[idx++].Expression, out double x)
-            || !Evaluator.TryEvalDouble(args[idx++].Expression, out double y)
-            || !Evaluator.TryEvalDouble(args[idx++].Expression, out double z))
-        {
-            return false;
-        }
-
-        double rx = 0.0;
-        double ry = 0.0;
-        double rz = 0.0;
-        if (rem == 9)
-        {
-            if (!Evaluator.TryEvalDouble(args[idx++].Expression, out rx)
-                || !Evaluator.TryEvalDouble(args[idx++].Expression, out ry)
-                || !Evaluator.TryEvalDouble(args[idx++].Expression, out rz))
-            {
-                return false;
-            }
-        }
-
-        if (!Evaluator.TryEvalDouble(args[idx++].Expression, out double from)
-            || !Evaluator.TryEvalDouble(args[idx++].Expression, out double span)
-            || !Evaluator.TryEvalDouble(args[idx].Expression, out double interval))
-        {
-            return false;
-        }
-
-        rule = new SplineTemplatePropRule
-        {
-            Key = key,
-            Pose = new PoseDegreesModel(x, y, z, rx, ry, rz),
-            From = from,
-            Span = span,
-            Interval = interval,
-        };
-        rule.ModelKeys.AddRange(models);
-        return true;
+        return CurveRuleCsxCodec.TryParseSplineTemplateProp(args, EvalResolver, out rule);
     }
 
     private bool TryParseCurveProp(
@@ -2642,31 +2436,7 @@ internal sealed class CsxScriptImportEngine
         IReadOnlyDictionary<string, string> anchorAliases,
         out CurvePropPlacementRule? rule)
     {
-        rule = null;
-        if (!TryParsePropBody(
-            args,
-            0,
-            anchorAliases,
-            out List<string> models,
-            out PoseDegreesModel pose,
-            out AnchoredDistance from,
-            out double span,
-            out double interval,
-            out int count))
-        {
-            return false;
-        }
-
-        rule = new CurvePropPlacementRule
-        {
-            Pose = pose,
-            From = from,
-            Span = span,
-            Interval = interval,
-            Count = count,
-        };
-        rule.ModelKeys.AddRange(models);
-        return true;
+        return CurveRuleCsxCodec.TryParseCurveProp(args, EvalResolver, anchorAliases, out rule);
     }
 
     private bool TryParsePropBody(
@@ -2680,86 +2450,17 @@ internal sealed class CsxScriptImportEngine
         out double interval,
         out int count)
     {
-        modelKeys = new List<string>();
-        pose = PoseDegreesModel.Identity;
-        from = AnchoredDistance.Zero;
-        span = 0.0;
-        interval = 1.0;
-        count = int.MaxValue;
-
-        if (args.Count <= startIdx || !Evaluator.TryEvalStringList(args[startIdx].Expression, out modelKeys))
-        {
-            return false;
-        }
-
-        int idx = startIdx + 1;
-        int rem = args.Count - idx;
-        bool hasRot;
-        bool hasCount;
-
-        if (rem == 6)
-        {
-            hasRot = false;
-            hasCount = false;
-        }
-        else if (rem == 7)
-        {
-            hasRot = false;
-            hasCount = true;
-        }
-        else if (rem == 9)
-        {
-            hasRot = true;
-            hasCount = false;
-        }
-        else if (rem == 10)
-        {
-            hasRot = true;
-            hasCount = true;
-        }
-        else
-        {
-            return false;
-        }
-
-        if (!Evaluator.TryEvalDouble(args[idx++].Expression, out double x)
-            || !Evaluator.TryEvalDouble(args[idx++].Expression, out double y)
-            || !Evaluator.TryEvalDouble(args[idx++].Expression, out double z))
-        {
-            return false;
-        }
-
-        double rx = 0.0;
-        double ry = 0.0;
-        double rz = 0.0;
-        if (hasRot)
-        {
-            if (!Evaluator.TryEvalDouble(args[idx++].Expression, out rx)
-                || !Evaluator.TryEvalDouble(args[idx++].Expression, out ry)
-                || !Evaluator.TryEvalDouble(args[idx++].Expression, out rz))
-            {
-                return false;
-            }
-        }
-
-        if (!Evaluator.TryEvalAnchoredDistance(args[idx++].Expression, anchorAliases, out from, out bool isMax) || isMax)
-        {
-            return false;
-        }
-
-        if (!Evaluator.TryEvalDouble(args[idx++].Expression, out span)
-            || !Evaluator.TryEvalDouble(args[idx++].Expression, out interval))
-        {
-            return false;
-        }
-
-        if (hasCount && !Evaluator.TryEvalInt(args[idx].Expression, out count))
-        {
-            return false;
-        }
-
-        pose = new PoseDegreesModel(x, y, z, rx, ry, rz);
-        return true;
+        return CurveRuleCsxCodec.TryParsePropBody(
+            args,
+            startIdx,
+            EvalResolver,
+            anchorAliases,
+            out modelKeys,
+            out pose,
+            out from,
+            out span,
+            out interval,
+            out count);
     }
 
     private bool TryParseCurveExtrusion(
@@ -2767,104 +2468,7 @@ internal sealed class CsxScriptImportEngine
         IReadOnlyDictionary<string, string> anchorAliases,
         out CurveExtrusionPlacementRule? rule)
     {
-        rule = null;
-        if (args.Count < 5)
-        {
-            return false;
-        }
-
-        string? key = null;
-        int idx = 0;
-
-        if (Evaluator.TryEvalNullableString(args[0].Expression, out string? maybeKey)
-            && Evaluator.TryEvalString(args[1].Expression, out _))
-        {
-            key = maybeKey;
-            idx = 1;
-        }
-
-        if (!Evaluator.TryEvalString(args[idx].Expression, out string csKey))
-        {
-            return false;
-        }
-
-        idx++;
-        int rem = args.Count - idx;
-
-        double offsetX = 0.0;
-        double offsetY = 0.0;
-        double baseInterval;
-        double maxDeviation;
-        double maxAngleDelta;
-        double vScale = 1.0;
-        double vOffset = 0.0;
-        AnchoredDistance from;
-        AnchoredDistance? to = null;
-
-        bool hasXY = rem == 6 || rem == 7 || rem == 8 || rem == 9;
-        bool hasUV = rem == 8 || rem == 9;
-        bool hasTo = rem == 5 || rem == 7 || rem == 9;
-
-        if (rem < 4 || 9 < rem)
-        {
-            return false;
-        }
-
-        if (hasXY)
-        {
-            if (!Evaluator.TryEvalDouble(args[idx++].Expression, out offsetX)
-                || !Evaluator.TryEvalDouble(args[idx++].Expression, out offsetY))
-            {
-                return false;
-            }
-        }
-
-        if (!Evaluator.TryEvalDouble(args[idx++].Expression, out baseInterval)
-            || !Evaluator.TryEvalDouble(args[idx++].Expression, out maxDeviation)
-            || !Evaluator.TryEvalDouble(args[idx++].Expression, out maxAngleDelta))
-        {
-            return false;
-        }
-
-        if (hasUV)
-        {
-            if (!Evaluator.TryEvalDouble(args[idx++].Expression, out vScale)
-                || !Evaluator.TryEvalDouble(args[idx++].Expression, out vOffset))
-            {
-                return false;
-            }
-        }
-
-        if (!Evaluator.TryEvalAnchoredDistance(args[idx++].Expression, anchorAliases, out from, out bool fromMax) || fromMax)
-        {
-            return false;
-        }
-
-        if (hasTo)
-        {
-            if (!Evaluator.TryEvalAnchoredDistance(args[idx].Expression, anchorAliases, out AnchoredDistance toVal, out bool toIsMax))
-            {
-                return false;
-            }
-
-            to = toIsMax ? null : toVal;
-        }
-
-        rule = new CurveExtrusionPlacementRule
-        {
-            Key = key,
-            CrossSectionKey = csKey,
-            OffsetX = offsetX,
-            OffsetY = offsetY,
-            BaseInterval = baseInterval,
-            MaxDeviation = maxDeviation,
-            MaxAngleDeltaDeg = maxAngleDelta,
-            VIntervalScale = vScale,
-            VOffset = vOffset,
-            From = from,
-            To = to,
-        };
-        return true;
+        return CurveRuleCsxCodec.TryParseCurveExtrusion(args, EvalResolver, anchorAliases, out rule);
     }
 
     private bool TryParseJunctionCurveSegment(
@@ -2873,114 +2477,8 @@ internal sealed class CsxScriptImportEngine
         out JunctionCurveSegment? segment,
         JunctionTemplateBinding templateBinding)
     {
-        segment = null;
-        string? method = RoslynCsxHelpers.GetInvokedMethodName(call);
-        if (method is null || !CsxApiSymbols.TryParseJunctionCurveKind(method, out JunctionCurveSegmentKind kind))
-        {
-            return false;
-        }
-
-        SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
-
-        if (kind == JunctionCurveSegmentKind.StraightTo)
-        {
-            if ((args.Count != 6 && args.Count != 7) || !TryReadPose6(args, 0, out PoseDegreesModel pose))
-            {
-                return false;
-            }
-
-            string? anchorId = null;
-            if (args.Count == 7 && !TryReadOutAnchor(args[6], out anchorId, templateBinding))
-            {
-                return false;
-            }
-
-            segment = new JunctionCurveSegment(JunctionCurveSegmentKind.StraightTo, pose, 0.5, anchorId);
-            return true;
-        }
-
-        if (kind == JunctionCurveSegmentKind.BezierTo)
-        {
-            if (args.Count < 6 || 8 < args.Count || !TryReadPose6(args, 0, out PoseDegreesModel pose))
-            {
-                return false;
-            }
-
-            string? anchorId = null;
-            double handleScale = 0.5;
-            if (args.Count == 7)
-            {
-                if (TryReadOutAnchor(args[6], out anchorId, templateBinding))
-                {
-                }
-                else if (!Evaluator.TryEvalDouble(args[6].Expression, out handleScale))
-                {
-                    return false;
-                }
-            }
-            else if (args.Count == 8)
-            {
-                if (!TryReadOutAnchor(args[6], out anchorId, templateBinding)
-                    || !Evaluator.TryEvalDouble(args[7].Expression, out handleScale))
-                {
-                    return false;
-                }
-            }
-
-            segment = new JunctionCurveSegment(JunctionCurveSegmentKind.BezierTo, pose, handleScale, anchorId);
-            return true;
-        }
-
-        if (allowToEnd && kind == JunctionCurveSegmentKind.StraightToEnd)
-        {
-            string? anchorId = null;
-            if (args.Count == 1 && !TryReadOutAnchor(args[0], out anchorId, templateBinding))
-            {
-                return false;
-            }
-
-            if (1 < args.Count)
-            {
-                return false;
-            }
-
-            segment = new JunctionCurveSegment(JunctionCurveSegmentKind.StraightToEnd, PoseDegreesModel.Identity, 0.5, anchorId);
-            return true;
-        }
-
-        if (allowToEnd && kind == JunctionCurveSegmentKind.BezierToEnd)
-        {
-            if (2 < args.Count)
-            {
-                return false;
-            }
-
-            string? anchorId = null;
-            double handleScale = 0.5;
-            if (args.Count == 1)
-            {
-                if (TryReadOutAnchor(args[0], out anchorId, templateBinding))
-                {
-                }
-                else if (!Evaluator.TryEvalDouble(args[0].Expression, out handleScale))
-                {
-                    return false;
-                }
-            }
-            else if (args.Count == 2)
-            {
-                if (!TryReadOutAnchor(args[0], out anchorId, templateBinding)
-                    || !Evaluator.TryEvalDouble(args[1].Expression, out handleScale))
-                {
-                    return false;
-                }
-            }
-
-            segment = new JunctionCurveSegment(JunctionCurveSegmentKind.BezierToEnd, PoseDegreesModel.Identity, handleScale, anchorId);
-            return true;
-        }
-
-        return false;
+        EvaluatingCsxValueResolver anchorResolver = new(Evaluator, templateBinding.AllocateAnchor);
+        return CurveRuleCsxCodec.TryParseJunctionCurveSegment(call, allowToEnd, anchorResolver, out segment);
     }
 
     private bool TryParseJunctionAddCurveArgs(
@@ -2988,36 +2486,7 @@ internal sealed class CsxScriptImportEngine
         out string key,
         out JunctionCurveOriginModel? origin)
     {
-        key = string.Empty;
-        origin = null;
-
-        if (args.Count == 7
-            && Evaluator.TryEvalString(args[0].Expression, out key)
-            && TryReadPose6(args, 1, out PoseDegreesModel absPose))
-        {
-            origin = JunctionCurveOriginModel.Absolute(absPose);
-            return true;
-        }
-
-        if ((args.Count == 3 || args.Count == 9)
-            && Evaluator.TryEvalString(args[0].Expression, out key)
-            && Evaluator.TryEvalString(args[1].Expression, out string portKey)
-            && Evaluator.TryEvalInt(args[2].Expression, out int pinIndex))
-        {
-            if (args.Count == 3)
-            {
-                origin = JunctionCurveOriginModel.FromPortPin(portKey, pinIndex);
-                return true;
-            }
-
-            if (TryReadPose6(args, 3, out PoseDegreesModel relOffset))
-            {
-                origin = JunctionCurveOriginModel.FromPortPinWithOffset(portKey, pinIndex, relOffset);
-                return true;
-            }
-        }
-
-        return false;
+        return CurveRuleCsxCodec.TryParseJunctionAddCurveOrigin(args, EvalResolver, out key, out origin);
     }
 
     private bool TryParseBeginSplineArgs(SeparatedSyntaxList<ArgumentSyntax> args, out string? templateKey, out PoseDegreesModel pose)
@@ -3041,74 +2510,17 @@ internal sealed class CsxScriptImportEngine
 
     private bool TryReadPose3Or6(SeparatedSyntaxList<ArgumentSyntax> args, int startIdx, out PoseDegreesModel pose)
     {
-        pose = PoseDegreesModel.Identity;
-        int rem = args.Count - startIdx;
-        if (rem != 3 && rem != 6)
-        {
-            return false;
-        }
-
-        if (!Evaluator.TryEvalDouble(args[startIdx].Expression, out double x)
-            || !Evaluator.TryEvalDouble(args[startIdx + 1].Expression, out double y)
-            || !Evaluator.TryEvalDouble(args[startIdx + 2].Expression, out double z))
-        {
-            return false;
-        }
-
-        double rx = 0.0;
-        double ry = 0.0;
-        double rz = 0.0;
-        if (rem == 6)
-        {
-            if (!Evaluator.TryEvalDouble(args[startIdx + 3].Expression, out rx)
-                || !Evaluator.TryEvalDouble(args[startIdx + 4].Expression, out ry)
-                || !Evaluator.TryEvalDouble(args[startIdx + 5].Expression, out rz))
-            {
-                return false;
-            }
-        }
-
-        pose = new PoseDegreesModel(x, y, z, rx, ry, rz);
-        return true;
+        return EvalResolver.TryReadPose3Or6(args, startIdx, out pose);
     }
 
     private bool TryReadPose6(SeparatedSyntaxList<ArgumentSyntax> args, int startIdx, out PoseDegreesModel pose)
     {
-        pose = PoseDegreesModel.Identity;
-        if (args.Count < startIdx + 6)
-        {
-            return false;
-        }
-
-        if (!Evaluator.TryEvalDouble(args[startIdx].Expression, out double x)
-            || !Evaluator.TryEvalDouble(args[startIdx + 1].Expression, out double y)
-            || !Evaluator.TryEvalDouble(args[startIdx + 2].Expression, out double z)
-            || !Evaluator.TryEvalDouble(args[startIdx + 3].Expression, out double rx)
-            || !Evaluator.TryEvalDouble(args[startIdx + 4].Expression, out double ry)
-            || !Evaluator.TryEvalDouble(args[startIdx + 5].Expression, out double rz))
-        {
-            return false;
-        }
-
-        pose = new PoseDegreesModel(x, y, z, rx, ry, rz);
-        return true;
+        return EvalResolver.TryReadPose6(args, startIdx, out pose);
     }
 
     private bool TryParseChunksIndexer(ExpressionSyntax expr, out ChunkIndexModel chunk)
     {
-        chunk = ChunkIndexModel.Zero;
-        if (expr is not ElementAccessExpressionSyntax elemAccess
-            || elemAccess.Expression is not IdentifierNameSyntax chunksIdent
-            || chunksIdent.Identifier.ValueText != CsxApiSymbols.Chunks
-            || elemAccess.ArgumentList.Arguments.Count != 2
-            || !Evaluator.TryEvalInt(elemAccess.ArgumentList.Arguments[0].Expression, out int cx)
-            || !Evaluator.TryEvalInt(elemAccess.ArgumentList.Arguments[1].Expression, out int cz))
-        {
-            return false;
-        }
-
-        chunk = new ChunkIndexModel(cx, cz);
-        return true;
+        return EvalResolver.TryParseChunksIndexer(expr, out chunk);
     }
 
     private static bool TryReadOutAnchor(ArgumentSyntax arg, out string? ssaAnchor, JunctionTemplateBinding templateBinding)

@@ -210,7 +210,8 @@ public static class SplineTemplateCsxSerializer
 
         if (invocation.Expression is not MemberAccessExpressionSyntax ma
             || ma.Name.Identifier.ValueText != CsxApiSymbols.CreateSpline
-            || ma.Expression.ToString() != CsxApiSymbols.NetworkTemplatesPath)
+            || !RoslynCsxHelpers.TryBuildMemberAccessPath(ma.Expression, out string receiverPath)
+            || receiverPath != CsxApiSymbols.NetworkTemplatesPath)
         {
             return false;
         }
@@ -227,163 +228,13 @@ public static class SplineTemplateCsxSerializer
 
     private static bool TryParseSplineTemplateProp(SeparatedSyntaxList<ArgumentSyntax> args, out SplineTemplatePropRule? rule)
     {
-        rule = null;
-        if (args.Count < 7)
-        {
-            return false;
-        }
-
-        string? key = null;
-        int idx = 0;
-
-        if (RoslynCsxHelpers.TryGetNullableString(args[0].Expression, out string? maybeKey)
-            && RoslynCsxHelpers.TryGetStringList(args[1].Expression, out _))
-        {
-            key = maybeKey;
-            idx = 1;
-        }
-
-        if (!RoslynCsxHelpers.TryGetStringList(args[idx].Expression, out List<string> models))
-        {
-            return false;
-        }
-
-        idx++;
-        int rem = args.Count - idx;
-        if (rem != 6 && rem != 9)
-        {
-            return false;
-        }
-
-        if (!RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out double x)
-            || !RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out double y)
-            || !RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out double z))
-        {
-            return false;
-        }
-
-        double rx = 0.0;
-        double ry = 0.0;
-        double rz = 0.0;
-        if (rem == 9)
-        {
-            if (!RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out rx)
-                || !RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out ry)
-                || !RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out rz))
-            {
-                return false;
-            }
-        }
-
-        if (!RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out double from)
-            || !RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out double span)
-            || !RoslynCsxHelpers.TryGetDouble(args[idx].Expression, out double interval))
-        {
-            return false;
-        }
-
-        rule = new SplineTemplatePropRule
-        {
-            Key = key,
-            Pose = new PoseDegreesModel(x, y, z, rx, ry, rz),
-            From = from,
-            Span = span,
-            Interval = interval,
-        };
-        rule.ModelKeys.AddRange(models);
-        return true;
+        return CurveRuleCsxCodec.TryParseSplineTemplateProp(args, LiteralCsxValueResolver.Instance, out rule);
     }
 
     private static bool TryParseSplineTemplateExtrusion(
         SeparatedSyntaxList<ArgumentSyntax> args,
         out SplineTemplateExtrusionRule? rule)
     {
-        rule = null;
-        if (args.Count < 5)
-        {
-            return false;
-        }
-
-        string? key = null;
-        int idx = 0;
-
-        if (RoslynCsxHelpers.TryGetNullableString(args[0].Expression, out string? maybeKey)
-            && RoslynCsxHelpers.TryGetString(args[1].Expression, out _))
-        {
-            key = maybeKey;
-            idx = 1;
-        }
-
-        if (!RoslynCsxHelpers.TryGetString(args[idx].Expression, out string csKey))
-        {
-            return false;
-        }
-
-        idx++;
-        int rem = args.Count - idx;
-        double offsetX = 0.0;
-        double offsetY = 0.0;
-        double baseInterval;
-        double maxDev;
-        double maxAngle;
-        double vScale = 1.0;
-        double vOffset = 0.0;
-        double from;
-
-        if (rem == 4)
-        {
-            if (!RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out baseInterval)
-                || !RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out maxDev)
-                || !RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out maxAngle)
-                || !RoslynCsxHelpers.TryGetDouble(args[idx].Expression, out from))
-            {
-                return false;
-            }
-        }
-        else if (rem == 6)
-        {
-            if (!RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out offsetX)
-                || !RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out offsetY)
-                || !RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out baseInterval)
-                || !RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out maxDev)
-                || !RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out maxAngle)
-                || !RoslynCsxHelpers.TryGetDouble(args[idx].Expression, out from))
-            {
-                return false;
-            }
-        }
-        else if (rem == 8)
-        {
-            if (!RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out offsetX)
-                || !RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out offsetY)
-                || !RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out baseInterval)
-                || !RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out maxDev)
-                || !RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out maxAngle)
-                || !RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out vScale)
-                || !RoslynCsxHelpers.TryGetDouble(args[idx++].Expression, out vOffset)
-                || !RoslynCsxHelpers.TryGetDouble(args[idx].Expression, out from))
-            {
-                return false;
-            }
-        }
-        else
-        {
-            return false;
-        }
-
-        rule = new SplineTemplateExtrusionRule
-        {
-            Key = key,
-            CrossSectionKey = csKey,
-            OffsetX = offsetX,
-            OffsetY = offsetY,
-            BaseInterval = baseInterval,
-            MaxDeviation = maxDev,
-            MaxAngleDeltaDeg = maxAngle,
-            VIntervalScale = vScale,
-            VOffset = vOffset,
-            From = from,
-        };
-        return true;
+        return CurveRuleCsxCodec.TryParseSplineTemplateExtrusion(args, LiteralCsxValueResolver.Instance, out rule);
     }
 }

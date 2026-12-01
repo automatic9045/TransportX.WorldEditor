@@ -516,35 +516,7 @@ public static class JunctionTemplateCsxSerializer
         out string key,
         out JunctionCurveOriginModel? origin)
     {
-        key = string.Empty;
-        origin = null;
-
-        if (args.Count == 7 && RoslynCsxHelpers.TryGetString(args[0].Expression, out key)
-            && CurveRuleCsxCodec.TryReadPose6(args, 1, out PoseDegreesModel absPose))
-        {
-            origin = JunctionCurveOriginModel.Absolute(absPose);
-            return true;
-        }
-
-        if ((args.Count == 3 || args.Count == 9)
-            && RoslynCsxHelpers.TryGetString(args[0].Expression, out key)
-            && RoslynCsxHelpers.TryGetString(args[1].Expression, out string portKey)
-            && RoslynCsxHelpers.TryGetInt(args[2].Expression, out int pinIndex))
-        {
-            if (args.Count == 3)
-            {
-                origin = JunctionCurveOriginModel.FromPortPin(portKey, pinIndex);
-                return true;
-            }
-
-            if (CurveRuleCsxCodec.TryReadPose6(args, 3, out PoseDegreesModel relOffset))
-            {
-                origin = JunctionCurveOriginModel.FromPortPinWithOffset(portKey, pinIndex, relOffset);
-                return true;
-            }
-        }
-
-        return false;
+        return CurveRuleCsxCodec.TryParseJunctionAddCurveOrigin(args, LiteralCsxValueResolver.Instance, out key, out origin);
     }
 
     private static bool TryParseStatementInvocation(
@@ -616,50 +588,7 @@ public static class JunctionTemplateCsxSerializer
 
     private static bool TryApplyJunctionCall(InvocationExpressionSyntax call, JunctionTemplateDocument doc)
     {
-        string? method = RoslynCsxHelpers.GetInvokedMethodName(call);
-        SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
-
-        if (method == CsxApiSymbols.AddPort && args.Count == 8
-            && RoslynCsxHelpers.TryGetString(args[0].Expression, out string portKey)
-            && RoslynCsxHelpers.TryGetString(args[1].Expression, out string portLayout)
-            && CurveRuleCsxCodec.TryReadPose6(args, 2, out PoseDegreesModel portPose))
-        {
-            doc.Ports.Add(new JunctionPortDefinition(portKey, portLayout, portPose));
-            return true;
-        }
-
-        if (method == CsxApiSymbols.AddRelay && args.Count == 9
-            && RoslynCsxHelpers.TryGetString(args[0].Expression, out string inKey)
-            && RoslynCsxHelpers.TryGetString(args[1].Expression, out string outKey)
-            && RoslynCsxHelpers.TryGetString(args[2].Expression, out string relayLayout)
-            && CurveRuleCsxCodec.TryReadPose6(args, 3, out PoseDegreesModel relayPose))
-        {
-            doc.Relays.Add(new JunctionRelayDefinition(inKey, outKey, relayLayout, relayPose));
-            return true;
-        }
-
-        if (method == CsxApiSymbols.PutProp && (args.Count == 4 || args.Count == 7)
-            && RoslynCsxHelpers.TryGetString(args[0].Expression, out string modelKey)
-            && RoslynCsxHelpers.TryGetDouble(args[1].Expression, out double x)
-            && RoslynCsxHelpers.TryGetDouble(args[2].Expression, out double y)
-            && RoslynCsxHelpers.TryGetDouble(args[3].Expression, out double z))
-        {
-            double rx = 0.0;
-            double ry = 0.0;
-            double rz = 0.0;
-            if (args.Count == 7
-                && (!RoslynCsxHelpers.TryGetDouble(args[4].Expression, out rx)
-                    || !RoslynCsxHelpers.TryGetDouble(args[5].Expression, out ry)
-                    || !RoslynCsxHelpers.TryGetDouble(args[6].Expression, out rz)))
-            {
-                return false;
-            }
-
-            doc.Props.Add(new JunctionStaticPropPlacement(modelKey, new PoseDegreesModel(x, y, z, rx, ry, rz)));
-            return true;
-        }
-
-        return false;
+        return CurveRuleCsxCodec.TryParseJunctionTemplateCall(call, LiteralCsxValueResolver.Instance, doc);
     }
 
     private static bool ApplyPathMethodCall(InvocationExpressionSyntax call, JunctionPathTemplateModel path)
@@ -723,48 +652,9 @@ public static class JunctionTemplateCsxSerializer
 
     private static bool ApplyWidthCall(InvocationExpressionSyntax call, JunctionPathTemplateModel path)
     {
-        string? method = RoslynCsxHelpers.GetInvokedMethodName(call);
-        if (method is null || !CsxApiSymbols.TryParseJunctionWidthKind(method, out JunctionWidthSegmentKind kind))
+        if (CurveRuleCsxCodec.TryParseJunctionWidthSegment(call, LiteralCsxValueResolver.Instance, anchorAliases: null, out JunctionWidthSegment? seg))
         {
-            return false;
-        }
-
-        SeparatedSyntaxList<ArgumentSyntax> args = call.ArgumentList.Arguments;
-
-        if (kind == JunctionWidthSegmentKind.Constant && (args.Count == 1 || args.Count == 2))
-        {
-            if (!RoslynCsxHelpers.TryParseAnchoredDistance(args[0], out AnchoredDistance length, out bool isMax) || isMax)
-            {
-                return false;
-            }
-
-            string? anchor = null;
-            if (args.Count == 2 && !RoslynCsxHelpers.IsCanonicalOutAnchorArgument(args[1], out anchor))
-            {
-                return false;
-            }
-
-            path.WidthSegments.Add(new JunctionWidthSegment(JunctionWidthSegmentKind.Constant, 0.0, 0.0, length, anchor));
-            return true;
-        }
-
-        if (kind == JunctionWidthSegmentKind.TransitionTo && (args.Count == 3 || args.Count == 4))
-        {
-            if (!RoslynCsxHelpers.TryGetDouble(args[0].Expression, out double left)
-                || !RoslynCsxHelpers.TryGetDouble(args[1].Expression, out double right)
-                || !RoslynCsxHelpers.TryParseAnchoredDistance(args[2], out AnchoredDistance length, out bool isMax)
-                || isMax)
-            {
-                return false;
-            }
-
-            string? anchor = null;
-            if (args.Count == 4 && !RoslynCsxHelpers.IsCanonicalOutAnchorArgument(args[3], out anchor))
-            {
-                return false;
-            }
-
-            path.WidthSegments.Add(new JunctionWidthSegment(JunctionWidthSegmentKind.TransitionTo, left, right, length, anchor));
+            path.WidthSegments.Add(seg!);
             return true;
         }
 

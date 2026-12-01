@@ -74,7 +74,7 @@ internal sealed class LiteralCsxValueResolver : ICsxValueResolver
 
     public bool TryReadOutAnchor(ArgumentSyntax argument, out string? anchorId)
     {
-        return RoslynCsxHelpers.IsOutArgument(argument, out anchorId);
+        return RoslynCsxHelpers.IsCanonicalOutAnchorArgument(argument, out anchorId);
     }
 }
 
