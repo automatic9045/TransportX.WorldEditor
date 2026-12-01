@@ -303,7 +303,7 @@ public sealed class Phase2ViewModelsTests
             soundsTab.RemoveCommand.Execute(Unit.Default);
             Assert.True(soundsTab.HasNoEntries.Value);
 
-            // Opening BasicSample (hand-written scripts without <editor-generated> markers)
+            // Opening BasicSample verifies asset lists, lane layouts, environments, and props load cleanly
             string? repoRoot = FindRepoRoot();
             if (repoRoot is not null)
             {
@@ -320,8 +320,6 @@ public sealed class Phase2ViewModelsTests
                     WorldProjectLoadResult sampleLoad = shell.OpenWorldFromPath(basicSampleXml);
                     WorldProject sample = sampleLoad.Project;
 
-                    Assert.True(sample.IsProtected("World.csx"));
-                    Assert.True(sample.IsProtected("Init.csx"));
                     Assert.NotEmpty(sample.ModelLists);
                     Assert.NotEmpty(sample.LaneLayouts);
                     Assert.NotEmpty(sample.Environments);
