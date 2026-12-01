@@ -208,18 +208,22 @@
                                     <NumericUpDown Grid.Row="4" Grid.Column="1" Value="{Binding PropInterval.Value, Mode=TwoWay}" Minimum="0" Increment="1" FormatString="0.###" ShowButtonSpinner="False" />
 
                                     <TextBlock Grid.Row="5" Grid.Column="0" VerticalAlignment="Center" Text="オフセット (X, Y, Z)" />
-                                    <Grid Grid.Row="5" Grid.Column="1" ColumnDefinitions="*,6,*,6,*">
-                                        <NumericUpDown Grid.Column="0" Value="{Binding PropPosX.Value, Mode=TwoWay}" Increment="0.25" FormatString="0.###" ShowButtonSpinner="False" />
-                                        <NumericUpDown Grid.Column="2" Value="{Binding PropPosY.Value, Mode=TwoWay}" Increment="0.25" FormatString="0.###" ShowButtonSpinner="False" />
-                                        <NumericUpDown Grid.Column="4" Value="{Binding PropPosZ.Value, Mode=TwoWay}" Increment="0.25" FormatString="0.###" ShowButtonSpinner="False" />
-                                    </Grid>
+                                    <controls:Vector3Editor Grid.Row="5" Grid.Column="1"
+                                                            Increment="0.25"
+                                                            YIncrement="0.25"
+                                                            FormatString="0.###"
+                                                            X="{Binding PropPosX.Value, Mode=TwoWay}"
+                                                            Y="{Binding PropPosY.Value, Mode=TwoWay}"
+                                                            Z="{Binding PropPosZ.Value, Mode=TwoWay}" />
 
                                     <TextBlock Grid.Row="6" Grid.Column="0" VerticalAlignment="Center" Text="回転 (° X, Y, Z)" />
-                                    <Grid Grid.Row="6" Grid.Column="1" ColumnDefinitions="*,6,*,6,*">
-                                        <NumericUpDown Grid.Column="0" Value="{Binding PropRotX.Value, Mode=TwoWay}" Increment="5" FormatString="0.##" ShowButtonSpinner="False" />
-                                        <NumericUpDown Grid.Column="2" Value="{Binding PropRotY.Value, Mode=TwoWay}" Increment="15" FormatString="0.##" ShowButtonSpinner="False" />
-                                        <NumericUpDown Grid.Column="4" Value="{Binding PropRotZ.Value, Mode=TwoWay}" Increment="5" FormatString="0.##" ShowButtonSpinner="False" />
-                                    </Grid>
+                                    <controls:Vector3Editor Grid.Row="6" Grid.Column="1"
+                                                            Increment="5"
+                                                            YIncrement="15"
+                                                            FormatString="0.##"
+                                                            X="{Binding PropRotX.Value, Mode=TwoWay}"
+                                                            Y="{Binding PropRotY.Value, Mode=TwoWay}"
+                                                            Z="{Binding PropRotZ.Value, Mode=TwoWay}" />
                                 </Grid>
                             </StackPanel>
                         </ScrollViewer>

@@ -1,0 +1,32 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:TransportX.WorldEditor.Views.Controls"
+             x:Class="TransportX.WorldEditor.Views.Controls.Vector3Editor"
+             x:Name="Root">
+  <Grid DataContext="{Binding #Root}"
+        x:DataType="controls:Vector3Editor"
+        ColumnDefinitions="*,*,*"
+        ColumnSpacing="{Binding ColumnSpacing}">
+    <NumericUpDown Grid.Column="0"
+                   Increment="{Binding Increment}"
+                   FormatString="{Binding FormatString}"
+                   ShowButtonSpinner="False"
+                   Watermark="{Binding WatermarkX}"
+                   controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True"
+                   Value="{Binding X, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+    <NumericUpDown Grid.Column="1"
+                   Increment="{Binding YIncrement}"
+                   FormatString="{Binding FormatString}"
+                   ShowButtonSpinner="False"
+                   Watermark="{Binding WatermarkY}"
+                   controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True"
+                   Value="{Binding Y, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+    <NumericUpDown Grid.Column="2"
+                   Increment="{Binding Increment}"
+                   FormatString="{Binding FormatString}"
+                   ShowButtonSpinner="False"
+                   Watermark="{Binding WatermarkZ}"
+                   controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True"
+                   Value="{Binding Z, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+  </Grid>
+</UserControl>

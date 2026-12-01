@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:TransportX.WorldEditor.Views.Controls"
+             x:Class="TransportX.WorldEditor.Views.Controls.Pose6Editor"
+             x:Name="Root">
+  <StackPanel DataContext="{Binding #Root}"
+              x:DataType="controls:Pose6Editor"
+              Spacing="{Binding SectionSpacing}">
+    <TextBlock Text="{Binding PositionLabel}"
+               FontSize="12"
+               FontWeight="{Binding LabelFontWeight}"
+               IsVisible="{Binding ShowLabels}" />
+    <controls:Vector3Editor IsEnabled="{Binding IsPositionEnabled}"
+                            X="{Binding PosX, Mode=TwoWay}"
+                            Y="{Binding PosY, Mode=TwoWay}"
+                            Z="{Binding PosZ, Mode=TwoWay}"
+                            Increment="{Binding PositionIncrement}"
+                            YIncrement="{Binding PositionIncrement}"
+                            FormatString="{Binding PositionFormatString}"
+                            ColumnSpacing="{Binding ColumnSpacing}"
+                            WatermarkX="{Binding PositionWatermarkX}"
+                            WatermarkY="{Binding PositionWatermarkY}"
+                            WatermarkZ="{Binding PositionWatermarkZ}" />
+
+    <TextBlock Text="{Binding RotationLabel}"
+               FontSize="12"
+               FontWeight="{Binding LabelFontWeight}"
+               IsVisible="{Binding ShowLabels}" />
+    <controls:Vector3Editor IsEnabled="{Binding IsRotationEnabled}"
+                            X="{Binding RotX, Mode=TwoWay}"
+                            Y="{Binding RotY, Mode=TwoWay}"
+                            Z="{Binding RotZ, Mode=TwoWay}"
+                            Increment="{Binding RotationIncrement}"
+                            YIncrement="{Binding RotationYIncrement}"
+                            FormatString="{Binding RotationFormatString}"
+                            ColumnSpacing="{Binding ColumnSpacing}"
+                            WatermarkX="{Binding RotationWatermarkX}"
+                            WatermarkY="{Binding RotationWatermarkY}"
+                            WatermarkZ="{Binding RotationWatermarkZ}" />
+  </StackPanel>
+</UserControl>

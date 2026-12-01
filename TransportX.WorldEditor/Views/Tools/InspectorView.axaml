@@ -35,33 +35,17 @@
                       SelectedItem="{Binding SelectedPropModelKey.Value, Mode=TwoWay}" />
           </Grid>
 
-          <TextBlock Text="チャンク (X, Z)" FontSize="12" FontWeight="SemiBold" Margin="0,4,0,0" />
-          <Grid ColumnDefinitions="*,8,*">
-            <NumericUpDown Grid.Column="0"
-                           FormatString="0"
-                           Watermark="X"
-                           controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True"
-                           Value="{Binding PropChunkX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-            <NumericUpDown Grid.Column="2"
-                           FormatString="0"
-                           Watermark="Z"
-                           controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True"
-                           Value="{Binding PropChunkZ.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-          </Grid>
-
-          <TextBlock Text="チャンク内座標 (X, Y, Z) [0..250m 自動正規化]" FontSize="12" FontWeight="SemiBold" Margin="0,4,0,0" />
-          <Grid ColumnDefinitions="*,6,*,6,*">
-            <NumericUpDown Grid.Column="0" Increment="0.5" FormatString="0.###" ShowButtonSpinner="False" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding PropLocalX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-            <NumericUpDown Grid.Column="2" Increment="0.5" FormatString="0.###" ShowButtonSpinner="False" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding PropLocalY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-            <NumericUpDown Grid.Column="4" Increment="0.5" FormatString="0.###" ShowButtonSpinner="False" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding PropLocalZ.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-          </Grid>
-
-          <TextBlock Text="回転 (° X, Y, Z)" FontSize="12" FontWeight="SemiBold" Margin="0,4,0,0" />
-          <Grid ColumnDefinitions="*,6,*,6,*">
-            <NumericUpDown Grid.Column="0" Increment="5" FormatString="0.##" ShowButtonSpinner="False" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding PropRotX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-            <NumericUpDown Grid.Column="2" Increment="15" FormatString="0.##" ShowButtonSpinner="False" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding PropRotY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-            <NumericUpDown Grid.Column="4" Increment="5" FormatString="0.##" ShowButtonSpinner="False" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding PropRotZ.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-          </Grid>
+          <controls:WorldPoseEditor ChunkLabel="チャンク (X, Z)"
+                                    PositionLabel="チャンク内座標 (X, Y, Z) [0..250m 自動正規化]"
+                                    RotationLabel="回転 (° X, Y, Z)"
+                                    ChunkX="{Binding PropChunkX.Value, Mode=TwoWay}"
+                                    ChunkZ="{Binding PropChunkZ.Value, Mode=TwoWay}"
+                                    LocalX="{Binding PropLocalX.Value, Mode=TwoWay}"
+                                    LocalY="{Binding PropLocalY.Value, Mode=TwoWay}"
+                                    LocalZ="{Binding PropLocalZ.Value, Mode=TwoWay}"
+                                    RotX="{Binding PropRotX.Value, Mode=TwoWay}"
+                                    RotY="{Binding PropRotY.Value, Mode=TwoWay}"
+                                    RotZ="{Binding PropRotZ.Value, Mode=TwoWay}" />
 
           <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,4,0,0">
             <Button Content="カメラをフォーカス" FontSize="12" Command="{Binding FocusSelectedPropCommand}" />
@@ -131,27 +115,18 @@
           <TextBlock Text="{Binding SplineOriginSummaryText.Value}" FontSize="11.5" Foreground="#B7D7CC" TextWrapping="Wrap" />
 
           <!-- ChunkPose Origin controls -->
-          <StackPanel Spacing="6" IsVisible="{Binding IsSplineChunkPoseOrigin.Value}">
-            <TextBlock Text="始点チャンク (X, Z)" FontSize="12" FontWeight="SemiBold" Margin="0,2,0,0" />
-            <Grid ColumnDefinitions="*,8,*">
-              <NumericUpDown Grid.Column="0" FormatString="0" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding SplineChunkX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-              <NumericUpDown Grid.Column="2" FormatString="0" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding SplineChunkZ.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-            </Grid>
-
-            <TextBlock Text="始点チャンク内座標 (X, Y, Z)" FontSize="12" FontWeight="SemiBold" />
-            <Grid ColumnDefinitions="*,6,*,6,*">
-              <NumericUpDown Grid.Column="0" Increment="0.5" FormatString="0.###" ShowButtonSpinner="False" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding SplineLocalX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-              <NumericUpDown Grid.Column="2" Increment="0.5" FormatString="0.###" ShowButtonSpinner="False" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding SplineLocalY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-              <NumericUpDown Grid.Column="4" Increment="0.5" FormatString="0.###" ShowButtonSpinner="False" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding SplineLocalZ.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-            </Grid>
-
-            <TextBlock Text="始点回転 (° X, Y, Z)" FontSize="12" FontWeight="SemiBold" />
-            <Grid ColumnDefinitions="*,6,*,6,*">
-              <NumericUpDown Grid.Column="0" Increment="5" FormatString="0.##" ShowButtonSpinner="False" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding SplineRotX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-              <NumericUpDown Grid.Column="2" Increment="15" FormatString="0.##" ShowButtonSpinner="False" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding SplineRotY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-              <NumericUpDown Grid.Column="4" Increment="5" FormatString="0.##" ShowButtonSpinner="False" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding SplineRotZ.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-            </Grid>
-          </StackPanel>
+          <controls:WorldPoseEditor IsVisible="{Binding IsSplineChunkPoseOrigin.Value}"
+                                    ChunkLabel="始点チャンク (X, Z)"
+                                    PositionLabel="始点チャンク内座標 (X, Y, Z)"
+                                    RotationLabel="始点回転 (° X, Y, Z)"
+                                    ChunkX="{Binding SplineChunkX.Value, Mode=TwoWay}"
+                                    ChunkZ="{Binding SplineChunkZ.Value, Mode=TwoWay}"
+                                    LocalX="{Binding SplineLocalX.Value, Mode=TwoWay}"
+                                    LocalY="{Binding SplineLocalY.Value, Mode=TwoWay}"
+                                    LocalZ="{Binding SplineLocalZ.Value, Mode=TwoWay}"
+                                    RotX="{Binding SplineRotX.Value, Mode=TwoWay}"
+                                    RotY="{Binding SplineRotY.Value, Mode=TwoWay}"
+                                    RotZ="{Binding SplineRotZ.Value, Mode=TwoWay}" />
 
           <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,2,0,0">
             <Button Content="フォーカス" FontSize="12" Padding="8,3" Command="{Binding FocusSelectedSplineCommand}" />
@@ -290,27 +265,18 @@
 
           <TextBlock Text="{Binding JunctionOriginSummaryText.Value}" FontSize="11.5" Foreground="#E6C9A8" TextWrapping="Wrap" />
 
-          <StackPanel Spacing="6" IsVisible="{Binding IsJunctionChunkPoseOrigin.Value}">
-            <TextBlock Text="原点チャンク (X, Z)" FontSize="12" FontWeight="SemiBold" Margin="0,2,0,0" />
-            <Grid ColumnDefinitions="*,8,*">
-              <NumericUpDown Grid.Column="0" FormatString="0" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding JunctionChunkX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-              <NumericUpDown Grid.Column="2" FormatString="0" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding JunctionChunkZ.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-            </Grid>
-
-            <TextBlock Text="原点チャンク内座標 (X, Y, Z)" FontSize="12" FontWeight="SemiBold" />
-            <Grid ColumnDefinitions="*,6,*,6,*">
-              <NumericUpDown Grid.Column="0" Increment="0.5" FormatString="0.###" ShowButtonSpinner="False" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding JunctionLocalX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-              <NumericUpDown Grid.Column="2" Increment="0.5" FormatString="0.###" ShowButtonSpinner="False" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding JunctionLocalY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-              <NumericUpDown Grid.Column="4" Increment="0.5" FormatString="0.###" ShowButtonSpinner="False" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding JunctionLocalZ.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-            </Grid>
-
-            <TextBlock Text="原点回転 (° X, Y, Z)" FontSize="12" FontWeight="SemiBold" />
-            <Grid ColumnDefinitions="*,6,*,6,*">
-              <NumericUpDown Grid.Column="0" Increment="5" FormatString="0.##" ShowButtonSpinner="False" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding JunctionRotX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-              <NumericUpDown Grid.Column="2" Increment="15" FormatString="0.##" ShowButtonSpinner="False" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding JunctionRotY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-              <NumericUpDown Grid.Column="4" Increment="5" FormatString="0.##" ShowButtonSpinner="False" controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True" Value="{Binding JunctionRotZ.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-            </Grid>
-          </StackPanel>
+          <controls:WorldPoseEditor IsVisible="{Binding IsJunctionChunkPoseOrigin.Value}"
+                                    ChunkLabel="原点チャンク (X, Z)"
+                                    PositionLabel="原点チャンク内座標 (X, Y, Z)"
+                                    RotationLabel="原点回転 (° X, Y, Z)"
+                                    ChunkX="{Binding JunctionChunkX.Value, Mode=TwoWay}"
+                                    ChunkZ="{Binding JunctionChunkZ.Value, Mode=TwoWay}"
+                                    LocalX="{Binding JunctionLocalX.Value, Mode=TwoWay}"
+                                    LocalY="{Binding JunctionLocalY.Value, Mode=TwoWay}"
+                                    LocalZ="{Binding JunctionLocalZ.Value, Mode=TwoWay}"
+                                    RotX="{Binding JunctionRotX.Value, Mode=TwoWay}"
+                                    RotY="{Binding JunctionRotY.Value, Mode=TwoWay}"
+                                    RotZ="{Binding JunctionRotZ.Value, Mode=TwoWay}" />
 
           <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,2,0,0">
             <Button Content="カメラをフォーカス" FontSize="12" Command="{Binding FocusSelectedJunctionCommand}" />

@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:TransportX.WorldEditor.Views.Controls"
+             x:Class="TransportX.WorldEditor.Views.Controls.AnchoredDistancePicker"
+             x:Name="Root">
+  <Border DataContext="{Binding #Root}"
+          x:DataType="controls:AnchoredDistancePicker"
+          BorderBrush="#354866"
+          BorderThickness="1"
+          Background="#1D2330"
+          CornerRadius="4"
+          Padding="8">
+    <StackPanel Spacing="6">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Grid.Column="0"
+                   Text="{Binding Title}"
+                   FontSize="12"
+                   FontWeight="SemiBold"
+                   VerticalAlignment="Center" />
+        <CheckBox Grid.Column="1"
+                  Content="指定"
+                  FontSize="11"
+                  IsVisible="{Binding CanToggleNull}"
+                  IsChecked="{Binding HasDistance, Mode=TwoWay}" />
+      </Grid>
+
+      <StackPanel Spacing="5" IsEnabled="{Binding HasDistance}">
+        <ComboBox HorizontalAlignment="Stretch"
+                  FontSize="11"
+                  ItemsSource="{Binding ModeLabels}"
+                  SelectedIndex="{Binding ModeIndex, Mode=TwoWay}" />
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+          <ComboBox Grid.Column="0"
+                    HorizontalAlignment="Stretch"
+                    MinWidth="125"
+                    FontSize="11"
+                    IsVisible="{Binding IsRelative}"
+                    ItemsSource="{Binding AvailableAnchorNames}"
+                    SelectedItem="{Binding AnchorId, Mode=TwoWay}" />
+          <NumericUpDown Grid.Column="1"
+                         FontSize="11"
+                         Value="{Binding Offset, Mode=TwoWay}"
+                         Increment="1"
+                         FormatString="0.###" />
+        </Grid>
+        <TextBlock Text="{Binding ResolvedHint}"
+                   FontSize="11"
+                   Foreground="#8AD0E6"
+                   TextWrapping="Wrap" />
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</UserControl>

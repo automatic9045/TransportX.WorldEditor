@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:TransportX.WorldEditor.Views.Controls"
+             x:Class="TransportX.WorldEditor.Views.Controls.WorldPoseEditor"
+             x:Name="Root">
+  <StackPanel DataContext="{Binding #Root}"
+              x:DataType="controls:WorldPoseEditor"
+              Spacing="6">
+    <TextBlock Text="{Binding ChunkLabel}" FontSize="12" FontWeight="SemiBold" Margin="0,2,0,0" />
+    <Grid ColumnDefinitions="*,8,*">
+      <NumericUpDown Grid.Column="0"
+                     FormatString="0"
+                     Watermark="X"
+                     controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True"
+                     Value="{Binding ChunkX, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+      <NumericUpDown Grid.Column="2"
+                     FormatString="0"
+                     Watermark="Z"
+                     controls:NumericUpDownCommitBehavior.CommitOnLostFocusOrEnter="True"
+                     Value="{Binding ChunkZ, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+    </Grid>
+
+    <controls:Pose6Editor PositionLabel="{Binding PositionLabel}"
+                          RotationLabel="{Binding RotationLabel}"
+                          LabelFontWeight="SemiBold"
+                          SectionSpacing="6"
+                          ColumnSpacing="6"
+                          PosX="{Binding LocalX, Mode=TwoWay}"
+                          PosY="{Binding LocalY, Mode=TwoWay}"
+                          PosZ="{Binding LocalZ, Mode=TwoWay}"
+                          RotX="{Binding RotX, Mode=TwoWay}"
+                          RotY="{Binding RotY, Mode=TwoWay}"
+                          RotZ="{Binding RotZ, Mode=TwoWay}" />
+  </StackPanel>
+</UserControl>

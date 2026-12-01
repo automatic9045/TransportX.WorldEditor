@@ -123,18 +123,12 @@
                   <TextBox Text="{Binding PortKey.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
                   <TextBlock Text="進路レイアウト" FontSize="12" />
                   <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding AvailableLaneLayoutKeys}" SelectedItem="{Binding PortLayoutKey.Value, Mode=TwoWay}" />
-                  <TextBlock Text="位置 (X, Y, Z)" FontSize="12" />
-                  <Grid ColumnDefinitions="*,4,*,4,*">
-                    <NumericUpDown Grid.Column="0" Value="{Binding PortX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
-                    <NumericUpDown Grid.Column="2" Value="{Binding PortY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
-                    <NumericUpDown Grid.Column="4" Value="{Binding PortZ.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
-                  </Grid>
-                  <TextBlock Text="回転 (° X, Y, Z)" FontSize="12" />
-                  <Grid ColumnDefinitions="*,4,*,4,*">
-                    <NumericUpDown Grid.Column="0" Value="{Binding PortRotX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.##" />
-                    <NumericUpDown Grid.Column="2" Value="{Binding PortRotY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.##" />
-                    <NumericUpDown Grid.Column="4" Value="{Binding PortRotZ.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.##" />
-                  </Grid>
+                  <controls:Pose6Editor PosX="{Binding PortX.Value, Mode=TwoWay}"
+                                        PosY="{Binding PortY.Value, Mode=TwoWay}"
+                                        PosZ="{Binding PortZ.Value, Mode=TwoWay}"
+                                        RotX="{Binding PortRotX.Value, Mode=TwoWay}"
+                                        RotY="{Binding PortRotY.Value, Mode=TwoWay}"
+                                        RotZ="{Binding PortRotZ.Value, Mode=TwoWay}" />
                 </StackPanel>
               </ScrollViewer>
             </Grid>
@@ -168,18 +162,12 @@
                   <TextBox Text="{Binding RelayOutputKey.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
                   <TextBlock Text="進路レイアウト" FontSize="12" />
                   <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding AvailableLaneLayoutKeys}" SelectedItem="{Binding RelayLayoutKey.Value, Mode=TwoWay}" />
-                  <TextBlock Text="位置 (X, Y, Z)" FontSize="12" />
-                  <Grid ColumnDefinitions="*,4,*,4,*">
-                    <NumericUpDown Grid.Column="0" Value="{Binding RelayX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
-                    <NumericUpDown Grid.Column="2" Value="{Binding RelayY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
-                    <NumericUpDown Grid.Column="4" Value="{Binding RelayZ.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
-                  </Grid>
-                  <TextBlock Text="回転 (° X, Y, Z)" FontSize="12" />
-                  <Grid ColumnDefinitions="*,4,*,4,*">
-                    <NumericUpDown Grid.Column="0" Value="{Binding RelayRotX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.##" />
-                    <NumericUpDown Grid.Column="2" Value="{Binding RelayRotY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.##" />
-                    <NumericUpDown Grid.Column="4" Value="{Binding RelayRotZ.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.##" />
-                  </Grid>
+                  <controls:Pose6Editor PosX="{Binding RelayX.Value, Mode=TwoWay}"
+                                        PosY="{Binding RelayY.Value, Mode=TwoWay}"
+                                        PosZ="{Binding RelayZ.Value, Mode=TwoWay}"
+                                        RotX="{Binding RelayRotX.Value, Mode=TwoWay}"
+                                        RotY="{Binding RelayRotY.Value, Mode=TwoWay}"
+                                        RotZ="{Binding RelayRotZ.Value, Mode=TwoWay}" />
                 </StackPanel>
               </ScrollViewer>
             </Grid>
@@ -251,18 +239,15 @@
                              IsVisible="{Binding PathSegIsToEnd.Value}"
                              Foreground="#8FA3BF"
                              FontSize="11" />
-                  <StackPanel IsEnabled="{Binding PathSegHasTargetPose.Value}" Spacing="4">
-                    <Grid ColumnDefinitions="*,4,*,4,*">
-                      <NumericUpDown Grid.Column="0" Value="{Binding PathSegX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
-                      <NumericUpDown Grid.Column="2" Value="{Binding PathSegY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
-                      <NumericUpDown Grid.Column="4" Value="{Binding PathSegZ.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
-                    </Grid>
-                    <Grid ColumnDefinitions="*,4,*,4,*">
-                      <NumericUpDown Grid.Column="0" Value="{Binding PathSegRotX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.##" />
-                      <NumericUpDown Grid.Column="2" Value="{Binding PathSegRotY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.##" />
-                      <NumericUpDown Grid.Column="4" Value="{Binding PathSegRotZ.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.##" />
-                    </Grid>
-                  </StackPanel>
+                  <controls:Pose6Editor ShowLabels="False"
+                                        SectionSpacing="4"
+                                        IsEnabled="{Binding PathSegHasTargetPose.Value}"
+                                        PosX="{Binding PathSegX.Value, Mode=TwoWay}"
+                                        PosY="{Binding PathSegY.Value, Mode=TwoWay}"
+                                        PosZ="{Binding PathSegZ.Value, Mode=TwoWay}"
+                                        RotX="{Binding PathSegRotX.Value, Mode=TwoWay}"
+                                        RotY="{Binding PathSegRotY.Value, Mode=TwoWay}"
+                                        RotZ="{Binding PathSegRotZ.Value, Mode=TwoWay}" />
                   <Grid ColumnDefinitions="100,*" IsVisible="{Binding PathSegIsBezier.Value}">
                     <TextBlock Grid.Column="0" Text="ハンドル倍率" VerticalAlignment="Center" FontSize="11.5" />
                     <NumericUpDown Grid.Column="1" Value="{Binding PathSegHandleScale.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Minimum="0.05" FormatString="0.##" ShowButtonSpinner="False" />
@@ -419,18 +404,14 @@
                   </Grid>
                 </StackPanel>
 
-                <StackPanel Spacing="4">
-                  <Grid ColumnDefinitions="*,4,*,4,*">
-                    <NumericUpDown Grid.Column="0" Value="{Binding CurveOriginX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
-                    <NumericUpDown Grid.Column="2" Value="{Binding CurveOriginY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
-                    <NumericUpDown Grid.Column="4" Value="{Binding CurveOriginZ.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
-                  </Grid>
-                  <Grid ColumnDefinitions="*,4,*,4,*">
-                    <NumericUpDown Grid.Column="0" Value="{Binding CurveOriginRotX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.##" />
-                    <NumericUpDown Grid.Column="2" Value="{Binding CurveOriginRotY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.##" />
-                    <NumericUpDown Grid.Column="4" Value="{Binding CurveOriginRotZ.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.##" />
-                  </Grid>
-                </StackPanel>
+                <controls:Pose6Editor ShowLabels="False"
+                                      SectionSpacing="4"
+                                      PosX="{Binding CurveOriginX.Value, Mode=TwoWay}"
+                                      PosY="{Binding CurveOriginY.Value, Mode=TwoWay}"
+                                      PosZ="{Binding CurveOriginZ.Value, Mode=TwoWay}"
+                                      RotX="{Binding CurveOriginRotX.Value, Mode=TwoWay}"
+                                      RotY="{Binding CurveOriginRotY.Value, Mode=TwoWay}"
+                                      RotZ="{Binding CurveOriginRotZ.Value, Mode=TwoWay}" />
 
                 <!-- Aux Curve Segments -->
                 <TextBlock Text="セグメント" FontWeight="SemiBold" FontSize="12" />
@@ -459,16 +440,14 @@
                     <TextBlock Grid.Column="1" Text="アンカーID:" VerticalAlignment="Center" FontSize="11.5" />
                     <TextBox Grid.Column="2" Text="{Binding CurveSegAnchorId.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Watermark="例: c1 (省略可)" />
                   </Grid>
-                  <Grid ColumnDefinitions="*,4,*,4,*">
-                    <NumericUpDown Grid.Column="0" Value="{Binding CurveSegX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
-                    <NumericUpDown Grid.Column="2" Value="{Binding CurveSegY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
-                    <NumericUpDown Grid.Column="4" Value="{Binding CurveSegZ.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
-                  </Grid>
-                  <Grid ColumnDefinitions="*,4,*,4,*">
-                    <NumericUpDown Grid.Column="0" Value="{Binding CurveSegRotX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.##" />
-                    <NumericUpDown Grid.Column="2" Value="{Binding CurveSegRotY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.##" />
-                    <NumericUpDown Grid.Column="4" Value="{Binding CurveSegRotZ.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.##" />
-                  </Grid>
+                  <controls:Pose6Editor ShowLabels="False"
+                                        SectionSpacing="4"
+                                        PosX="{Binding CurveSegX.Value, Mode=TwoWay}"
+                                        PosY="{Binding CurveSegY.Value, Mode=TwoWay}"
+                                        PosZ="{Binding CurveSegZ.Value, Mode=TwoWay}"
+                                        RotX="{Binding CurveSegRotX.Value, Mode=TwoWay}"
+                                        RotY="{Binding CurveSegRotY.Value, Mode=TwoWay}"
+                                        RotZ="{Binding CurveSegRotZ.Value, Mode=TwoWay}" />
                   <Grid ColumnDefinitions="100,*" IsVisible="{Binding CurveSegIsBezier.Value}">
                     <TextBlock Grid.Column="0" Text="ハンドル倍率" VerticalAlignment="Center" FontSize="11.5" />
                     <NumericUpDown Grid.Column="1" Value="{Binding CurveSegHandleScale.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Minimum="0.05" FormatString="0.##" ShowButtonSpinner="False" />
@@ -568,18 +547,12 @@
                 <StackPanel Spacing="6" Margin="4">
                   <TextBlock Text="モデルキー" FontSize="12" />
                   <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding AvailableModelKeys}" SelectedItem="{Binding StaticPropModelKey.Value, Mode=TwoWay}" />
-                  <TextBlock Text="位置 (X, Y, Z)" FontSize="12" />
-                  <Grid ColumnDefinitions="*,4,*,4,*">
-                    <NumericUpDown Grid.Column="0" Value="{Binding StaticPropX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
-                    <NumericUpDown Grid.Column="2" Value="{Binding StaticPropY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
-                    <NumericUpDown Grid.Column="4" Value="{Binding StaticPropZ.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.###" />
-                  </Grid>
-                  <TextBlock Text="回転 (° X, Y, Z)" FontSize="12" />
-                  <Grid ColumnDefinitions="*,4,*,4,*">
-                    <NumericUpDown Grid.Column="0" Value="{Binding StaticPropRotX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.##" />
-                    <NumericUpDown Grid.Column="2" Value="{Binding StaticPropRotY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.##" />
-                    <NumericUpDown Grid.Column="4" Value="{Binding StaticPropRotZ.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" ShowButtonSpinner="False" FormatString="0.##" />
-                  </Grid>
+                  <controls:Pose6Editor PosX="{Binding StaticPropX.Value, Mode=TwoWay}"
+                                        PosY="{Binding StaticPropY.Value, Mode=TwoWay}"
+                                        PosZ="{Binding StaticPropZ.Value, Mode=TwoWay}"
+                                        RotX="{Binding StaticPropRotX.Value, Mode=TwoWay}"
+                                        RotY="{Binding StaticPropRotY.Value, Mode=TwoWay}"
+                                        RotZ="{Binding StaticPropRotZ.Value, Mode=TwoWay}" />
                 </StackPanel>
               </ScrollViewer>
             </Grid>

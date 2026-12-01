@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:assets="using:TransportX.WorldEditor.Core.Models.Assets"
+             xmlns:controls="using:TransportX.WorldEditor.Views.Controls"
              xmlns:vm="using:TransportX.WorldEditor.ViewModels.Editors"
              x:Class="TransportX.WorldEditor.Views.Editors.ModelListEditorView"
              x:DataType="vm:ModelListEditorDocumentViewModel">
@@ -113,18 +114,22 @@
                         </Grid>
 
                         <CheckBox Content="オフセットを指定 (X, Y, Z)" IsChecked="{Binding HasTranslationOffset.Value, Mode=TwoWay}" />
-                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6" IsVisible="{Binding HasTranslationOffset.Value}">
-                            <NumericUpDown Grid.Column="0" Value="{Binding OffsetX.Value, Mode=TwoWay}" Increment="0.1" FormatString="0.###" ShowButtonSpinner="False" />
-                            <NumericUpDown Grid.Column="1" Value="{Binding OffsetY.Value, Mode=TwoWay}" Increment="0.1" FormatString="0.###" ShowButtonSpinner="False" />
-                            <NumericUpDown Grid.Column="2" Value="{Binding OffsetZ.Value, Mode=TwoWay}" Increment="0.1" FormatString="0.###" ShowButtonSpinner="False" />
-                        </Grid>
+                        <controls:Vector3Editor IsVisible="{Binding HasTranslationOffset.Value}"
+                                                Increment="0.1"
+                                                YIncrement="0.1"
+                                                FormatString="0.###"
+                                                X="{Binding OffsetX.Value, Mode=TwoWay}"
+                                                Y="{Binding OffsetY.Value, Mode=TwoWay}"
+                                                Z="{Binding OffsetZ.Value, Mode=TwoWay}" />
 
                         <CheckBox Content="回転を指定 (° X, Y, Z)" IsChecked="{Binding HasRotationOffset.Value, Mode=TwoWay}" />
-                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6" IsVisible="{Binding HasRotationOffset.Value}">
-                            <NumericUpDown Grid.Column="0" Value="{Binding RotX.Value, Mode=TwoWay}" Increment="5" FormatString="0.##" ShowButtonSpinner="False" />
-                            <NumericUpDown Grid.Column="1" Value="{Binding RotY.Value, Mode=TwoWay}" Increment="5" FormatString="0.##" ShowButtonSpinner="False" />
-                            <NumericUpDown Grid.Column="2" Value="{Binding RotZ.Value, Mode=TwoWay}" Increment="5" FormatString="0.##" ShowButtonSpinner="False" />
-                        </Grid>
+                        <controls:Vector3Editor IsVisible="{Binding HasRotationOffset.Value}"
+                                                Increment="5"
+                                                YIncrement="5"
+                                                FormatString="0.##"
+                                                X="{Binding RotX.Value, Mode=TwoWay}"
+                                                Y="{Binding RotY.Value, Mode=TwoWay}"
+                                                Z="{Binding RotZ.Value, Mode=TwoWay}" />
                     </StackPanel>
 
                     <StackPanel Spacing="8" IsVisible="{Binding CanHaveMaterial.Value}">
