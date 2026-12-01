@@ -451,7 +451,7 @@ public sealed class EditorWorld : WorldBase
             {
                 sb.Append("R:").Append(r.InputKey).Append("->").Append(r.OutputKey).Append('=').Append(r.LayoutKey).Append('@')
                   .Append(r.Pose.X).Append(',').Append(r.Pose.Y).Append(',').Append(r.Pose.Z).Append(',')
-                  .Append(r.Pose.RotationY).Append(';');
+                  .Append(r.Pose.RotationX).Append(',').Append(r.Pose.RotationY).Append(',').Append(r.Pose.RotationZ).Append(';');
             }
 
             foreach (JunctionPathTemplateModel w in jt.Paths)
@@ -460,7 +460,10 @@ public sealed class EditorWorld : WorldBase
                   .Append(w.ToPortKey).Append('[').Append(w.ToPinIndex).Append(']').Append('#').Append(w.Segments.Count).Append('#').Append(w.WidthSegments.Count).Append(';');
                 foreach (JunctionCurveSegment s in w.Segments)
                 {
-                    sb.Append((int)s.Kind).Append(':').Append(s.TargetPose.X).Append(',').Append(s.TargetPose.Y).Append(',').Append(s.TargetPose.Z).Append(',').Append(s.HandleScale).Append(',').Append(s.OutputAnchorId).Append(';');
+                    sb.Append((int)s.Kind).Append(':')
+                      .Append(s.TargetPose.X).Append(',').Append(s.TargetPose.Y).Append(',').Append(s.TargetPose.Z).Append(',')
+                      .Append(s.TargetPose.RotationX).Append(',').Append(s.TargetPose.RotationY).Append(',').Append(s.TargetPose.RotationZ).Append(',')
+                      .Append(s.HandleScale).Append(',').Append(s.OutputAnchorId).Append(';');
                 }
 
                 foreach (JunctionWidthSegment ws in w.WidthSegments)
@@ -482,10 +485,14 @@ public sealed class EditorWorld : WorldBase
             foreach (JunctionCurveTemplateModel c in jt.Curves)
             {
                 sb.Append("AC:").Append(c.Key).Append(':').Append((int)c.Origin.Kind).Append(':').Append(c.Origin.PortKey).Append('[').Append(c.Origin.PinIndex).Append("]@")
-                  .Append(c.Origin.Pose.X).Append(',').Append(c.Origin.Pose.Y).Append(',').Append(c.Origin.Pose.Z).Append(',').Append(c.Origin.Pose.RotationY).Append(';');
+                  .Append(c.Origin.Pose.X).Append(',').Append(c.Origin.Pose.Y).Append(',').Append(c.Origin.Pose.Z).Append(',')
+                  .Append(c.Origin.Pose.RotationX).Append(',').Append(c.Origin.Pose.RotationY).Append(',').Append(c.Origin.Pose.RotationZ).Append(';');
                 foreach (JunctionCurveSegment s in c.Segments)
                 {
-                    sb.Append((int)s.Kind).Append(':').Append(s.TargetPose.X).Append(',').Append(s.TargetPose.Y).Append(',').Append(s.TargetPose.Z).Append(',').Append(s.HandleScale).Append(';');
+                    sb.Append((int)s.Kind).Append(':')
+                      .Append(s.TargetPose.X).Append(',').Append(s.TargetPose.Y).Append(',').Append(s.TargetPose.Z).Append(',')
+                      .Append(s.TargetPose.RotationX).Append(',').Append(s.TargetPose.RotationY).Append(',').Append(s.TargetPose.RotationZ).Append(',')
+                      .Append(s.HandleScale).Append(',').Append(s.OutputAnchorId).Append(';');
                 }
 
                 foreach (CurvePropPlacementRule pr in c.Props)
