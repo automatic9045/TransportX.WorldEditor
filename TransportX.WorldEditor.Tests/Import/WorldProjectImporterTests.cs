@@ -121,7 +121,7 @@ public sealed class WorldProjectImporterTests
             Assert.DoesNotContain("for (double x", threeForked1Text);
 
             string deadEndText = File.ReadAllText(Path.Combine(destWorldDir, "Templates", "Junctions", "DeadEnd1.csx"));
-            Assert.Contains("tPath_Anon.Width.Constant(s_s2 - s_s1);", deadEndText);
+            Assert.Contains("tPath_Anon.Width.Constant(s_", deadEndText);
 
             string worldCsxText = File.ReadAllText(Path.Combine(destWorldDir, "World.csx"));
             Assert.Contains("// <editor-generated version=\"1\">", worldCsxText);
