@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -46,8 +47,8 @@ public static class CsxTemplateClassifier
                 continue;
             }
 
-            string receiver = memberAccess.Expression.ToString();
-            if (!string.Equals(receiver, CsxApiSymbols.NetworkTemplatesPath, StringComparison.Ordinal))
+            if (!RoslynCsxHelpers.TryBuildMemberAccessPath(memberAccess.Expression, out string receiver)
+                || !string.Equals(receiver, CsxApiSymbols.NetworkTemplatesPath, StringComparison.Ordinal))
             {
                 continue;
             }
@@ -79,6 +80,41 @@ public static class CsxTemplateClassifier
         }
 
         return CsxTemplateKind.Unknown;
+    }
+
+    public static CsxTemplateKind ClassifyWithPathHint(string normalizedRelativePath, string sourceText)
+    {
+        ArgumentNullException.ThrowIfNull(normalizedRelativePath);
+        ArgumentNullException.ThrowIfNull(sourceText);
+
+        if (normalizedRelativePath.StartsWith("Templates/Splines/", StringComparison.OrdinalIgnoreCase))
+        {
+            return CsxTemplateKind.SplineTemplate;
+        }
+
+        if (normalizedRelativePath.StartsWith("Templates/Junctions/", StringComparison.OrdinalIgnoreCase))
+        {
+            return CsxTemplateKind.JunctionTemplate;
+        }
+
+        return Classify(sourceText);
+    }
+
+    public static bool LooksLikeInitScript(string filePath, string sourceText)
+    {
+        ArgumentNullException.ThrowIfNull(filePath);
+        ArgumentNullException.ThrowIfNull(sourceText);
+
+        if (string.Equals(Path.GetFileName(filePath), "Init.csx", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return sourceText.Contains(CsxApiSymbols.ModelsLoadListCall, StringComparison.Ordinal)
+            || sourceText.Contains($"{CsxApiSymbols.Sounds}.{CsxApiSymbols.LoadList}", StringComparison.Ordinal)
+            || sourceText.Contains($"{CsxApiSymbols.CrossSections}.{CsxApiSymbols.Load}", StringComparison.Ordinal)
+            || sourceText.Contains($"{CsxApiSymbols.NetworkLaneLayoutsPath}.", StringComparison.Ordinal)
+            || sourceText.Contains($"{CsxApiSymbols.NetworkLaneTrafficPath}.", StringComparison.Ordinal);
     }
 
     public static IReadOnlyList<string> ExtractLoadDirectives(string filePath, string sourceText)

@@ -164,7 +164,7 @@ public static class WorldProjectStorage
             }
 
             string scriptText = File.ReadAllText(targetFullPath, Encoding.UTF8);
-            if (IsInitScript(normalizedLoad, scriptText))
+            if (CsxTemplateClassifier.LooksLikeInitScript(normalizedLoad, scriptText))
             {
                 initDir = Path.GetDirectoryName(targetFullPath) ?? worldDir;
                 (InitDocument? initDoc, IReadOnlyList<ParseDiagnostic> initDiag) = InitCsxSerializer.Parse(targetFullPath, scriptText, normalizedLoad);
@@ -1322,7 +1322,8 @@ public static class WorldProjectStorage
             }
 
             string tplText = File.ReadAllText(tplFullPath, Encoding.UTF8);
-            if (IsSplineTemplateScript(tplWorldRel, tplText))
+            CsxTemplateKind templateKind = CsxTemplateClassifier.ClassifyWithPathHint(tplWorldRel, tplText);
+            if (templateKind == CsxTemplateKind.SplineTemplate)
             {
                 (SplineTemplateDocument? tpl, IReadOnlyList<ParseDiagnostic> tplDiag) = SplineTemplateCsxSerializer.Parse(tplFullPath, tplText, tplWorldRel);
                 diagnostics.AddRange(tplDiag);
@@ -1335,7 +1336,7 @@ public static class WorldProjectStorage
                     project.ProtectedFiles.Add(tplWorldRel);
                 }
             }
-            else if (IsJunctionTemplateScript(tplWorldRel, tplText))
+            else if (templateKind == CsxTemplateKind.JunctionTemplate)
             {
                 (JunctionTemplateDocument? tpl, IReadOnlyList<ParseDiagnostic> tplDiag) = JunctionTemplateCsxSerializer.Parse(tplFullPath, tplText, tplWorldRel);
                 diagnostics.AddRange(tplDiag);
@@ -1364,41 +1365,6 @@ public static class WorldProjectStorage
     private static bool IsTemplatesLoadScript(string normalizedLoad)
     {
         return string.Equals(normalizedLoad, TemplatesLoadRelativePath, StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static bool IsInitScript(string normalizedLoad, string content)
-    {
-        if (string.Equals(Path.GetFileName(normalizedLoad), "Init.csx", StringComparison.OrdinalIgnoreCase))
-        {
-            return true;
-        }
-
-        return content.Contains(CsxApiSymbols.ModelsLoadListCall, StringComparison.Ordinal)
-            || content.Contains(CsxApiSymbols.CrossSectionsLoadListCall, StringComparison.Ordinal)
-            || content.Contains(CsxApiSymbols.NetworkLaneLayoutsLoadCall, StringComparison.Ordinal)
-            || content.Contains($"{CsxApiSymbols.NetworkLaneTrafficPath}.", StringComparison.Ordinal);
-    }
-
-    private static bool IsSplineTemplateScript(string normalizedLoad, string content)
-    {
-        if (normalizedLoad.StartsWith("Templates/Splines/", StringComparison.OrdinalIgnoreCase))
-        {
-            return true;
-        }
-
-        return content.Contains(CsxApiSymbols.NetworkTemplatesCreateSplineCall, StringComparison.Ordinal)
-            && !content.Contains(CsxApiSymbols.NetworkTemplatesCreateJunctionCall, StringComparison.Ordinal);
-    }
-
-    private static bool IsJunctionTemplateScript(string normalizedLoad, string content)
-    {
-        if (normalizedLoad.StartsWith("Templates/Junctions/", StringComparison.OrdinalIgnoreCase))
-        {
-            return true;
-        }
-
-        return content.Contains(CsxApiSymbols.NetworkTemplatesCreateJunctionCall, StringComparison.Ordinal)
-            && !content.Contains(CsxApiSymbols.NetworkTemplatesCreateSplineCall, StringComparison.Ordinal);
     }
 
     /// <summary>

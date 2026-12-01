@@ -27,8 +27,6 @@ namespace TransportX.WorldEditor.Serialization.Import;
 /// </summary>
 internal sealed class CsxScriptImportEngine
 {
-    private const int MaxLoopIterations = 512;
-
     private static readonly CSharpParseOptions ScriptParseOptions = new(
         LanguageVersion.Latest,
         DocumentationMode.None,
@@ -52,7 +50,7 @@ internal sealed class CsxScriptImportEngine
     private sealed class JunctionTemplateBinding : BoundValue
     {
         public JunctionTemplateDocument Document { get; }
-        public HashSet<string> UsedVarNames { get; } = new(StringComparer.Ordinal) { "tJunction" };
+        public HashSet<string> UsedVarNames { get; } = new(StringComparer.Ordinal) { CsxApiSymbols.JunctionTemplateVar };
         public HashSet<string> DeclaredAnchors { get; } = new(StringComparer.Ordinal);
         public Dictionary<string, string> AnchorAliases { get; } = new(StringComparer.Ordinal);
         public StringBuilder UserCodeBuilder { get; } = new();
@@ -349,13 +347,7 @@ internal sealed class CsxScriptImportEngine
             ProcessScriptFile(targetFull, isEntryScript: false);
         }
 
-        bool fileLooksLikeInit = !isEntryScript
-            && (string.Equals(Path.GetFileName(normalizedFull), "Init.csx", StringComparison.OrdinalIgnoreCase)
-                || sourceText.Contains("Models.LoadList", StringComparison.Ordinal)
-                || sourceText.Contains("Sounds.LoadList", StringComparison.Ordinal)
-                || sourceText.Contains("CrossSections.Load", StringComparison.Ordinal)
-                || sourceText.Contains("Network.LaneLayouts.", StringComparison.Ordinal)
-                || sourceText.Contains("Network.LaneTraffic.", StringComparison.Ordinal));
+        bool fileLooksLikeInit = !isEntryScript && CsxTemplateClassifier.LooksLikeInitScript(normalizedFull, sourceText);
 
         List<StatementSyntax> topLevelStatements = new();
         foreach (MemberDeclarationSyntax member in root.Members)
@@ -402,7 +394,7 @@ internal sealed class CsxScriptImportEngine
             {
                 foreach (string line in customScriptFallbackLines)
                 {
-                    AppendIndentedLine(WorldUserCodeBuilder, line);
+                    CsxFallbackStatementRewriter.AppendIndentedBlock(WorldUserCodeBuilder, line);
                 }
             }
         }
@@ -551,86 +543,18 @@ internal sealed class CsxScriptImportEngine
         List<string>? customFallbackLines,
         ref int recognizedCount)
     {
-        if (forStmt.Declaration is null
-            || forStmt.Declaration.Variables.Count != 1
-            || forStmt.Initializers.Count != 0
-            || forStmt.Incrementors.Count != 1
-            || forStmt.Condition is not BinaryExpressionSyntax condition)
+        if (!CsxLoopUnroller.TryPlanForLoop(forStmt, Evaluator, out CsxLoopUnroller.UnrolledForPlan plan))
         {
             return false;
-        }
-
-        VariableDeclaratorSyntax loopVarDecl = forStmt.Declaration.Variables[0];
-        string loopVarName = loopVarDecl.Identifier.ValueText;
-        if (loopVarDecl.Initializer?.Value is not ExpressionSyntax initExpr
-            || !Evaluator.TryEvalDouble(initExpr, out double startVal))
-        {
-            return false;
-        }
-
-        if (condition.Left is not IdentifierNameSyntax condLeft
-            || condLeft.Identifier.ValueText != loopVarName
-            || !Evaluator.TryEvalDouble(condition.Right, out double boundVal))
-        {
-            return false;
-        }
-
-        if (!TryExtractLoopStep(forStmt.Incrementors[0], loopVarName, out double stepVal))
-        {
-            return false;
-        }
-
-        bool EvalCondition(double cur)
-        {
-            if (condition.IsKind(SyntaxKind.LessThanExpression))
-            {
-                return cur < boundVal;
-            }
-
-            if (condition.IsKind(SyntaxKind.LessThanOrEqualExpression))
-            {
-                return cur <= boundVal;
-            }
-
-            if (condition.IsKind(SyntaxKind.GreaterThanExpression))
-            {
-                return boundVal < cur;
-            }
-
-            if (condition.IsKind(SyntaxKind.GreaterThanOrEqualExpression))
-            {
-                return boundVal <= cur;
-            }
-
-            if (condition.IsKind(SyntaxKind.NotEqualsExpression))
-            {
-                return 1e-12 < double.Abs(cur - boundVal);
-            }
-
-            return false;
-        }
-
-        // Dry-run loop count so runaway/infinite loops cannot hang or exhaust memory
-        double probe = startVal;
-        int iterCount = 0;
-        while (EvalCondition(probe))
-        {
-            iterCount++;
-            if (MaxLoopIterations < iterCount)
-            {
-                return false;
-            }
-
-            probe += stepVal;
         }
 
         PushVarScope();
         try
         {
-            double current = startVal;
-            for (int iter = 0; iter < iterCount; iter++)
+            double current = plan.StartValue;
+            for (int iter = 0; iter < plan.IterationCount; iter++)
             {
-                Evaluator.SetDouble(loopVarName, current, preferExistingScope: false);
+                Evaluator.SetDouble(plan.LoopVariableName, current, preferExistingScope: false);
                 PushVarScope();
                 try
                 {
@@ -651,7 +575,7 @@ internal sealed class CsxScriptImportEngine
                     PopVarScope();
                 }
 
-                current += stepVal;
+                current += plan.StepValue;
             }
         }
         finally
@@ -660,78 +584,6 @@ internal sealed class CsxScriptImportEngine
         }
 
         return true;
-    }
-
-    private bool TryExtractLoopStep(ExpressionSyntax incExpr, string loopVarName, out double step)
-    {
-        step = 0.0;
-        if (incExpr is PostfixUnaryExpressionSyntax post && post.Operand is IdentifierNameSyntax postId && postId.Identifier.ValueText == loopVarName)
-        {
-            if (post.IsKind(SyntaxKind.PostIncrementExpression))
-            {
-                step = 1.0;
-                return true;
-            }
-
-            if (post.IsKind(SyntaxKind.PostDecrementExpression))
-            {
-                step = -1.0;
-                return true;
-            }
-        }
-
-        if (incExpr is PrefixUnaryExpressionSyntax pre && pre.Operand is IdentifierNameSyntax preId && preId.Identifier.ValueText == loopVarName)
-        {
-            if (pre.IsKind(SyntaxKind.PreIncrementExpression))
-            {
-                step = 1.0;
-                return true;
-            }
-
-            if (pre.IsKind(SyntaxKind.PreDecrementExpression))
-            {
-                step = -1.0;
-                return true;
-            }
-        }
-
-        if (incExpr is AssignmentExpressionSyntax assign
-            && assign.Left is IdentifierNameSyntax lhs
-            && lhs.Identifier.ValueText == loopVarName)
-        {
-            if (assign.IsKind(SyntaxKind.AddAssignmentExpression) && Evaluator.TryEvalDouble(assign.Right, out double addStep))
-            {
-                step = addStep;
-                return 0.0 != step;
-            }
-
-            if (assign.IsKind(SyntaxKind.SubtractAssignmentExpression) && Evaluator.TryEvalDouble(assign.Right, out double subStep))
-            {
-                step = -subStep;
-                return 0.0 != step;
-            }
-
-            if (assign.IsKind(SyntaxKind.SimpleAssignmentExpression)
-                && assign.Right is BinaryExpressionSyntax bin
-                && bin.Left is IdentifierNameSyntax bLeft
-                && bLeft.Identifier.ValueText == loopVarName
-                && Evaluator.TryEvalDouble(bin.Right, out double exprStep))
-            {
-                if (bin.IsKind(SyntaxKind.AddExpression))
-                {
-                    step = exprStep;
-                    return 0.0 != step;
-                }
-
-                if (bin.IsKind(SyntaxKind.SubtractExpression))
-                {
-                    step = -exprStep;
-                    return 0.0 != step;
-                }
-            }
-        }
-
-        return false;
     }
 
     private bool TryHandleCompoundScalarAssignment(ExpressionSyntax expr, ref int recognizedCount)
@@ -1236,7 +1088,7 @@ internal sealed class CsxScriptImportEngine
                 return;
             }
 
-            AppendRewrittenChain(binding.UserCodeBuilder, "tJunction", pendingUnrecognized, CreateWorldAndTemplateIdentifierMap(binding));
+            AppendRewrittenChain(binding.UserCodeBuilder, CsxApiSymbols.JunctionTemplateVar, pendingUnrecognized, CreateWorldAndTemplateIdentifierMap(binding));
             pendingUnrecognized.Clear();
         }
 
@@ -1740,16 +1592,11 @@ internal sealed class CsxScriptImportEngine
             node.DisplayName = buildStatementDisplayName;
         }
 
-        const string canonicalFactoryVar = "fSpline";
-        StringBuilder preBuildSb = new();
-        foreach (string rawTail in pending.PendingPreBuildRawLines)
-        {
-            preBuildSb.Append(canonicalFactoryVar).Append(rawTail).Append(";\n");
-            PreservedUserCodeCount++;
-        }
-
-        string preBuild = preBuildSb.ToString().TrimEnd('\r', '\n');
-        node.PreBuildUserCode = string.IsNullOrWhiteSpace(preBuild) ? null : preBuild;
+        node.PreBuildUserCode = CsxFallbackStatementRewriter.FormatPreBuildUserCode(
+            CsxApiSymbols.SplineFactoryVar,
+            pending.PendingPreBuildRawLines,
+            out int appendedSplineCount);
+        PreservedUserCodeCount += appendedSplineCount;
 
         BuiltSplineIdByKey[nodeId] = nodeId;
         if (!string.IsNullOrWhiteSpace(pending.ExplicitKey))
@@ -1773,16 +1620,11 @@ internal sealed class CsxScriptImportEngine
             node.DisplayName = buildStatementDisplayName;
         }
 
-        const string canonicalFactoryVar = "fJunction";
-        StringBuilder preBuildSb = new();
-        foreach (string rawTail in pending.PendingPreBuildRawLines)
-        {
-            preBuildSb.Append(canonicalFactoryVar).Append(rawTail).Append(";\n");
-            PreservedUserCodeCount++;
-        }
-
-        string preBuild = preBuildSb.ToString().TrimEnd('\r', '\n');
-        node.PreBuildUserCode = string.IsNullOrWhiteSpace(preBuild) ? null : preBuild;
+        node.PreBuildUserCode = CsxFallbackStatementRewriter.FormatPreBuildUserCode(
+            CsxApiSymbols.JunctionFactoryVar,
+            pending.PendingPreBuildRawLines,
+            out int appendedJunctionCount);
+        PreservedUserCodeCount += appendedJunctionCount;
 
         BuiltJunctionIdByKey[nodeId] = nodeId;
         if (!string.IsNullOrWhiteSpace(pending.ExplicitKey))
@@ -1843,30 +1685,25 @@ internal sealed class CsxScriptImportEngine
         SplineTemplateBinding? activeSpline = GetActiveSplineTemplate();
 
         IReadOnlyDictionary<string, string> idMap = CreateWorldAndTemplateIdentifierMap(activeJun);
-        StatementSyntax rewritten = ImportExpressionEvaluator.RewriteSyntaxForUserCode(
-            statement,
-            idMap,
-            Evaluator.SnapshotDoubles());
-
-        string text = rewritten.ToString().TrimEnd();
-        if (string.IsNullOrWhiteSpace(text))
+        string? text = CsxFallbackStatementRewriter.RewriteStatement(statement, idMap, Evaluator.SnapshotDoubles());
+        if (text is null)
         {
             return;
         }
 
         if (activeJun is not null)
         {
-            AppendIndentedBlock(activeJun.UserCodeBuilder, text);
+            CsxFallbackStatementRewriter.AppendIndentedBlock(activeJun.UserCodeBuilder, text);
             PreservedUserCodeCount++;
         }
         else if (activeSpline is not null)
         {
-            AppendIndentedBlock(activeSpline.UserCodeBuilder, text);
+            CsxFallbackStatementRewriter.AppendIndentedBlock(activeSpline.UserCodeBuilder, text);
             PreservedUserCodeCount++;
         }
         else if (isInitContext)
         {
-            AppendIndentedBlock(InitUserCodeBuilder, text);
+            CsxFallbackStatementRewriter.AppendIndentedBlock(InitUserCodeBuilder, text);
             PreservedUserCodeCount++;
         }
         else if (isCustomFallbackProbe && customFallbackLines is not null)
@@ -1875,7 +1712,7 @@ internal sealed class CsxScriptImportEngine
         }
         else
         {
-            AppendIndentedBlock(WorldUserCodeBuilder, text);
+            CsxFallbackStatementRewriter.AppendIndentedBlock(WorldUserCodeBuilder, text);
             PreservedUserCodeCount++;
         }
     }
@@ -1890,10 +1727,10 @@ internal sealed class CsxScriptImportEngine
                 switch (kv.Value)
                 {
                     case SplineTemplateBinding:
-                        map[kv.Key] = "tSpline";
+                        map[kv.Key] = CsxApiSymbols.SplineTemplateVar;
                         break;
                     case JunctionTemplateBinding:
-                        map[kv.Key] = "tJunction";
+                        map[kv.Key] = CsxApiSymbols.JunctionTemplateVar;
                         break;
                     case JunctionPathBinding jp:
                         map[kv.Key] = jp.CanonicalVarName;
@@ -1902,15 +1739,15 @@ internal sealed class CsxScriptImportEngine
                         map[kv.Key] = jc.CanonicalVarName;
                         break;
                     case PendingSplineFactoryBinding:
-                        map[kv.Key] = "fSpline";
+                        map[kv.Key] = CsxApiSymbols.SplineFactoryVar;
                         break;
                     case PendingJunctionFactoryBinding:
-                        map[kv.Key] = "fJunction";
+                        map[kv.Key] = CsxApiSymbols.JunctionFactoryVar;
                         break;
                     case BuiltNodeBinding bn:
                         map[kv.Key] = bn.IsJunction
-                            ? $"Network.Junctions[{RoslynCsxHelpers.FormatStringLiteral(bn.NodeId)}]"
-                            : $"Network.Splines[{RoslynCsxHelpers.FormatStringLiteral(bn.NodeId)}]";
+                            ? $"{CsxApiSymbols.NetworkJunctionsPath}[{RoslynCsxHelpers.FormatStringLiteral(bn.NodeId)}]"
+                            : $"{CsxApiSymbols.NetworkSplinesPath}[{RoslynCsxHelpers.FormatStringLiteral(bn.NodeId)}]";
                         break;
                 }
             }
@@ -1938,54 +1775,17 @@ internal sealed class CsxScriptImportEngine
         IReadOnlyList<InvocationExpressionSyntax> calls,
         IReadOnlyDictionary<string, string> identifierMap)
     {
-        if (calls.Count == 0)
+        if (CsxFallbackStatementRewriter.AppendRewrittenChain(sb, targetExpr, calls, identifierMap, Evaluator.SnapshotDoubles()))
         {
-            return;
+            PreservedUserCodeCount++;
         }
-
-        string body = FormatChainBody(calls, identifierMap);
-        sb.Append(targetExpr).Append(body).Append(";\n");
-        PreservedUserCodeCount++;
     }
 
     private string FormatChainBody(
         IReadOnlyList<InvocationExpressionSyntax> calls,
         IReadOnlyDictionary<string, string> identifierMap)
     {
-        IReadOnlyDictionary<string, double> scalarSnapshot = Evaluator.SnapshotDoubles();
-        StringBuilder sb = new();
-        foreach (InvocationExpressionSyntax call in calls)
-        {
-            string? methodName = RoslynCsxHelpers.GetInvokedMethodName(call);
-            ArgumentListSyntax rewrittenArgs = ImportExpressionEvaluator.RewriteSyntaxForUserCode(
-                call.ArgumentList,
-                identifierMap,
-                scalarSnapshot);
-            sb.Append('.').Append(methodName ?? call.Expression.ToString()).Append(rewrittenArgs.ToString());
-        }
-
-        return sb.ToString();
-    }
-
-    private static void AppendIndentedLine(StringBuilder sb, string line)
-    {
-        AppendIndentedBlock(sb, line);
-    }
-
-    private static void AppendIndentedBlock(StringBuilder sb, string block)
-    {
-        string[] lines = block.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
-        foreach (string line in lines)
-        {
-            if (string.IsNullOrWhiteSpace(line))
-            {
-                sb.Append('\n');
-            }
-            else
-            {
-                sb.Append(line).Append('\n');
-            }
-        }
+        return CsxFallbackStatementRewriter.FormatChainBody(calls, identifierMap, Evaluator.SnapshotDoubles());
     }
 
     private bool TryApplySplineFactorySingleCall(InvocationExpressionSyntax call, SplinePlacementNode node)
