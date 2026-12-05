@@ -93,16 +93,16 @@ public sealed partial class WorldSettingsDocumentViewModel
         HookSceneCommit(LightDirectionZ, CommitDirectionalLight);
         HookSceneCommit(LightIntensity, CommitDirectionalLight);
 
-        HookSceneCommit(AvatarXmlPath, CommitAvatarSettings);
-        HookSceneCommit(AvatarHasInitialPose, CommitAvatarSettings);
-        HookSceneCommit(AvatarChunkX, CommitAvatarSettings);
-        HookSceneCommit(AvatarChunkZ, CommitAvatarSettings);
-        HookSceneCommit(AvatarPosX, CommitAvatarSettings);
-        HookSceneCommit(AvatarPosY, CommitAvatarSettings);
-        HookSceneCommit(AvatarPosZ, CommitAvatarSettings);
-        HookSceneCommit(AvatarRotX, CommitAvatarSettings);
-        HookSceneCommit(AvatarRotY, CommitAvatarSettings);
-        HookSceneCommit(AvatarRotZ, CommitAvatarSettings);
+        HookSceneCommit(AvatarXmlPath, () => CommitAvatarSettings());
+        HookSceneCommit(AvatarHasInitialPose, () => CommitAvatarSettings());
+        HookSceneCommit(AvatarChunkX, () => CommitAvatarSettings());
+        HookSceneCommit(AvatarChunkZ, () => CommitAvatarSettings());
+        HookSceneCommit(AvatarPosX, () => CommitAvatarSettings());
+        HookSceneCommit(AvatarPosY, () => CommitAvatarSettings());
+        HookSceneCommit(AvatarPosZ, () => CommitAvatarSettings());
+        HookSceneCommit(AvatarRotX, () => CommitAvatarSettings());
+        HookSceneCommit(AvatarRotY, () => CommitAvatarSettings());
+        HookSceneCommit(AvatarRotZ, () => CommitAvatarSettings());
     }
 
     private void HookSceneCommit<T>(BindableReactiveProperty<T> prop, Action commitAction)
@@ -282,7 +282,7 @@ public sealed partial class WorldSettingsDocumentViewModel
         }
     }
 
-    private void CommitAvatarSettings()
+    private void CommitAvatarSettings(bool allowMerge = true)
     {
         WorldProject? project = Workspace.CurrentProject.Value;
         if (project is null)
@@ -313,32 +313,46 @@ public sealed partial class WorldSettingsDocumentViewModel
             return;
         }
 
+        static void ApplyAvatarSnapshot(WorldProject targetProject, AvatarSettingsSnapshot snap)
+        {
+            if (string.IsNullOrEmpty(snap.XmlPath) && !snap.InitialPose.HasValue)
+            {
+                targetProject.Placement.Avatar = null;
+            }
+            else
+            {
+                targetProject.Placement.Avatar = new AvatarSettingsModel
+                {
+                    XmlPath = snap.XmlPath,
+                    InitialPose = snap.InitialPose,
+                };
+            }
+        }
+
         WorldFileTarget target = new(WorldFileKind.WorldCsx, WorldProject.NormalizeRelativePath(project.Placement.RelativePath));
         IsCommitting = true;
         try
         {
-            Workspace.Execute(new MergeableValueCommand<AvatarSettingsSnapshot>(
-                "アバター設定を変更",
-                "World.Avatar",
-                InvalidationScope.None,
-                target,
-                oldSnap,
-                newSnap,
-                v =>
-                {
-                    if (string.IsNullOrEmpty(v.XmlPath) && !v.InitialPose.HasValue)
-                    {
-                        project.Placement.Avatar = null;
-                    }
-                    else
-                    {
-                        project.Placement.Avatar = new AvatarSettingsModel
-                        {
-                            XmlPath = v.XmlPath,
-                            InitialPose = v.InitialPose,
-                        };
-                    }
-                }));
+            if (allowMerge)
+            {
+                Workspace.Execute(new MergeableValueCommand<AvatarSettingsSnapshot>(
+                    "アバター設定を変更",
+                    "World.Avatar",
+                    InvalidationScope.None,
+                    target,
+                    oldSnap,
+                    newSnap,
+                    v => ApplyAvatarSnapshot(project, v)));
+            }
+            else
+            {
+                Workspace.Execute(new DelegateEditorCommand(
+                    "アバター設定をクリア",
+                    InvalidationScope.None,
+                    target,
+                    () => ApplyAvatarSnapshot(project, newSnap),
+                    () => ApplyAvatarSnapshot(project, oldSnap)));
+            }
         }
         finally
         {
@@ -404,7 +418,7 @@ public sealed partial class WorldSettingsDocumentViewModel
             IsSyncing = prevSync;
         }
 
-        CommitAvatarSettings();
+        CommitAvatarSettings(allowMerge: false);
     }
 
     private readonly record struct DirectionalLightSnapshot(
