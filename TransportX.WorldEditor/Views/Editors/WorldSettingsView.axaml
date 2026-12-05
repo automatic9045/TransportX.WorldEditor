@@ -119,9 +119,9 @@
             </Border>
 
             <Border Background="#20242C" CornerRadius="6" Padding="14" BorderBrush="#313744" BorderThickness="1">
-                <StackPanel Spacing="10">
+                <StackPanel Spacing="12">
                     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
-                        <TextBlock Grid.Column="0" Text="World.csx // &lt;user-code&gt; (トリガー・AI車・独自ギミック)" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="0" Text="シーン初期設定 (World.csx)" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
                         <Border Grid.Column="1" Background="#5A2A2A" CornerRadius="4" Padding="8,3" IsVisible="{Binding IsWorldProtected.Value}">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <TextBlock Text="上書き保護中 (World.csx)" Foreground="#FFD6D6" FontSize="12" VerticalAlignment="Center" />
@@ -130,6 +130,78 @@
                         </Border>
                         <Button Grid.Column="2" Content="World.csx を外部で開く" FontSize="11.5" Padding="8,3" Command="{Binding OpenWorldCsxExternalCommand}" />
                     </Grid>
+
+                    <StackPanel Spacing="12" IsEnabled="{Binding IsWorldEditable.Value}">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="カメラ初期位置" FontWeight="SemiBold" />
+                            <Grid ColumnDefinitions="120,*,120,*" ColumnSpacing="8">
+                                <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="チャンク X" />
+                                <NumericUpDown Grid.Column="1" Value="{Binding CameraChunkX.Value, Mode=TwoWay}" FormatString="0" Increment="1" />
+                                <TextBlock Grid.Column="2" VerticalAlignment="Center" Text="チャンク Z" />
+                                <NumericUpDown Grid.Column="3" Value="{Binding CameraChunkZ.Value, Mode=TwoWay}" FormatString="0" Increment="1" />
+                            </Grid>
+                            <controls:Pose6Editor PosX="{Binding CameraPosX.Value, Mode=TwoWay}"
+                                                  PosY="{Binding CameraPosY.Value, Mode=TwoWay}"
+                                                  PosZ="{Binding CameraPosZ.Value, Mode=TwoWay}"
+                                                  RotX="{Binding CameraRotX.Value, Mode=TwoWay}"
+                                                  RotY="{Binding CameraRotY.Value, Mode=TwoWay}"
+                                                  RotZ="{Binding CameraRotZ.Value, Mode=TwoWay}" />
+                        </StackPanel>
+
+                        <Separator Margin="0,2" />
+
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="平行光源" FontWeight="SemiBold" />
+                            <Grid ColumnDefinitions="120,*,120,*" RowDefinitions="Auto,Auto" RowSpacing="8" ColumnSpacing="8">
+                                <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Text="色 (#RRGGBB)" />
+                                <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding LightColorHex.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Watermark="#FFFFFF" />
+                                <TextBlock Grid.Row="0" Grid.Column="2" VerticalAlignment="Center" Text="強度" />
+                                <NumericUpDown Grid.Row="0" Grid.Column="3" Value="{Binding LightIntensity.Value, Mode=TwoWay}" Minimum="0" Increment="1000" FormatString="0.##" />
+
+                                <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Text="方向ベクトル" />
+                                <controls:Vector3Editor Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3"
+                                                        X="{Binding LightDirectionX.Value, Mode=TwoWay}"
+                                                        Y="{Binding LightDirectionY.Value, Mode=TwoWay}"
+                                                        Z="{Binding LightDirectionZ.Value, Mode=TwoWay}"
+                                                        Increment="0.1"
+                                                        YIncrement="0.1"
+                                                        FormatString="0.###" />
+                            </Grid>
+                        </StackPanel>
+
+                        <Separator Margin="0,2" />
+
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="アバター" FontWeight="SemiBold" />
+                            <Grid ColumnDefinitions="120,*,Auto,Auto" ColumnSpacing="8">
+                                <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="アバター XML パス" />
+                                <TextBox Grid.Column="1" Text="{Binding AvatarXmlPath.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Watermark="(未設定)" />
+                                <Button Grid.Column="2" Content="参照..." Command="{Binding BrowseAvatarXmlCommand}" />
+                                <Button Grid.Column="3" Content="×" Padding="8,4" Command="{Binding ClearAvatarCommand}" />
+                            </Grid>
+                            <CheckBox Content="初期位置を指定する" IsChecked="{Binding AvatarHasInitialPose.Value, Mode=TwoWay}" />
+                            <StackPanel Spacing="6" IsVisible="{Binding AvatarHasInitialPose.Value}">
+                                <Grid ColumnDefinitions="120,*,120,*" ColumnSpacing="8">
+                                    <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="チャンク X" />
+                                    <NumericUpDown Grid.Column="1" Value="{Binding AvatarChunkX.Value, Mode=TwoWay}" FormatString="0" Increment="1" />
+                                    <TextBlock Grid.Column="2" VerticalAlignment="Center" Text="チャンク Z" />
+                                    <NumericUpDown Grid.Column="3" Value="{Binding AvatarChunkZ.Value, Mode=TwoWay}" FormatString="0" Increment="1" />
+                                </Grid>
+                                <controls:Pose6Editor PosX="{Binding AvatarPosX.Value, Mode=TwoWay}"
+                                                      PosY="{Binding AvatarPosY.Value, Mode=TwoWay}"
+                                                      PosZ="{Binding AvatarPosZ.Value, Mode=TwoWay}"
+                                                      RotX="{Binding AvatarRotX.Value, Mode=TwoWay}"
+                                                      RotY="{Binding AvatarRotY.Value, Mode=TwoWay}"
+                                                      RotZ="{Binding AvatarRotZ.Value, Mode=TwoWay}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Background="#20242C" CornerRadius="6" Padding="14" BorderBrush="#313744" BorderThickness="1">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="World.csx // &lt;user-code&gt; (トリガー・AI車・独自ギミック)" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
                     <controls:CSharpCodeEditor Text="{Binding WorldUserCode.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                                                IsReadOnly="{Binding IsWorldProtected.Value}"
                                                Height="160" />

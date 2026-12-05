@@ -1271,6 +1271,107 @@ public sealed class Phase2ViewModelsTests
         }
     }
 
+    [Fact]
+    public void EnvironmentEditor_DirectNumericInputs_SyncWithSlidersAndSupportUndoRedo()
+    {
+        string tempDir = CreateTempDirectory();
+        try
+        {
+            using MainWindowViewModel shell = new();
+            WorldProject project = shell.CreateAndActivateWorld(tempDir, "Author", "EnvNumericTest", "Env Numeric", "");
+            string envKey = project.Environments.Keys.First();
+            using EnvironmentEditorDocumentViewModel envVm = new(shell.Workspace, envKey);
+
+            envVm.IblIntensityNumeric.Value = 2.75m;
+            envVm.BloomSoftKneeNumeric.Value = 0.825m;
+
+            Assert.Equal(2.75, envVm.IblIntensity.Value, 3);
+            Assert.Equal(2.75f, project.Environments[envKey].Ibl.Intensity, 3);
+            Assert.Equal(0.825, envVm.BloomSoftKnee.Value, 3);
+            Assert.Equal(0.825f, project.Environments[envKey].Bloom.SoftKnee, 3);
+
+            envVm.BloomIntensity.Value = 1.45;
+            Assert.Equal(1.45m, envVm.BloomIntensityNumeric.Value);
+            Assert.Equal(1.45f, project.Environments[envKey].Bloom.Intensity, 3);
+
+            shell.UndoCommand.Execute(Unit.Default);
+            Assert.Equal(0.2f, project.Environments[envKey].Bloom.Intensity, 3);
+        }
+        finally
+        {
+            DeleteTempDirectory(tempDir);
+        }
+    }
+
+    [Fact]
+    public void WorldSettings_EditsCameraDirectionalLightAndAvatar_WithUndoRedoAndRoundTrip()
+    {
+        string tempDir = CreateTempDirectory();
+        try
+        {
+            using MainWindowViewModel shell = new();
+            WorldProject project = shell.CreateAndActivateWorld(tempDir, "Author", "SceneSettingsTest", "Scene Settings", "");
+            using WorldSettingsDocumentViewModel settingsVm = new(shell.Workspace);
+
+            settingsVm.CameraChunkX.Value = 1m;
+            settingsVm.CameraChunkZ.Value = -2m;
+            settingsVm.CameraPosX.Value = 15.5m;
+            settingsVm.CameraPosY.Value = 8.25m;
+            settingsVm.CameraPosZ.Value = 42.0m;
+            settingsVm.CameraRotY.Value = 90m;
+
+            Assert.Equal(1, project.Placement.Camera.Pose.Chunk.X);
+            Assert.Equal(-2, project.Placement.Camera.Pose.Chunk.Z);
+            Assert.Equal(15.5, project.Placement.Camera.Pose.LocalPose.X, 4);
+            Assert.Equal(90.0, project.Placement.Camera.Pose.LocalPose.RotationY, 4);
+
+            settingsVm.LightColorHex.Value = "#FFEECC";
+            settingsVm.LightDirectionX.Value = 0.5m;
+            settingsVm.LightDirectionY.Value = -3.0m;
+            settingsVm.LightDirectionZ.Value = 1.25m;
+            settingsVm.LightIntensity.Value = 85000m;
+
+            Assert.Equal("#FFEECC", project.Placement.DirectionalLight.ColorHex);
+            Assert.Equal(0.5, project.Placement.DirectionalLight.DirectionX, 4);
+            Assert.Equal(85000.0, project.Placement.DirectionalLight.Intensity, 4);
+
+            settingsVm.AvatarXmlPath.Value = "Avatars/Bus.xml";
+            settingsVm.AvatarHasInitialPose.Value = true;
+            settingsVm.AvatarChunkX.Value = 2m;
+            settingsVm.AvatarPosX.Value = 10m;
+            settingsVm.AvatarPosY.Value = 1.5m;
+            settingsVm.AvatarPosZ.Value = 20m;
+
+            Assert.NotNull(project.Placement.Avatar);
+            Assert.Equal("Avatars/Bus.xml", project.Placement.Avatar!.XmlPath);
+            Assert.True(project.Placement.Avatar.InitialPose.HasValue);
+            Assert.Equal(2, project.Placement.Avatar.InitialPose!.Value.Chunk.X);
+            Assert.Equal(10.0, project.Placement.Avatar.InitialPose.Value.LocalPose.X, 4);
+
+            shell.SaveAllCommand.Execute(Unit.Default);
+            WorldProjectLoadResult reloaded = WorldProjectStorage.Load(project.WorldInfoFilePath!);
+            Assert.DoesNotContain(reloaded.Diagnostics, d => d.Severity == Serialization.Diagnostics.DiagnosticSeverity.Error);
+            Assert.Equal(1, reloaded.Project.Placement.Camera.Pose.Chunk.X);
+            Assert.Equal(15.5, reloaded.Project.Placement.Camera.Pose.LocalPose.X, 4);
+            Assert.Equal("#FFEECC", reloaded.Project.Placement.DirectionalLight.ColorHex);
+            Assert.Equal(85000.0, reloaded.Project.Placement.DirectionalLight.Intensity, 4);
+            Assert.NotNull(reloaded.Project.Placement.Avatar);
+            Assert.Equal("Avatars/Bus.xml", reloaded.Project.Placement.Avatar!.XmlPath);
+            Assert.True(reloaded.Project.Placement.Avatar.InitialPose.HasValue);
+            Assert.Equal(2, reloaded.Project.Placement.Avatar.InitialPose!.Value.Chunk.X);
+
+            settingsVm.ClearAvatarCommand.Execute(Unit.Default);
+            Assert.Null(project.Placement.Avatar);
+            shell.UndoCommand.Execute(Unit.Default);
+            Assert.NotNull(project.Placement.Avatar);
+            Assert.Equal("Avatars/Bus.xml", project.Placement.Avatar!.XmlPath);
+        }
+        finally
+        {
+            DeleteTempDirectory(tempDir);
+        }
+    }
+
     private static string? FindRepoRoot()
     {
         DirectoryInfo? dir = new DirectoryInfo(AppContext.BaseDirectory);

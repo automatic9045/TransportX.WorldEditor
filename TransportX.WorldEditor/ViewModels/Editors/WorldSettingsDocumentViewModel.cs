@@ -17,7 +17,7 @@ namespace TransportX.WorldEditor.ViewModels.Editors;
 /// <summary>
 /// Document ViewModel for editing <c>WorldInfo</c> (<c>.xml</c>), <c>World.manifest.xml</c>, and <c>Init.csx</c>.
 /// </summary>
-public sealed class WorldSettingsDocumentViewModel : EditorDocumentBase
+public sealed partial class WorldSettingsDocumentViewModel : EditorDocumentBase
 {
     private readonly WorldWorkspaceService Workspace;
     private readonly IFileDialogService? DialogService;
@@ -218,12 +218,14 @@ public sealed class WorldSettingsDocumentViewModel : EditorDocumentBase
         BrowsePlayerExecutableCommand = new ReactiveCommand<Unit>(u => { _ = BrowsePlayerExecutableAsync(); }).AddTo(Disposables);
         AutoDetectPlayerExecutableCommand = new ReactiveCommand<Unit>(_ => AutoDetectPlayerExecutable()).AddTo(Disposables);
 
+        InitializeSceneSettings();
+
         Workspace.ProjectRevision.Subscribe(_ => SyncFromModel()).AddTo(Disposables);
         SyncFromModel();
         BindDirtyTitle(
             Workspace,
             "ワールド設定",
-            (_, target) => target.Kind is WorldFileKind.WorldInfo or WorldFileKind.Manifest or WorldFileKind.InitCsx);
+            (_, target) => target.Kind is WorldFileKind.WorldInfo or WorldFileKind.Manifest or WorldFileKind.InitCsx or WorldFileKind.WorldCsx);
     }
 
     private void BindWorldInfoString(
@@ -523,6 +525,7 @@ public sealed class WorldSettingsDocumentViewModel : EditorDocumentBase
                 IsWorldProtected.Value = false;
                 WorldUserCode.Value = string.Empty;
                 PlayerExecutablePath.Value = string.Empty;
+                SyncSceneSettingsFromModel(null);
                 return;
             }
 
@@ -563,6 +566,8 @@ public sealed class WorldSettingsDocumentViewModel : EditorDocumentBase
                 WorldUserCode.Value = project.Placement.UserCode ?? string.Empty;
                 PlayerExecutablePath.Value = project.Sidecar.PlayerExecutablePath ?? string.Empty;
             }
+
+            SyncSceneSettingsFromModel(project);
         }
         finally
         {
