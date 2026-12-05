@@ -76,7 +76,9 @@ public sealed class JunctionPlanCanvas : Control
         IDisposable s5 = vm.SelectedCurve.Subscribe(_ => InvalidateVisual());
         IDisposable s6 = vm.SelectedStaticProp.Subscribe(_ => InvalidateVisual());
         IDisposable s7 = vm.SelectedEditorTabIndex.Subscribe(_ => InvalidateVisual());
-        Subscriptions = Disposable.Combine(s1, s2, s3, s4, s5, s6, s7);
+        IDisposable s8 = vm.SelectedPathSegment.Subscribe(_ => InvalidateVisual());
+        IDisposable s9 = vm.SelectedCurveSegment.Subscribe(_ => InvalidateVisual());
+        Subscriptions = Disposable.Combine(s1, s2, s3, s4, s5, s6, s7, s8, s9);
         InvalidateVisual();
     }
 
@@ -131,6 +133,7 @@ public sealed class JunctionPlanCanvas : Control
         }
 
         // 1. Auxiliary Curves (AddCurve) - highlight only while on Auxiliary Curves tab
+        int selectedCurveSegIdx = vm.SelectedCurveSegment.Value?.Index ?? -1;
         for (int i = 0; i < doc.Curves.Count; i++)
         {
             JunctionCurveTemplateModel curve = doc.Curves[i];
@@ -138,9 +141,18 @@ public sealed class JunctionPlanCanvas : Control
             bool isSel = ShouldHighlightCurve(vm, i);
             Color col = isSel ? Color.Parse("#FFAE42") : Color.Parse("#A66F2C");
             DrawPolylinePoints(context, sampled.Points, col, isSel ? 2.6 : 1.5, originX, originY, dashed: !isSel);
+            DrawSegmentWaypoints(
+                context,
+                curve.Segments,
+                isSel,
+                isSel ? selectedCurveSegIdx : -1,
+                col,
+                originX,
+                originY);
         }
 
         // 2. Wired Paths (Wire) - highlight only while on Paths tab
+        int selectedPathSegIdx = vm.SelectedPathSegment.Value?.Index ?? -1;
         for (int i = 0; i < doc.Paths.Count; i++)
         {
             JunctionPathTemplateModel path = doc.Paths[i];
@@ -148,6 +160,14 @@ public sealed class JunctionPlanCanvas : Control
             bool isSel = ShouldHighlightPath(vm, i);
             Color col = isSel ? Color.Parse("#FFE066") : Color.Parse("#4DA6FF");
             DrawPolylinePoints(context, sampled.Points, col, isSel ? 2.8 : 1.6, originX, originY, dashed: false);
+            DrawSegmentWaypoints(
+                context,
+                path.Segments,
+                isSel,
+                isSel ? selectedPathSegIdx : -1,
+                col,
+                originX,
+                originY);
         }
 
         // 3. Static Props
@@ -230,6 +250,38 @@ public sealed class JunctionPlanCanvas : Control
             Point a = ToScreen(points[i].X, points[i].Z, originX, originY);
             Point b = ToScreen(points[i + 1].X, points[i + 1].Z, originX, originY);
             context.DrawLine(pen, a, b);
+        }
+    }
+
+    private void DrawSegmentWaypoints(
+        DrawingContext context,
+        IReadOnlyList<JunctionCurveSegment> segments,
+        bool isOwnerSelected,
+        int selectedSegmentIndex,
+        Color ownerColor,
+        double originX,
+        double originY)
+    {
+        for (int i = 0; i < segments.Count; i++)
+        {
+            JunctionCurveSegment seg = segments[i];
+            if (seg.Kind is not (JunctionCurveSegmentKind.StraightTo or JunctionCurveSegmentKind.BezierTo))
+            {
+                continue;
+            }
+
+            Point pt = ToScreen(seg.TargetPose.X, seg.TargetPose.Z, originX, originY);
+            bool isSegSelected = isOwnerSelected && i == selectedSegmentIndex;
+            double radius = isSegSelected ? 5.2 : (isOwnerSelected ? 3.8 : 2.6);
+            Color fillColor = isSegSelected ? Color.Parse("#FF6B6B") : ownerColor;
+            Pen stroke = new(new SolidColorBrush(isSegSelected ? Colors.White : Color.Parse("#14181F")), isSegSelected ? 1.5 : 1.0);
+            context.DrawEllipse(new SolidColorBrush(fillColor), stroke, pt, radius, radius);
+
+            if (isOwnerSelected)
+            {
+                string label = string.IsNullOrEmpty(seg.OutputAnchorId) ? $"#{i}" : $"#{i} ({seg.OutputAnchorId})";
+                DrawLabel(context, label, new Point(pt.X + 6, pt.Y - 12), isSegSelected ? Brushes.White : Brushes.Khaki, 10);
+            }
         }
     }
 
