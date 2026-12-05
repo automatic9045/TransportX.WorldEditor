@@ -113,6 +113,9 @@ public readonly record struct PortPickHit(
 /// </summary>
 public static class ViewportPickingAndGizmoService
 {
+    public const float TranslateAxisLength = 6.0f;
+    public const float TranslateAxisHitThreshold = 0.85f;
+
     public static ViewportRay CreateRay(
         float screenX,
         float screenY,
@@ -338,8 +341,8 @@ public static class ViewportPickingAndGizmoService
     {
         if (toolMode == EditorToolMode.Translate)
         {
-            const float axisLength = 2.5f;
-            const float threshold = 0.42f;
+            const float axisLength = TranslateAxisLength;
+            const float threshold = TranslateAxisHitThreshold;
 
             GizmoAxis bestAxis = GizmoAxis.None;
             float bestDist = threshold;

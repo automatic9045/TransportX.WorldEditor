@@ -86,7 +86,7 @@ public static class EditorWireframeBuilder
         ID3D11Device device,
         Vector3 direction,
         Vector4 color,
-        float length = 2.5f)
+        float length = 6.0f)
     {
         Vector3 dir = Vector3.Normalize(direction);
         Vector3 upHint = float.Abs(dir.Y) < 0.9f ? Vector3.UnitY : Vector3.UnitX;
@@ -96,14 +96,22 @@ public static class EditorWireframeBuilder
         List<Vertex> vertices = new();
         List<int> indices = new();
         Vector3 tip = dir * length;
-        Vector3 baseCone = dir * (length * 0.82f);
-        float headRadius = length * 0.07f;
+        Vector3 baseCone = dir * (length * 0.78f);
+        float headRadius = length * 0.09f;
+        Vector3 c0 = baseCone + side1 * headRadius;
+        Vector3 c1 = baseCone + side2 * headRadius;
+        Vector3 c2 = baseCone - side1 * headRadius;
+        Vector3 c3 = baseCone - side2 * headRadius;
 
         AddLine(vertices, indices, Vector3.Zero, tip, Vector4.One);
-        AddLine(vertices, indices, tip, baseCone + side1 * headRadius, Vector4.One);
-        AddLine(vertices, indices, tip, baseCone - side1 * headRadius, Vector4.One);
-        AddLine(vertices, indices, tip, baseCone + side2 * headRadius, Vector4.One);
-        AddLine(vertices, indices, tip, baseCone - side2 * headRadius, Vector4.One);
+        AddLine(vertices, indices, tip, c0, Vector4.One);
+        AddLine(vertices, indices, tip, c1, Vector4.One);
+        AddLine(vertices, indices, tip, c2, Vector4.One);
+        AddLine(vertices, indices, tip, c3, Vector4.One);
+        AddLine(vertices, indices, c0, c1, Vector4.One);
+        AddLine(vertices, indices, c1, c2, Vector4.One);
+        AddLine(vertices, indices, c2, c3, Vector4.One);
+        AddLine(vertices, indices, c3, c0, Vector4.One);
 
         return BuildModel(device, "GizmoArrow", vertices, indices, color);
     }

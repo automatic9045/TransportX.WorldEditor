@@ -137,6 +137,14 @@ public sealed class Phase3ViewportAndPropsTests
             EditorToolMode.Translate);
         Assert.Equal(GizmoAxis.X, xHit);
 
+        // Enlarged translate axis should also be grabbable further along the axis (e.g., +5.5m)
+        ViewportRay xArrowFarRay = new(ChunkIndex.Zero, new Vector3(105.5f, 2.0f, 90.0f), Vector3.UnitZ);
+        GizmoAxis xFarHit = ViewportPickingAndGizmoService.HitTestGizmo(
+            xArrowFarRay,
+            new Vector3(100f, 2f, 100f),
+            EditorToolMode.Translate);
+        Assert.Equal(GizmoAxis.X, xFarHit);
+
         // Rotate ring hit-testing: ray hitting horizontal circle of radius 2.2 around (100, 0, 100)
         ViewportRay ringRay = new ViewportRay(
             ChunkIndex.Zero,

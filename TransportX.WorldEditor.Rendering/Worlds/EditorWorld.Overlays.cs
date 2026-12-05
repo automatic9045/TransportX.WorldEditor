@@ -48,9 +48,9 @@ public sealed partial class EditorWorld
         LastSelectionBounds = initialBounds;
         SelectionBoxOverlay = new OverlayTransformedModel(selBox, Pose.Identity) { IsVisible = false };
 
-        WireframeDebugModel gx = EditorWireframeBuilder.CreateAxisArrow(device, Vector3.UnitX, new Vector4(1f, 0.22f, 0.22f, 1f));
-        WireframeDebugModel gy = EditorWireframeBuilder.CreateAxisArrow(device, Vector3.UnitY, new Vector4(0.25f, 0.95f, 0.35f, 1f));
-        WireframeDebugModel gz = EditorWireframeBuilder.CreateAxisArrow(device, Vector3.UnitZ, new Vector4(0.25f, 0.55f, 1.0f, 1f));
+        WireframeDebugModel gx = EditorWireframeBuilder.CreateAxisArrow(device, Vector3.UnitX, new Vector4(1f, 0.22f, 0.22f, 1f), ViewportPickingAndGizmoService.TranslateAxisLength);
+        WireframeDebugModel gy = EditorWireframeBuilder.CreateAxisArrow(device, Vector3.UnitY, new Vector4(0.25f, 0.95f, 0.35f, 1f), ViewportPickingAndGizmoService.TranslateAxisLength);
+        WireframeDebugModel gz = EditorWireframeBuilder.CreateAxisArrow(device, Vector3.UnitZ, new Vector4(0.25f, 0.55f, 1.0f, 1f), ViewportPickingAndGizmoService.TranslateAxisLength);
         WireframeDebugModel ry = EditorWireframeBuilder.CreateRotationRing(device, Vector3.UnitY, new Vector4(0.35f, 0.9f, 1.0f, 1f));
         WireframeDebugModel cursor = EditorWireframeBuilder.CreatePlacementCursor(device, new Vector4(0.3f, 1.0f, 0.7f, 0.9f));
 
