@@ -21,7 +21,9 @@ public sealed class EnvironmentEditorDocumentViewModel : EditorDocumentBase
     public BindableReactiveProperty<string> DiffuseTexturePath { get; }
     public BindableReactiveProperty<string> SpecularTexturePath { get; }
     public BindableReactiveProperty<double> IblIntensity { get; }
+    public BindableReactiveProperty<decimal?> IblIntensityNumeric { get; }
     public BindableReactiveProperty<double> IblSaturation { get; }
+    public BindableReactiveProperty<decimal?> IblSaturationNumeric { get; }
 
     public BindableReactiveProperty<decimal?> ExposureKey { get; }
     public BindableReactiveProperty<decimal?> ExposureMin { get; }
@@ -36,8 +38,11 @@ public sealed class EnvironmentEditorDocumentViewModel : EditorDocumentBase
 
     public BindableReactiveProperty<decimal?> BloomThreshold { get; }
     public BindableReactiveProperty<double> BloomIntensity { get; }
+    public BindableReactiveProperty<decimal?> BloomIntensityNumeric { get; }
     public BindableReactiveProperty<double> BloomScatter { get; }
+    public BindableReactiveProperty<decimal?> BloomScatterNumeric { get; }
     public BindableReactiveProperty<double> BloomSoftKnee { get; }
+    public BindableReactiveProperty<decimal?> BloomSoftKneeNumeric { get; }
     public BindableReactiveProperty<string> BloomTintHex { get; }
 
     public EnvironmentEditorDocumentViewModel(WorldWorkspaceService workspace, string documentKey)
@@ -53,7 +58,9 @@ public sealed class EnvironmentEditorDocumentViewModel : EditorDocumentBase
         DiffuseTexturePath = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
         SpecularTexturePath = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
         IblIntensity = new BindableReactiveProperty<double>(1.0).AddTo(Disposables);
+        IblIntensityNumeric = new BindableReactiveProperty<decimal?>(1.0m).AddTo(Disposables);
         IblSaturation = new BindableReactiveProperty<double>(1.0).AddTo(Disposables);
+        IblSaturationNumeric = new BindableReactiveProperty<decimal?>(1.0m).AddTo(Disposables);
 
         ExposureKey = new BindableReactiveProperty<decimal?>(0.118m).AddTo(Disposables);
         ExposureMin = new BindableReactiveProperty<decimal?>(0.01m).AddTo(Disposables);
@@ -68,8 +75,11 @@ public sealed class EnvironmentEditorDocumentViewModel : EditorDocumentBase
 
         BloomThreshold = new BindableReactiveProperty<decimal?>(2m).AddTo(Disposables);
         BloomIntensity = new BindableReactiveProperty<double>(0.2).AddTo(Disposables);
+        BloomIntensityNumeric = new BindableReactiveProperty<decimal?>(0.2m).AddTo(Disposables);
         BloomScatter = new BindableReactiveProperty<double>(1.0).AddTo(Disposables);
+        BloomScatterNumeric = new BindableReactiveProperty<decimal?>(1.0m).AddTo(Disposables);
         BloomSoftKnee = new BindableReactiveProperty<double>(0.5).AddTo(Disposables);
+        BloomSoftKneeNumeric = new BindableReactiveProperty<decimal?>(0.5m).AddTo(Disposables);
         BloomTintHex = new BindableReactiveProperty<string>("#FFFFFF").AddTo(Disposables);
 
         BindString(DiffuseTexturePath, "Ibl.Diffuse", "IBL 拡散光テクスチャを変更",
@@ -78,9 +88,9 @@ public sealed class EnvironmentEditorDocumentViewModel : EditorDocumentBase
         BindString(SpecularTexturePath, "Ibl.Specular", "IBL 反射光テクスチャを変更",
             e => e.Ibl.SpecularTexturePath ?? string.Empty,
             (e, v) => e.Ibl.SpecularTexturePath = string.IsNullOrWhiteSpace(v) ? null : v);
-        BindFloatDouble(IblIntensity, "Ibl.Intensity", "IBL 強度を変更",
+        BindFloatRange(IblIntensity, IblIntensityNumeric, 0.0, 5.0, "Ibl.Intensity", "IBL 強度を変更",
             e => e.Ibl.Intensity, (e, v) => e.Ibl.Intensity = v);
-        BindFloatDouble(IblSaturation, "Ibl.Saturation", "IBL 彩度を変更",
+        BindFloatRange(IblSaturation, IblSaturationNumeric, 0.0, 2.0, "Ibl.Saturation", "IBL 彩度を変更",
             e => e.Ibl.Saturation, (e, v) => e.Ibl.Saturation = v);
 
         BindFloatDecimal(ExposureKey, "Exposure.Key", "露出基準輝度を変更",
@@ -105,11 +115,11 @@ public sealed class EnvironmentEditorDocumentViewModel : EditorDocumentBase
 
         BindFloatDecimal(BloomThreshold, "Bloom.Threshold", "ブルーム閾値を変更",
             e => e.Bloom.Threshold, (e, v) => e.Bloom.Threshold = v);
-        BindFloatDouble(BloomIntensity, "Bloom.Intensity", "ブルーム強度を変更",
+        BindFloatRange(BloomIntensity, BloomIntensityNumeric, 0.0, 3.0, "Bloom.Intensity", "ブルーム強度を変更",
             e => e.Bloom.Intensity, (e, v) => e.Bloom.Intensity = v);
-        BindFloatDouble(BloomScatter, "Bloom.Scatter", "ブルーム拡散を変更",
+        BindFloatRange(BloomScatter, BloomScatterNumeric, 0.0, 3.0, "Bloom.Scatter", "ブルーム拡散を変更",
             e => e.Bloom.Scatter, (e, v) => e.Bloom.Scatter = v);
-        BindFloatDouble(BloomSoftKnee, "Bloom.SoftKnee", "ブルームソフト閾値を変更",
+        BindFloatRange(BloomSoftKnee, BloomSoftKneeNumeric, 0.0, 1.0, "Bloom.SoftKnee", "ブルームソフト閾値を変更",
             e => e.Bloom.SoftKnee, (e, v) => e.Bloom.SoftKnee = v);
         BindString(BloomTintHex, "Bloom.Tint", "ブルームティント色を変更",
             e => e.Bloom.TintHex, (e, v) => e.Bloom.TintHex = v);
@@ -161,37 +171,96 @@ public sealed class EnvironmentEditorDocumentViewModel : EditorDocumentBase
         }).AddTo(Disposables);
     }
 
-    private void BindFloatDouble(
-        BindableReactiveProperty<double> prop,
+    private void BindFloatRange(
+        BindableReactiveProperty<double> sliderProp,
+        BindableReactiveProperty<decimal?> numericProp,
+        double min,
+        double max,
         string keySuffix,
         string desc,
         Func<EnvironmentProfileDocument, float> getter,
         Action<EnvironmentProfileDocument, float> setter)
     {
-        prop.Skip(1).Subscribe(newVal =>
+        sliderProp.Skip(1).Subscribe(newVal =>
         {
-            EnvironmentProfileDocument? doc = GetDocument();
-            if (IsSyncing || doc is null)
+            if (IsSyncing)
             {
                 return;
             }
 
-            float oldVal = getter(doc);
-            float fNew = (float)newVal;
-            if (float.Abs(oldVal - fNew) < 1e-6f)
+            double clamped = double.Clamp(newVal, min, max);
+            decimal rounded = (decimal)double.Round(clamped, 3);
+            bool prevSync = IsSyncing;
+            IsSyncing = true;
+            try
             {
-                return;
+                if (numericProp.Value != rounded)
+                {
+                    numericProp.Value = rounded;
+                }
+            }
+            finally
+            {
+                IsSyncing = prevSync;
             }
 
-            Workspace.Execute(new MergeableValueCommand<float>(
-                desc,
-                $"Env.{DocumentKey}.{keySuffix}",
-                InvalidationScope.FullRebuild,
-                new WorldFileTarget(WorldFileKind.EnvironmentXml, DocumentKey),
-                oldVal,
-                fNew,
-                v => setter(doc, v)));
+            CommitFloatValue(clamped, keySuffix, desc, getter, setter);
         }).AddTo(Disposables);
+
+        numericProp.Skip(1).Subscribe(newVal =>
+        {
+            if (IsSyncing || !newVal.HasValue)
+            {
+                return;
+            }
+
+            double clamped = double.Clamp((double)newVal.Value, min, max);
+            bool prevSync = IsSyncing;
+            IsSyncing = true;
+            try
+            {
+                if (1e-6 < double.Abs(sliderProp.Value - clamped))
+                {
+                    sliderProp.Value = clamped;
+                }
+            }
+            finally
+            {
+                IsSyncing = prevSync;
+            }
+
+            CommitFloatValue(clamped, keySuffix, desc, getter, setter);
+        }).AddTo(Disposables);
+    }
+
+    private void CommitFloatValue(
+        double newVal,
+        string keySuffix,
+        string desc,
+        Func<EnvironmentProfileDocument, float> getter,
+        Action<EnvironmentProfileDocument, float> setter)
+    {
+        EnvironmentProfileDocument? doc = GetDocument();
+        if (doc is null)
+        {
+            return;
+        }
+
+        float oldVal = getter(doc);
+        float fNew = (float)newVal;
+        if (float.Abs(oldVal - fNew) < 1e-6f)
+        {
+            return;
+        }
+
+        Workspace.Execute(new MergeableValueCommand<float>(
+            desc,
+            $"Env.{DocumentKey}.{keySuffix}",
+            InvalidationScope.FullRebuild,
+            new WorldFileTarget(WorldFileKind.EnvironmentXml, DocumentKey),
+            oldVal,
+            fNew,
+            v => setter(doc, v)));
     }
 
     private void BindFloatDecimal(
@@ -241,7 +310,9 @@ public sealed class EnvironmentEditorDocumentViewModel : EditorDocumentBase
             DiffuseTexturePath.Value = doc.Ibl.DiffuseTexturePath ?? string.Empty;
             SpecularTexturePath.Value = doc.Ibl.SpecularTexturePath ?? string.Empty;
             IblIntensity.Value = doc.Ibl.Intensity;
+            IblIntensityNumeric.Value = (decimal)double.Round(doc.Ibl.Intensity, 3);
             IblSaturation.Value = doc.Ibl.Saturation;
+            IblSaturationNumeric.Value = (decimal)double.Round(doc.Ibl.Saturation, 3);
 
             ExposureKey.Value = (decimal)doc.Exposure.Key;
             ExposureMin.Value = (decimal)doc.Exposure.Min;
@@ -256,8 +327,11 @@ public sealed class EnvironmentEditorDocumentViewModel : EditorDocumentBase
 
             BloomThreshold.Value = (decimal)doc.Bloom.Threshold;
             BloomIntensity.Value = doc.Bloom.Intensity;
+            BloomIntensityNumeric.Value = (decimal)double.Round(doc.Bloom.Intensity, 3);
             BloomScatter.Value = doc.Bloom.Scatter;
+            BloomScatterNumeric.Value = (decimal)double.Round(doc.Bloom.Scatter, 3);
             BloomSoftKnee.Value = doc.Bloom.SoftKnee;
+            BloomSoftKneeNumeric.Value = (decimal)double.Round(doc.Bloom.SoftKnee, 3);
             BloomTintHex.Value = doc.Bloom.TintHex;
         }
         finally

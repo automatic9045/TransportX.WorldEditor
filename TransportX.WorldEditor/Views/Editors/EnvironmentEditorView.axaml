@@ -16,15 +16,15 @@
                         <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding SpecularTexturePath.Value, Mode=TwoWay}" Watermark="(既定)" />
 
                         <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Text="強度" />
-                        <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="*,70" ColumnSpacing="8">
+                        <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="*,100" ColumnSpacing="8">
                             <Slider Grid.Column="0" Minimum="0" Maximum="5" Value="{Binding IblIntensity.Value, Mode=TwoWay}" />
-                            <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding IblIntensity.Value, StringFormat='{}{0:0.##}'}" />
+                            <NumericUpDown Grid.Column="1" Minimum="0" Maximum="5" Increment="0.05" FormatString="0.###" Value="{Binding IblIntensityNumeric.Value, Mode=TwoWay}" />
                         </Grid>
 
                         <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" Text="彩度" />
-                        <Grid Grid.Row="3" Grid.Column="1" ColumnDefinitions="*,70" ColumnSpacing="8">
+                        <Grid Grid.Row="3" Grid.Column="1" ColumnDefinitions="*,100" ColumnSpacing="8">
                             <Slider Grid.Column="0" Minimum="0" Maximum="2" Value="{Binding IblSaturation.Value, Mode=TwoWay}" />
-                            <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding IblSaturation.Value, StringFormat='{}{0:0.##}'}" />
+                            <NumericUpDown Grid.Column="1" Minimum="0" Maximum="2" Increment="0.05" FormatString="0.###" Value="{Binding IblSaturationNumeric.Value, Mode=TwoWay}" />
                         </Grid>
                     </Grid>
                 </StackPanel>
@@ -79,21 +79,21 @@
                         <NumericUpDown Grid.Row="0" Grid.Column="1" Value="{Binding BloomThreshold.Value, Mode=TwoWay}" Increment="0.1" Minimum="0" FormatString="0.###" />
 
                         <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Text="強度" />
-                        <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,70" ColumnSpacing="8">
+                        <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,100" ColumnSpacing="8">
                             <Slider Grid.Column="0" Minimum="0" Maximum="3" Value="{Binding BloomIntensity.Value, Mode=TwoWay}" />
-                            <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding BloomIntensity.Value, StringFormat='{}{0:0.##}'}" />
+                            <NumericUpDown Grid.Column="1" Minimum="0" Maximum="3" Increment="0.05" FormatString="0.###" Value="{Binding BloomIntensityNumeric.Value, Mode=TwoWay}" />
                         </Grid>
 
                         <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Text="拡散範囲" />
-                        <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="*,70" ColumnSpacing="8">
+                        <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="*,100" ColumnSpacing="8">
                             <Slider Grid.Column="0" Minimum="0" Maximum="3" Value="{Binding BloomScatter.Value, Mode=TwoWay}" />
-                            <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding BloomScatter.Value, StringFormat='{}{0:0.##}'}" />
+                            <NumericUpDown Grid.Column="1" Minimum="0" Maximum="3" Increment="0.05" FormatString="0.###" Value="{Binding BloomScatterNumeric.Value, Mode=TwoWay}" />
                         </Grid>
 
                         <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" Text="ソフト閾値" />
-                        <Grid Grid.Row="3" Grid.Column="1" ColumnDefinitions="*,70" ColumnSpacing="8">
+                        <Grid Grid.Row="3" Grid.Column="1" ColumnDefinitions="*,100" ColumnSpacing="8">
                             <Slider Grid.Column="0" Minimum="0" Maximum="1" Value="{Binding BloomSoftKnee.Value, Mode=TwoWay}" />
-                            <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding BloomSoftKnee.Value, StringFormat='{}{0:0.##}'}" />
+                            <NumericUpDown Grid.Column="1" Minimum="0" Maximum="1" Increment="0.05" FormatString="0.###" Value="{Binding BloomSoftKneeNumeric.Value, Mode=TwoWay}" />
                         </Grid>
 
                         <TextBlock Grid.Row="4" Grid.Column="0" VerticalAlignment="Center" Text="色 (#RRGGBB)" />
