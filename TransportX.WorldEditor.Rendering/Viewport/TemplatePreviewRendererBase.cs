@@ -59,6 +59,7 @@ public abstract class TemplatePreviewRendererBase : IDisposable
     private float OrbitPitchDeg = 32f;
     private float OrbitDistance = 42f;
     private bool ShowNetworkOverlay = true;
+    private bool ShowColliderOverlay;
     private bool NeedsExposureWarmup = true;
     private bool Disposed;
 
@@ -137,6 +138,11 @@ public abstract class TemplatePreviewRendererBase : IDisposable
     public void SetShowNetworkOverlay(bool showNetwork)
     {
         ShowNetworkOverlay = showNetwork;
+    }
+
+    public void SetShowColliderOverlay(bool showColliders)
+    {
+        ShowColliderOverlay = showColliders;
     }
 
     protected abstract bool TryGetPreferredOrbitBounds(out BoundingBox bounds);
@@ -229,6 +235,11 @@ public abstract class TemplatePreviewRendererBase : IDisposable
             flags |= ViewportOverlayFlags.Network;
         }
 
+        if (ShowColliderOverlay)
+        {
+            flags |= ViewportOverlayFlags.Colliders;
+        }
+
         World.UpdateOverlays(
             selectedPropId: null,
             selectedSplineId: null,
@@ -276,6 +287,11 @@ public abstract class TemplatePreviewRendererBase : IDisposable
         if (ShowNetworkOverlay)
         {
             flags |= ViewportOverlayFlags.Network;
+        }
+
+        if (ShowColliderOverlay)
+        {
+            flags |= ViewportOverlayFlags.Colliders;
         }
 
         World.UpdateOverlays(
@@ -334,6 +350,57 @@ public abstract class TemplatePreviewRendererBase : IDisposable
 
     protected const string PreviewSplineId = "__tpl_preview_spline";
     protected const string PreviewJunctionId = "__tpl_preview_junction";
+    protected const string PreviewCrossSectionTemplateKey = "__cs_preview_template";
+
+    protected void ApplyCrossSectionPreview(WorldProject sourceProject, string crossSectionKey, bool useCurvedSample)
+    {
+        ArgumentNullException.ThrowIfNull(sourceProject);
+        ArgumentNullException.ThrowIfNull(crossSectionKey);
+
+        if (!sourceProject.CrossSections.ContainsKey(crossSectionKey))
+        {
+            ClearPreviewWorld();
+            return;
+        }
+
+        WorldProject preview = CreateBasePreviewProject(sourceProject);
+        SplineTemplateDocument previewTpl = new()
+        {
+            Key = PreviewCrossSectionTemplateKey,
+        };
+        previewTpl.Extrusions.Add(new SplineTemplateExtrusionRule
+        {
+            CrossSectionKey = crossSectionKey,
+            BaseInterval = 2.5,
+            MaxDeviation = 0.01,
+            MaxAngleDeltaDeg = 2.0,
+        });
+        preview.SplineTemplates[previewTpl.Key] = previewTpl;
+
+        SplinePlacementNode sampleSpline = new()
+        {
+            Id = PreviewSplineId,
+            Key = "PreviewCrossSectionSpline",
+            TemplateKey = previewTpl.Key,
+            Origin = useCurvedSample
+                ? SplineOriginModel.FromChunk(ChunkIndexModel.Zero, PoseDegreesModel.FromTranslation(120.0, 0.0, 110.0))
+                : SplineOriginModel.FromChunk(ChunkIndexModel.Zero, PoseDegreesModel.FromTranslation(125.0, 0.0, 112.0)),
+        };
+
+        if (useCurvedSample)
+        {
+            sampleSpline.Curves.Add(new SplineCurveSegment(SplineCurveSegmentKind.Straight, 0.0, 6.0));
+            sampleSpline.Curves.Add(new SplineCurveSegment(SplineCurveSegmentKind.ByRadius, 28.0, 16.0));
+            sampleSpline.Curves.Add(new SplineCurveSegment(SplineCurveSegmentKind.ByRadius, -28.0, 12.0));
+        }
+        else
+        {
+            sampleSpline.Curves.Add(new SplineCurveSegment(SplineCurveSegmentKind.Straight, 0.0, 24.0));
+        }
+
+        preview.Placement.Splines.Add(sampleSpline);
+        ApplyPreviewProject(preview);
+    }
 
     protected void ApplySplineTemplatePreview(WorldProject sourceProject, string templateKey, bool useCurvedSample)
     {

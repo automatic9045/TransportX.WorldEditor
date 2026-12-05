@@ -34,6 +34,16 @@ public sealed partial class CrossSectionEditorDocumentViewModel : EditorDocument
     public BindableReactiveProperty<string> ValidationBannerText { get; }
     public BindableReactiveProperty<bool> HasValidationBanner { get; }
 
+    public BindableReactiveProperty<int> PreviewVersion { get; }
+    public BindableReactiveProperty<bool> Is3DPreviewMode { get; }
+    public BindableReactiveProperty<bool> UseCurvedPreview { get; }
+    public BindableReactiveProperty<bool> Show3DColliderOverlay { get; }
+
+    public ReactiveCommand<Unit> SwitchTo2DPreviewCommand { get; }
+    public ReactiveCommand<Unit> SwitchTo3DPreviewCommand { get; }
+    public ReactiveCommand<Unit> Reset3DPreviewCameraCommand { get; }
+    public event Action? Reset3DCameraRequested;
+
     public ObservableCollection<CrossSectionVertexRow> Vertices { get; } = new();
     public ObservableCollection<CrossSectionSurfaceRow> Surfaces { get; } = new();
     public ObservableCollection<CrossSectionMaterialModel> Materials { get; } = new();
@@ -134,6 +144,14 @@ public sealed partial class CrossSectionEditorDocumentViewModel : EditorDocument
         HasColliderConflictError = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
         ValidationBannerText = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
         HasValidationBanner = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
+
+        PreviewVersion = new BindableReactiveProperty<int>(0).AddTo(Disposables);
+        Is3DPreviewMode = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
+        UseCurvedPreview = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
+        Show3DColliderOverlay = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
+        SwitchTo2DPreviewCommand = new ReactiveCommand<Unit>(_ => Is3DPreviewMode.Value = false).AddTo(Disposables);
+        SwitchTo3DPreviewCommand = new ReactiveCommand<Unit>(_ => Is3DPreviewMode.Value = true).AddTo(Disposables);
+        Reset3DPreviewCameraCommand = new ReactiveCommand<Unit>(_ => Reset3DCameraRequested?.Invoke()).AddTo(Disposables);
 
         SelectedVertex = new BindableReactiveProperty<CrossSectionVertexRow?>(null).AddTo(Disposables);
         HasSelectedVertex = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
@@ -642,7 +660,12 @@ public sealed partial class CrossSectionEditorDocumentViewModel : EditorDocument
             SyncMaterialInspector();
             SyncColliderInspector();
         }
+
+        PreviewVersion.Value++;
     }
+
+    public WorldProject? GetProject() => Workspace.CurrentProject.Value;
+    public WorldWorkspaceService GetWorkspace() => Workspace;
 
     private void SyncVertexInspector()
     {

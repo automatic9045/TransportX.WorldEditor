@@ -260,6 +260,22 @@ public sealed class Phase2ViewModelsTests
             // Undo clears the conflicting collider material assignment
             shell.UndoCommand.Execute(Unit.Default);
             Assert.False(csVm.HasColliderConflictError.Value);
+
+            // 2D / 3D preview toggle & options on CrossSectionEditor
+            int previewVerBefore = csVm.PreviewVersion.Value;
+            Assert.False(csVm.Is3DPreviewMode.Value);
+            csVm.SwitchTo3DPreviewCommand.Execute(Unit.Default);
+            Assert.True(csVm.Is3DPreviewMode.Value);
+            csVm.UseCurvedPreview.Value = true;
+            csVm.Show3DColliderOverlay.Value = true;
+            bool resetRaised = false;
+            csVm.Reset3DCameraRequested += () => resetRaised = true;
+            csVm.Reset3DPreviewCameraCommand.Execute(Unit.Default);
+            Assert.True(resetRaised);
+            csVm.MoveVertexFromCanvas(0, -4.0f, -0.25f);
+            Assert.True(previewVerBefore < csVm.PreviewVersion.Value);
+            csVm.SwitchTo2DPreviewCommand.Execute(Unit.Default);
+            Assert.False(csVm.Is3DPreviewMode.Value);
         }
         finally
         {

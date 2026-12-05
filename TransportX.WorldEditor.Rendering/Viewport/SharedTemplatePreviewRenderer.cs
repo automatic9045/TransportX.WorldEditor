@@ -29,6 +29,12 @@ public sealed class SharedTemplatePreviewRenderer : TemplatePreviewRendererBase
         ApplyJunctionTemplatePreview(sourceProject, templateKey);
     }
 
+    public void SyncCrossSection(WorldProject sourceProject, string crossSectionKey, bool useCurvedSample = false)
+    {
+        IsShowingJunction = false;
+        ApplyCrossSectionPreview(sourceProject, crossSectionKey, useCurvedSample);
+    }
+
     public void ClearWorld()
     {
         ClearPreviewWorld();

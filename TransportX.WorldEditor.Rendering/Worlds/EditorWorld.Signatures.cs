@@ -63,12 +63,36 @@ public sealed partial class EditorWorld
             sb.Append("CS:").Append(cs.Key).Append(':').Append(cs.Vertices.Count).Append(',').Append(cs.Surfaces.Count).Append(',');
             foreach (CrossSectionVertexModel v in cs.Vertices)
             {
-                sb.Append(v.Key).Append('@').Append(v.X).Append(',').Append(v.Y).Append(';');
+                sb.Append(v.Key).Append('@').Append(v.X).Append(',').Append(v.Y)
+                  .Append('n').Append(v.NormalX).Append(',').Append(v.NormalY)
+                  .Append('u').Append(v.U).Append('c').Append(v.ColorHex).Append(';');
             }
 
             foreach (CrossSectionSurfaceModel s in cs.Surfaces)
             {
-                sb.Append(s.MaterialName).Append('#').Append(s.ColliderMaterialName).Append('#').Append(s.VInterval).Append('#').Append(string.Join('+', s.VertexKeys)).Append(';');
+                sb.Append(s.MaterialName).Append('#').Append(s.ColliderMaterialName)
+                  .Append('#').Append(s.VInterval).Append(',').Append(s.VOffset)
+                  .Append('#').Append(string.Join('+', s.VertexKeys)).Append(';');
+            }
+
+            foreach (CrossSectionMaterialModel m in cs.Materials)
+            {
+                sb.Append("CM:").Append(m.Name).Append('=').Append(m.BaseColorHex)
+                  .Append(',').Append(m.Metallic).Append(',').Append(m.Roughness)
+                  .Append(',').Append(m.EmissiveHex).Append(',').Append(m.EmissiveStrength)
+                  .Append('|').Append(m.BaseColorTexture.Path).Append(':').Append((uint)m.BaseColorTexture.SampleMode)
+                  .Append('|').Append(m.NormalTexture.Path)
+                  .Append('|').Append(m.OcclusionTexture.Path)
+                  .Append('|').Append(m.RoughnessTexture.Path)
+                  .Append('|').Append(m.MetallicTexture.Path)
+                  .Append('|').Append(m.EmissiveTexture.Path).Append(':').Append((uint)m.EmissiveTexture.SampleMode).Append(';');
+            }
+
+            foreach (CrossSectionColliderMaterialModel cm in cs.ColliderMaterials)
+            {
+                sb.Append("CC:").Append(cm.Name).Append('=').Append(cm.FrictionCoefficient)
+                  .Append(',').Append(cm.MaxRecoveryVelocity).Append(',').Append(cm.SpringFrequency)
+                  .Append(',').Append(cm.SpringDampingRatio).Append(';');
             }
         }
 

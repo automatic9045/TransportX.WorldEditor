@@ -44,6 +44,7 @@ public abstract class TemplatePreview3DControlBase : Control
 
     protected abstract bool IsPreviewActive { get; }
     protected abstract bool ShowNetworkOverlay { get; }
+    protected virtual bool ShowColliderOverlay => false;
     protected abstract WorldProject? GetProject();
     protected abstract TemplatePreviewRendererBase? AcquireSharedRenderer(int width, int height);
     protected abstract void SyncPreviewTemplate(TemplatePreviewRendererBase renderer, WorldProject project);
@@ -223,6 +224,7 @@ public abstract class TemplatePreview3DControlBase : Control
         }
 
         renderer.SetShowNetworkOverlay(ShowNetworkOverlay);
+        renderer.SetShowColliderOverlay(ShowColliderOverlay);
 
         if (TemplateNeedsSync)
         {
