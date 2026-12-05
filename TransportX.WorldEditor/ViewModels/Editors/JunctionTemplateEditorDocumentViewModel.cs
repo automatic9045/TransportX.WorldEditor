@@ -687,6 +687,116 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel : EditorDocu
         }
     }
 
+    public void SelectPathSegment(int pathIndex, int segmentIndex)
+    {
+        SelectedEditorTabIndex.Value = PathEditorTabIndex;
+        if (0 <= pathIndex && pathIndex < Paths.Count)
+        {
+            SelectedPath.Value = Paths[pathIndex];
+            if (0 <= segmentIndex && segmentIndex < PathSegments.Count)
+            {
+                SelectedPathSegment.Value = PathSegments[segmentIndex];
+            }
+        }
+    }
+
+    public void SelectCurveSegment(int curveIndex, int segmentIndex)
+    {
+        SelectedEditorTabIndex.Value = CurveEditorTabIndex;
+        if (0 <= curveIndex && curveIndex < Curves.Count)
+        {
+            SelectedCurve.Value = Curves[curveIndex];
+            if (0 <= segmentIndex && segmentIndex < CurveSegments.Count)
+            {
+                SelectedCurveSegment.Value = CurveSegments[segmentIndex];
+            }
+        }
+    }
+
+    public void MovePathSegmentFromCanvas(int pathIndex, int segmentIndex, double x, double z)
+    {
+        JunctionTemplateDocument? doc = GetDocument();
+        if (doc is null
+            || pathIndex < 0
+            || doc.Paths.Count <= pathIndex
+            || segmentIndex < 0
+            || doc.Paths[pathIndex].Segments.Count <= segmentIndex)
+        {
+            return;
+        }
+
+        JunctionCurveSegment current = doc.Paths[pathIndex].Segments[segmentIndex];
+        if (current.Kind is not (JunctionCurveSegmentKind.StraightTo or JunctionCurveSegmentKind.BezierTo))
+        {
+            return;
+        }
+
+        double roundedX = Math.Round(x, 2);
+        double roundedZ = Math.Round(z, 2);
+        string pathKey = doc.Paths[pathIndex].Key;
+        Workspace.MutateJunctionTemplate(
+            TemplateKey,
+            $"パス '{pathKey}' の経由点 #{segmentIndex} を移動",
+            draft =>
+            {
+                if (0 <= pathIndex && pathIndex < draft.Paths.Count
+                    && 0 <= segmentIndex && segmentIndex < draft.Paths[pathIndex].Segments.Count)
+                {
+                    JunctionCurveSegment seg = draft.Paths[pathIndex].Segments[segmentIndex];
+                    if (seg.Kind is JunctionCurveSegmentKind.StraightTo or JunctionCurveSegmentKind.BezierTo)
+                    {
+                        draft.Paths[pathIndex].Segments[segmentIndex] = seg with
+                        {
+                            TargetPose = seg.TargetPose with { X = roundedX, Z = roundedZ },
+                        };
+                    }
+                }
+            },
+            $"JunctionTemplate.{TemplateKey}.PathSegDrag.{pathIndex}.{segmentIndex}");
+    }
+
+    public void MoveCurveSegmentFromCanvas(int curveIndex, int segmentIndex, double x, double z)
+    {
+        JunctionTemplateDocument? doc = GetDocument();
+        if (doc is null
+            || curveIndex < 0
+            || doc.Curves.Count <= curveIndex
+            || segmentIndex < 0
+            || doc.Curves[curveIndex].Segments.Count <= segmentIndex)
+        {
+            return;
+        }
+
+        JunctionCurveSegment current = doc.Curves[curveIndex].Segments[segmentIndex];
+        if (current.Kind is not (JunctionCurveSegmentKind.StraightTo or JunctionCurveSegmentKind.BezierTo))
+        {
+            return;
+        }
+
+        double roundedX = Math.Round(x, 2);
+        double roundedZ = Math.Round(z, 2);
+        string curveKey = doc.Curves[curveIndex].Key;
+        Workspace.MutateJunctionTemplate(
+            TemplateKey,
+            $"補助曲線 '{curveKey}' の経由点 #{segmentIndex} を移動",
+            draft =>
+            {
+                if (0 <= curveIndex && curveIndex < draft.Curves.Count
+                    && 0 <= segmentIndex && segmentIndex < draft.Curves[curveIndex].Segments.Count)
+                {
+                    JunctionCurveSegment seg = draft.Curves[curveIndex].Segments[segmentIndex];
+                    if (seg.Kind is JunctionCurveSegmentKind.StraightTo or JunctionCurveSegmentKind.BezierTo)
+                    {
+                        draft.Curves[curveIndex].Segments[segmentIndex] = seg with
+                        {
+                            TargetPose = seg.TargetPose with { X = roundedX, Z = roundedZ },
+                        };
+                    }
+                }
+            },
+            $"JunctionTemplate.{TemplateKey}.CurveSegDrag.{curveIndex}.{segmentIndex}");
+    }
+
     public void MovePortFromCanvas(int index, double x, double z)
     {
         JunctionTemplateDocument? doc = GetDocument();

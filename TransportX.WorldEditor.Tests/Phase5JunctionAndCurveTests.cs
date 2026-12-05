@@ -279,6 +279,9 @@ public sealed class Phase5JunctionAndCurveTests
             Assert.Equal(initialPaths + 1, editor.Paths.Count);
             editor.AddPathSegmentCommand.Execute(Unit.Default);
             Assert.Equal(2, editor.PathSegments.Count);
+            editor.MovePathSegmentFromCanvas(initialPaths, 0, 4.5, 9.5);
+            Assert.Equal(4.5, doc.Paths[initialPaths].Segments[0].TargetPose.X, 4);
+            Assert.Equal(9.5, doc.Paths[initialPaths].Segments[0].TargetPose.Z, 4);
             editor.AddPathWidthCommand.Execute(Unit.Default);
             Assert.Single(editor.PathWidths);
             editor.PathTrafficDensityFactor.Value = 0.65m;

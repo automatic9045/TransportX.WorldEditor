@@ -30,6 +30,10 @@ public sealed class JunctionPlanCanvas : Control
     private bool IsPanning;
     private int DraggedPortIndex = -1;
     private int DraggedRelayIndex = -1;
+    private int DraggedPathIndex = -1;
+    private int DraggedPathSegmentIndex = -1;
+    private int DraggedCurveIndex = -1;
+    private int DraggedCurveSegmentIndex = -1;
     private Point LastPointerPos;
 
     private static readonly Typeface LabelTypeface = new("Yu Gothic UI, Meiryo, Segoe UI");
@@ -376,6 +380,33 @@ public sealed class JunctionPlanCanvas : Control
 
         (double originX, double originY) = GetScreenOrigin();
 
+        // Priority 1: waypoints on the currently active/highlighted path or curve
+        if (vm.SelectedEditorTabIndex.Value == JunctionTemplateEditorDocumentViewModel.PathEditorTabIndex
+            && vm.SelectedPath.Value is JunctionPathRow activePathRow
+            && 0 <= activePathRow.Index
+            && activePathRow.Index < doc.Paths.Count
+            && TryHitTestSegmentsWaypoint(pos, doc.Paths[activePathRow.Index].Segments, originX, originY, 12.0, out int activePathSegIdx))
+        {
+            vm.SelectPathSegment(activePathRow.Index, activePathSegIdx);
+            DraggedPathIndex = activePathRow.Index;
+            DraggedPathSegmentIndex = activePathSegIdx;
+            e.Pointer.Capture(this);
+            return;
+        }
+
+        if (vm.SelectedEditorTabIndex.Value == JunctionTemplateEditorDocumentViewModel.CurveEditorTabIndex
+            && vm.SelectedCurve.Value is JunctionCurveRow activeCurveRow
+            && 0 <= activeCurveRow.Index
+            && activeCurveRow.Index < doc.Curves.Count
+            && TryHitTestSegmentsWaypoint(pos, doc.Curves[activeCurveRow.Index].Segments, originX, originY, 12.0, out int activeCurveSegIdx))
+        {
+            vm.SelectCurveSegment(activeCurveRow.Index, activeCurveSegIdx);
+            DraggedCurveIndex = activeCurveRow.Index;
+            DraggedCurveSegmentIndex = activeCurveSegIdx;
+            e.Pointer.Capture(this);
+            return;
+        }
+
         for (int i = 0; i < doc.Ports.Count; i++)
         {
             Point p = ToScreen(doc.Ports[i].Pose.X, doc.Ports[i].Pose.Z, originX, originY);
@@ -395,6 +426,31 @@ public sealed class JunctionPlanCanvas : Control
             {
                 vm.SelectRelayIndex(i);
                 DraggedRelayIndex = i;
+                e.Pointer.Capture(this);
+                return;
+            }
+        }
+
+        // Priority 2: waypoints on any path or curve
+        for (int i = 0; i < doc.Paths.Count; i++)
+        {
+            if (TryHitTestSegmentsWaypoint(pos, doc.Paths[i].Segments, originX, originY, 10.0, out int segIdx))
+            {
+                vm.SelectPathSegment(i, segIdx);
+                DraggedPathIndex = i;
+                DraggedPathSegmentIndex = segIdx;
+                e.Pointer.Capture(this);
+                return;
+            }
+        }
+
+        for (int i = 0; i < doc.Curves.Count; i++)
+        {
+            if (TryHitTestSegmentsWaypoint(pos, doc.Curves[i].Segments, originX, originY, 10.0, out int segIdx))
+            {
+                vm.SelectCurveSegment(i, segIdx);
+                DraggedCurveIndex = i;
+                DraggedCurveSegmentIndex = segIdx;
                 e.Pointer.Capture(this);
                 return;
             }
@@ -468,7 +524,10 @@ public sealed class JunctionPlanCanvas : Control
             return;
         }
 
-        if (0 <= DraggedPortIndex || 0 <= DraggedRelayIndex)
+        if (0 <= DraggedPortIndex
+            || 0 <= DraggedRelayIndex
+            || (0 <= DraggedPathIndex && 0 <= DraggedPathSegmentIndex)
+            || (0 <= DraggedCurveIndex && 0 <= DraggedCurveSegmentIndex))
         {
             (double originX, double originY) = GetScreenOrigin();
             (double wx, double wz) = ToWorld(pos, originX, originY);
@@ -484,6 +543,14 @@ public sealed class JunctionPlanCanvas : Control
             {
                 vm.MoveRelayFromCanvas(DraggedRelayIndex, snappedX, snappedZ);
             }
+            else if (0 <= DraggedPathIndex && 0 <= DraggedPathSegmentIndex)
+            {
+                vm.MovePathSegmentFromCanvas(DraggedPathIndex, DraggedPathSegmentIndex, snappedX, snappedZ);
+            }
+            else if (0 <= DraggedCurveIndex && 0 <= DraggedCurveSegmentIndex)
+            {
+                vm.MoveCurveSegmentFromCanvas(DraggedCurveIndex, DraggedCurveSegmentIndex, snappedX, snappedZ);
+            }
         }
     }
 
@@ -493,7 +560,41 @@ public sealed class JunctionPlanCanvas : Control
         IsPanning = false;
         DraggedPortIndex = -1;
         DraggedRelayIndex = -1;
+        DraggedPathIndex = -1;
+        DraggedPathSegmentIndex = -1;
+        DraggedCurveIndex = -1;
+        DraggedCurveSegmentIndex = -1;
         e.Pointer.Capture(null);
+    }
+
+    private bool TryHitTestSegmentsWaypoint(
+        Point pos,
+        IReadOnlyList<JunctionCurveSegment> segments,
+        double originX,
+        double originY,
+        double maxRadiusPx,
+        out int segmentIndex)
+    {
+        segmentIndex = -1;
+        double bestDist = maxRadiusPx;
+        for (int i = 0; i < segments.Count; i++)
+        {
+            JunctionCurveSegment seg = segments[i];
+            if (seg.Kind is not (JunctionCurveSegmentKind.StraightTo or JunctionCurveSegmentKind.BezierTo))
+            {
+                continue;
+            }
+
+            Point pt = ToScreen(seg.TargetPose.X, seg.TargetPose.Z, originX, originY);
+            double d = Distance(pos, pt);
+            if (d <= bestDist)
+            {
+                bestDist = d;
+                segmentIndex = i;
+            }
+        }
+
+        return 0 <= segmentIndex;
     }
 
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e)

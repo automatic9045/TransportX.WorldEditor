@@ -60,7 +60,7 @@
                          Opacity="0.8"
                          TextTrimming="CharacterEllipsis"
                          IsVisible="{Binding !Is3DPreviewMode.Value}"
-                         Text="左ドラッグ: 進路端子 / 中継点移動 (Shift:0.1m) | 右/中ドラッグ: パン | ホイール: ズーム" />
+                         Text="左ドラッグ: 進路端子 / 中継点 / 経由点移動 (Shift:0.1m) | 右/中ドラッグ: パン | ホイール: ズーム" />
               <TextBlock Grid.Column="1"
                          VerticalAlignment="Center"
                          FontSize="11"
