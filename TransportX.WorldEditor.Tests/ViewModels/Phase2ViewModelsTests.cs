@@ -1793,12 +1793,12 @@ public sealed class Phase2ViewModelsTests
         Assert.Equal(37.5f, probe.Value.CenterWorldPose.Pose.Position.Z, 2);
         Assert.Equal(2, probe.Value.LanePathWorldPoses.Count);
 
-        float[] sortedLaneX = probe.Value.LanePathWorldPoses.Select(wp => wp.Pose.Position.X).OrderBy(x => x).ToArray();
+        float[] sortedLaneX = probe.Value.LanePathWorldPoses.Select(wp => wp.WorldPosition.X).OrderBy(x => x).ToArray();
         Assert.Equal(-2.0f, sortedLaneX[0], 2);
         Assert.Equal(2.0f, sortedLaneX[1], 2);
         foreach (TransportX.Spatial.WorldPose laneWp in probe.Value.LanePathWorldPoses)
         {
-            Assert.Equal(37.5f, laneWp.Pose.Position.Z, 2);
+            Assert.Equal(37.5f, laneWp.WorldPosition.Z, 2);
         }
     }
 
