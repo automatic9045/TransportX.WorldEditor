@@ -693,7 +693,7 @@ public static class ViewportPickingAndGizmoService
         // Refine along the curved segment using ternary search around the coarse closest sample.
         float lo = float.Max(0f, bestLocalS - bestStepLen);
         float hi = float.Min(bestSeg.Length, bestLocalS + bestStepLen);
-        for (int iter = 0; iter < 8; iter++)
+        for (int iter = 0; iter < 16; iter++)
         {
             float m1 = lo + (hi - lo) * (1f / 3f);
             float m2 = hi - (hi - lo) * (1f / 3f);
