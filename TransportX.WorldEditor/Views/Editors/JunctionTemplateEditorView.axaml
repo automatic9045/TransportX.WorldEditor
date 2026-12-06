@@ -59,8 +59,16 @@
                          FontSize="11"
                          Opacity="0.8"
                          TextTrimming="CharacterEllipsis"
-                         IsVisible="{Binding !Is3DPreviewMode.Value}"
+                         IsVisible="{Binding ShowNormal2DHint.Value}"
                          Text="左ドラッグ: 進路端子 / 中継点 / 経由点移動 (Shift:0.1m) | 右/中ドラッグ: パン | ホイール: ズーム" />
+              <TextBlock Grid.Column="1"
+                         VerticalAlignment="Center"
+                         FontSize="11"
+                         FontWeight="SemiBold"
+                         Foreground="#FFE066"
+                         TextTrimming="CharacterEllipsis"
+                         IsVisible="{Binding ShowWiring2DHint.Value}"
+                         Text="{Binding PathWiringStatusText.Value}" />
               <TextBlock Grid.Column="1"
                          VerticalAlignment="Center"
                          FontSize="11"
@@ -68,6 +76,14 @@
                          TextTrimming="CharacterEllipsis"
                          IsVisible="{Binding Is3DPreviewMode.Value}"
                          Text="左/右ドラッグ: 回転 | 中・Shift+左ドラッグ: パン | ホイール: ズーム" />
+
+              <Button Grid.Column="2"
+                      Content="結線終了"
+                      FontSize="11"
+                      Padding="7,2"
+                      VerticalAlignment="Center"
+                      IsVisible="{Binding ShowWiring2DHint.Value}"
+                      Command="{Binding CancelPathWiringCommand}" />
 
               <StackPanel Grid.Column="2"
                           Orientation="Horizontal"
@@ -179,6 +195,7 @@
           <Grid RowDefinitions="Auto,120,*" RowSpacing="6" Margin="0,6,0,0">
             <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="6">
               <Button Content="+ 進路パス" Command="{Binding AddPathCommand}" />
+              <ToggleButton Content="2D クリック結線" IsChecked="{Binding IsPathWiringMode.Value, Mode=TwoWay}" />
               <Button Content="上へ" Command="{Binding MovePathUpCommand}" />
               <Button Content="下へ" Command="{Binding MovePathDownCommand}" />
               <Button Content="削除" Command="{Binding RemovePathCommand}" />

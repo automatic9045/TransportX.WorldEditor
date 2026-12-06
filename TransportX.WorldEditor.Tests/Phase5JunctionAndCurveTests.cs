@@ -797,6 +797,75 @@ public sealed class Phase5JunctionAndCurveTests
         }
     }
 
+    [Fact]
+    public void JunctionTemplateEditor_2DPinClickWiring_CreatesPathsWithDirectionValidationRelayAutoResolutionAndUndoRedo()
+    {
+        string tempDir = CreateTempDirectory();
+        try
+        {
+            using MainWindowViewModel shell = new();
+            WorldProject project = shell.CreateAndActivateWorld(tempDir, "Author", "WireTestWorld", "Wire Test", "Desc");
+            WorldWorkspaceService ws = shell.Workspace;
+
+            Assert.True(ws.CreateNewJunctionTemplate("CustomWireJunc", out _, out _));
+            using JunctionTemplateEditorDocumentViewModel editor = new(ws, "CustomWireJunc");
+            JunctionTemplateDocument doc = project.JunctionTemplates["CustomWireJunc"];
+
+            editor.AddRelayCommand.Execute(Unit.Default);
+            Assert.Single(doc.Relays);
+
+            editor.Is3DPreviewMode.Value = true;
+            editor.IsPathWiringMode.Value = true;
+            Assert.False(editor.Is3DPreviewMode.Value);
+            Assert.Equal(JunctionTemplateEditorDocumentViewModel.PathEditorTabIndex, editor.SelectedEditorTabIndex.Value);
+
+            int initialPaths = doc.Paths.Count;
+
+            // Layout1: pin 1 = Out, pin 2 = In
+            Assert.True(editor.HandleWiringPinClick("S", 1));
+            Assert.NotNull(editor.PendingWireFromPin.Value);
+            Assert.False(editor.IsPinCompatibleWithPendingStart("N", 1));
+            Assert.True(editor.IsPinCompatibleWithPendingStart("N", 2));
+
+            // Incompatible click is rejected and leaves path count unchanged
+            Assert.False(editor.HandleWiringPinClick("N", 1));
+            Assert.Equal(initialPaths, doc.Paths.Count);
+            Assert.NotNull(editor.PendingWireFromPin.Value);
+
+            // Compatible click creates path and clears pending start while keeping wiring mode active
+            Assert.True(editor.HandleWiringPinClick("N", 2));
+            Assert.Equal(initialPaths + 1, doc.Paths.Count);
+            JunctionPathTemplateModel created = doc.Paths[initialPaths];
+            Assert.Equal("S", created.FromPortKey);
+            Assert.Equal(1, created.FromPinIndex);
+            Assert.Equal("N", created.ToPortKey);
+            Assert.Equal(2, created.ToPinIndex);
+            Assert.Single(created.Segments);
+            Assert.Equal(JunctionCurveSegmentKind.BezierToEnd, created.Segments[0].Kind);
+            Assert.Null(editor.PendingWireFromPin.Value);
+            Assert.True(editor.IsPathWiringMode.Value);
+
+            // Undo / Redo
+            Assert.True(ws.Undo());
+            Assert.Equal(initialPaths, doc.Paths.Count);
+            Assert.True(ws.Redo());
+            Assert.Equal(initialPaths + 1, doc.Paths.Count);
+
+            // Relay pin auto-resolution: S[1] (Out) -> Relay0 physical pin 2 (In on InputKey)
+            string relayInputKey = doc.Relays[0].InputKey;
+            Assert.True(editor.HandleWiringPinClick("S", 1));
+            Assert.True(editor.IsPinCompatibleWithPendingStart(relayInputKey, 2, relayIndex: 0));
+            Assert.True(editor.HandleWiringPinClick(relayInputKey, 2, relayIndex: 0));
+            Assert.Equal(initialPaths + 2, doc.Paths.Count);
+            Assert.Equal(relayInputKey, doc.Paths[initialPaths + 1].ToPortKey);
+            Assert.Equal(2, doc.Paths[initialPaths + 1].ToPinIndex);
+        }
+        finally
+        {
+            DeleteTempDirectory(tempDir);
+        }
+    }
+
     private static void MeasureAndArrange(Control control, object dataContext, double width, double height)
     {
         control.DataContext = dataContext;

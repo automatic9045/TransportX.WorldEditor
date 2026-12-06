@@ -17,3 +17,9 @@ public sealed record JunctionRulePropRow(int Index, string Summary);
 public sealed record JunctionRuleExtrusionRow(int Index, string Summary);
 
 public sealed record JunctionStaticPropRow(int Index, string Summary);
+
+public readonly record struct JunctionWirePinSelection(
+    string PortKey,
+    int PinIndex,
+    Core.Models.Network.LaneFlowDirections Directions,
+    int RelayIndex = -1);

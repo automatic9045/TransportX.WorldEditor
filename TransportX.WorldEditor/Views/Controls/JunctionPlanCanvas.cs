@@ -35,6 +35,7 @@ public sealed class JunctionPlanCanvas : Control
     private int DraggedCurveIndex = -1;
     private int DraggedCurveSegmentIndex = -1;
     private Point LastPointerPos;
+    private Point? HoverPointerPos;
 
     private static readonly Typeface LabelTypeface = new("Yu Gothic UI, Meiryo, Segoe UI");
     public JunctionPlanCanvas()
@@ -82,7 +83,9 @@ public sealed class JunctionPlanCanvas : Control
         IDisposable s7 = vm.SelectedEditorTabIndex.Subscribe(_ => InvalidateVisual());
         IDisposable s8 = vm.SelectedPathSegment.Subscribe(_ => InvalidateVisual());
         IDisposable s9 = vm.SelectedCurveSegment.Subscribe(_ => InvalidateVisual());
-        Subscriptions = Disposable.Combine(s1, s2, s3, s4, s5, s6, s7, s8, s9);
+        IDisposable s10 = vm.IsPathWiringMode.Subscribe(_ => InvalidateVisual());
+        IDisposable s11 = vm.PendingWireFromPin.Subscribe(_ => InvalidateVisual());
+        Subscriptions = Disposable.Combine(s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11);
         InvalidateVisual();
     }
 
@@ -191,7 +194,7 @@ public sealed class JunctionPlanCanvas : Control
         for (int i = 0; i < doc.Relays.Count; i++)
         {
             JunctionRelayDefinition relay = doc.Relays[i];
-            DrawPortBar(context, doc, project, relay.InputKey, relay.LayoutKey, Pose3D.FromDegrees(relay.Pose), i == selectedRelayIdx, isRelay: true, originX, originY);
+            DrawPortBar(context, vm, doc, project, relay.InputKey, relay.LayoutKey, Pose3D.FromDegrees(relay.Pose), i == selectedRelayIdx, isRelay: true, relayIndex: i, originX, originY);
         }
 
         // 5. Ports
@@ -199,7 +202,18 @@ public sealed class JunctionPlanCanvas : Control
         for (int i = 0; i < doc.Ports.Count; i++)
         {
             JunctionPortDefinition port = doc.Ports[i];
-            DrawPortBar(context, doc, project, port.Key, port.LayoutKey, Pose3D.FromDegrees(port.Pose), i == selectedPortIdx, isRelay: false, originX, originY);
+            DrawPortBar(context, vm, doc, project, port.Key, port.LayoutKey, Pose3D.FromDegrees(port.Pose), i == selectedPortIdx, isRelay: false, relayIndex: -1, originX, originY);
+        }
+
+        // 6. Rubber-band wiring preview
+        if (vm.IsPathWiringMode.Value
+            && vm.PendingWireFromPin.Value is JunctionWirePinSelection pendingStart
+            && HoverPointerPos.HasValue
+            && JunctionAnchorUtilities.TryResolvePortPinPose(doc, project.LaneLayouts, pendingStart.PortKey, pendingStart.PinIndex, out Pose3D startPinPose))
+        {
+            Point startPt = ToScreen(startPinPose.Position.X, startPinPose.Position.Z, originX, originY);
+            Pen previewPen = new(new SolidColorBrush(Color.Parse("#FFE066")), 2.0, new DashStyle(new double[] { 5, 4 }, 0));
+            context.DrawLine(previewPen, startPt, HoverPointerPos.Value);
         }
 
         DrawLabel(context, $"2D 平面図 (+X右 / +Z上)  1m/{PixelsPerMeter:0.#}px", new Point(10, 8), Brushes.Silver, 11);
@@ -291,6 +305,7 @@ public sealed class JunctionPlanCanvas : Control
 
     private void DrawPortBar(
         DrawingContext context,
+        JunctionTemplateEditorDocumentViewModel vm,
         JunctionTemplateDocument doc,
         WorldProject project,
         string labelKey,
@@ -298,6 +313,7 @@ public sealed class JunctionPlanCanvas : Control
         Pose3D portPose,
         bool isSelected,
         bool isRelay,
+        int relayIndex,
         double originX,
         double originY)
     {
@@ -333,6 +349,9 @@ public sealed class JunctionPlanCanvas : Control
         context.DrawLine(new Pen(new SolidColorBrush(barColor), isSelected ? 3.5 : 2.2), pA, pB);
         context.DrawLine(new Pen(new SolidColorBrush(barColor), 1.8), center, fwdEnd);
 
+        bool wiringMode = vm.IsPathWiringMode.Value;
+        JunctionWirePinSelection? pendingWire = vm.PendingWireFromPin.Value;
+
         for (int i = 0; i < pins.Count; i++)
         {
             (double laneX, LaneFlowDirections dir) = pins[i];
@@ -341,7 +360,35 @@ public sealed class JunctionPlanCanvas : Control
             Color pinCol = dir == LaneFlowDirections.Out
                 ? Color.Parse("#569CD6")
                 : (dir == LaneFlowDirections.In ? Color.Parse("#F48771") : Color.Parse("#B5CEA8"));
-            context.DrawEllipse(new SolidColorBrush(pinCol), new Pen(Brushes.Black, 1), pt, 4.0, 4.0);
+            double radius = wiringMode ? 5.5 : 4.0;
+            Pen stroke = new(Brushes.Black, 1.0);
+
+            if (wiringMode && pendingWire is JunctionWirePinSelection pending)
+            {
+                if (JunctionTemplateEditorDocumentViewModel.IsSamePhysicalPin(doc, project, pending, labelKey, i, relayIndex))
+                {
+                    pinCol = Color.Parse("#FFE066");
+                    radius = 7.0;
+                    stroke = new Pen(Brushes.White, 1.8);
+                }
+                else if (vm.IsPinCompatibleWithPendingStart(labelKey, i, relayIndex))
+                {
+                    pinCol = Color.Parse("#4CFF88");
+                    radius = 6.2;
+                    stroke = new Pen(Brushes.White, 1.5);
+                }
+                else
+                {
+                    pinCol = Color.FromArgb(95, pinCol.R, pinCol.G, pinCol.B);
+                    radius = 4.2;
+                }
+            }
+
+            context.DrawEllipse(new SolidColorBrush(pinCol), stroke, pt, radius, radius);
+            if (wiringMode)
+            {
+                DrawLabel(context, i.ToString(CultureInfo.InvariantCulture), new Point(pt.X + 6, pt.Y - 11), Brushes.LightGray, 9.5);
+            }
         }
 
         DrawLabel(context, labelKey, new Point(center.X + 6, center.Y + 4), Brushes.White, 11);
@@ -379,6 +426,25 @@ public sealed class JunctionPlanCanvas : Control
         }
 
         (double originX, double originY) = GetScreenOrigin();
+
+        if (vm.IsPathWiringMode.Value)
+        {
+            if (TryHitTestAnyPin(pos, doc, project, originX, originY, 12.0, out string hitPortKey, out int hitPinIndex, out int hitRelayIndex))
+            {
+                vm.HandleWiringPinClick(hitPortKey, hitPinIndex, hitRelayIndex);
+                InvalidateVisual();
+                return;
+            }
+
+            if (vm.PendingWireFromPin.Value is not null)
+            {
+                vm.CancelPendingWireStart();
+                InvalidateVisual();
+                return;
+            }
+
+            return;
+        }
 
         // Priority 1: waypoints on the currently active/highlighted path or curve
         if (vm.SelectedEditorTabIndex.Value == JunctionTemplateEditorDocumentViewModel.PathEditorTabIndex
@@ -510,6 +576,7 @@ public sealed class JunctionPlanCanvas : Control
         Point pos = e.GetPosition(this);
         Avalonia.Vector delta = pos - LastPointerPos;
         LastPointerPos = pos;
+        HoverPointerPos = pos;
 
         if (IsPanning)
         {
@@ -522,6 +589,11 @@ public sealed class JunctionPlanCanvas : Control
         if (DataContext is not JunctionTemplateEditorDocumentViewModel vm)
         {
             return;
+        }
+
+        if (vm.IsPathWiringMode.Value && vm.PendingWireFromPin.Value is not null)
+        {
+            InvalidateVisual();
         }
 
         if (0 <= DraggedPortIndex
@@ -565,6 +637,73 @@ public sealed class JunctionPlanCanvas : Control
         DraggedCurveIndex = -1;
         DraggedCurveSegmentIndex = -1;
         e.Pointer.Capture(null);
+    }
+
+    protected override void OnPointerExited(PointerEventArgs e)
+    {
+        base.OnPointerExited(e);
+        if (HoverPointerPos.HasValue)
+        {
+            HoverPointerPos = null;
+            InvalidateVisual();
+        }
+    }
+
+    private bool TryHitTestAnyPin(
+        Point pos,
+        JunctionTemplateDocument doc,
+        WorldProject project,
+        double originX,
+        double originY,
+        double maxRadiusPx,
+        out string portKey,
+        out int pinIndex,
+        out int relayIndex)
+    {
+        string bestPortKey = string.Empty;
+        int bestPinIndex = -1;
+        int bestRelayIndex = -1;
+        double bestDist = maxRadiusPx;
+
+        for (int i = 0; i < doc.Ports.Count; i++)
+        {
+            JunctionPortDefinition port = doc.Ports[i];
+            TestPortPins(port.Key, port.LayoutKey, Pose3D.FromDegrees(port.Pose), -1);
+        }
+
+        for (int i = 0; i < doc.Relays.Count; i++)
+        {
+            JunctionRelayDefinition relay = doc.Relays[i];
+            TestPortPins(relay.InputKey, relay.LayoutKey, Pose3D.FromDegrees(relay.Pose), i);
+        }
+
+        portKey = bestPortKey;
+        pinIndex = bestPinIndex;
+        relayIndex = bestRelayIndex;
+        return 0 <= bestPinIndex;
+
+        void TestPortPins(string candidateKey, string layoutKey, Pose3D portPose, int candidateRelayIdx)
+        {
+            if (!project.LaneLayouts.TryGetValue(layoutKey, out LaneLayoutDocument? layout) || layout.Lanes.Count == 0)
+            {
+                return;
+            }
+
+            Vector3 right = Vector3.Transform(Vector3.UnitX, portPose.Orientation);
+            for (int p = 0; p < layout.Lanes.Count; p++)
+            {
+                Vector3 pinPos = portPose.Position + right * layout.Lanes[p].X;
+                Point screenPt = ToScreen(pinPos.X, pinPos.Z, originX, originY);
+                double d = Distance(pos, screenPt);
+                if (d <= bestDist)
+                {
+                    bestDist = d;
+                    bestPortKey = candidateKey;
+                    bestPinIndex = p;
+                    bestRelayIndex = candidateRelayIdx;
+                }
+            }
+        }
     }
 
     private bool TryHitTestSegmentsWaypoint(

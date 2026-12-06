@@ -5,6 +5,7 @@ using System.Linq;
 using R3;
 using TransportX.WorldEditor.Core.Commands;
 using TransportX.WorldEditor.Core.Models;
+using TransportX.WorldEditor.Core.Models.Network;
 using TransportX.WorldEditor.Core.Models.Primitives;
 using TransportX.WorldEditor.Core.Models.Templates;
 using TransportX.WorldEditor.Core.Validation;
@@ -194,6 +195,339 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel
                 draft.Paths.Add(created);
             });
         SelectPathIndex(Paths.Count - 1);
+    }
+
+    public void CancelPendingWireStart()
+    {
+        PendingWireFromPin.Value = null;
+        PathWiringStatusText.Value = "結線モード: 始点ピンをクリックしてください";
+    }
+
+    public bool IsPinCompatibleWithPendingStart(string portKey, int pinIndex, int relayIndex = -1)
+    {
+        if (PendingWireFromPin.Value is not JunctionWirePinSelection pendingStart)
+        {
+            return false;
+        }
+
+        WorldProject? project = GetProject();
+        JunctionTemplateDocument? doc = GetDocument();
+        if (project is null || doc is null)
+        {
+            return false;
+        }
+
+        return TryResolveWirePair(
+            doc,
+            project,
+            pendingStart,
+            portKey,
+            pinIndex,
+            relayIndex,
+            out _,
+            out _,
+            out _,
+            out _);
+    }
+
+    public bool HandleWiringPinClick(string portKey, int pinIndex, int relayIndex = -1)
+    {
+        WorldProject? project = GetProject();
+        JunctionTemplateDocument? doc = GetDocument();
+        if (project is null || doc is null)
+        {
+            return false;
+        }
+
+        if (PendingWireFromPin.Value is null)
+        {
+            string resolvedKey = portKey;
+            int resolvedPin = pinIndex;
+            if (!TryGetPinDirection(doc, project, resolvedKey, resolvedPin, out LaneFlowDirections resolvedDir))
+            {
+                return false;
+            }
+
+            if (0 <= relayIndex && relayIndex < doc.Relays.Count
+                && TryNormalizeRelayInputPinIndex(doc, project, portKey, pinIndex, relayIndex, out int inputPin))
+            {
+                if (TryGetRelayCandidate(doc, project, relayIndex, inputPin, useOutputSide: false, out string inKey, out int inIdx, out LaneFlowDirections inDir)
+                    && inDir is LaneFlowDirections.Out or LaneFlowDirections.InOut)
+                {
+                    resolvedKey = inKey;
+                    resolvedPin = inIdx;
+                    resolvedDir = inDir;
+                }
+                else if (TryGetRelayCandidate(doc, project, relayIndex, inputPin, useOutputSide: true, out string outKey, out int outIdx, out LaneFlowDirections outDir)
+                    && outDir is LaneFlowDirections.Out or LaneFlowDirections.InOut)
+                {
+                    resolvedKey = outKey;
+                    resolvedPin = outIdx;
+                    resolvedDir = outDir;
+                }
+            }
+
+            PendingWireFromPin.Value = new JunctionWirePinSelection(resolvedKey, resolvedPin, resolvedDir, relayIndex);
+            PathWiringStatusText.Value = $"結線モード: 始点 {resolvedKey}[{resolvedPin}] → 終点ピンをクリック";
+            return true;
+        }
+
+        JunctionWirePinSelection pendingStart = PendingWireFromPin.Value.Value;
+        if (IsSamePhysicalPin(doc, project, pendingStart, portKey, pinIndex, relayIndex))
+        {
+            CancelPendingWireStart();
+            return false;
+        }
+
+        if (!TryResolveWirePair(
+            doc,
+            project,
+            pendingStart,
+            portKey,
+            pinIndex,
+            relayIndex,
+            out string fromPort,
+            out int fromPin,
+            out string toPort,
+            out int toPin))
+        {
+            Workspace.LastStatusMessage.Value = "始点ピンと終点ピンの進行方向が一致しないため結線できません。";
+            return false;
+        }
+
+        AddPathBetweenPins(fromPort, fromPin, toPort, toPin);
+        CancelPendingWireStart();
+        return true;
+    }
+
+    internal static bool IsSamePhysicalPin(
+        JunctionTemplateDocument doc,
+        WorldProject project,
+        JunctionWirePinSelection pendingStart,
+        string portKey,
+        int pinIndex,
+        int relayIndex)
+    {
+        if (0 <= relayIndex && pendingStart.RelayIndex == relayIndex)
+        {
+            if (TryNormalizeRelayInputPinIndex(doc, project, pendingStart.PortKey, pendingStart.PinIndex, relayIndex, out int startInputPin)
+                && TryNormalizeRelayInputPinIndex(doc, project, portKey, pinIndex, relayIndex, out int clickedInputPin))
+            {
+                return startInputPin == clickedInputPin;
+            }
+        }
+
+        return string.Equals(pendingStart.PortKey, portKey, StringComparison.Ordinal)
+            && pendingStart.PinIndex == pinIndex;
+    }
+
+    private void AddPathBetweenPins(string fromPortKey, int fromPinIndex, string toPortKey, int toPinIndex)
+    {
+        JunctionTemplateDocument? doc = GetDocument();
+        if (doc is null)
+        {
+            return;
+        }
+
+        string newKey = GenerateUniqueKey($"{fromPortKey}_{toPortKey}", doc.Paths.Select(p => p.Key));
+        Workspace.MutateJunctionTemplate(
+            TemplateKey,
+            $"パス '{newKey}' を追加",
+            draft =>
+            {
+                JunctionPathTemplateModel created = new()
+                {
+                    Key = newKey,
+                    FromPortKey = fromPortKey,
+                    FromPinIndex = fromPinIndex,
+                    ToPortKey = toPortKey,
+                    ToPinIndex = toPinIndex,
+                };
+                created.Segments.Add(new JunctionCurveSegment(JunctionCurveSegmentKind.BezierToEnd, PoseDegreesModel.Identity, 0.5));
+                draft.Paths.Add(created);
+            });
+        SelectPathIndex(Paths.Count - 1);
+    }
+
+    private static bool TryResolveWirePair(
+        JunctionTemplateDocument doc,
+        WorldProject project,
+        JunctionWirePinSelection pendingStart,
+        string clickedPortKey,
+        int clickedPinIndex,
+        int clickedRelayIndex,
+        out string fromPortKey,
+        out int fromPinIndex,
+        out string toPortKey,
+        out int toPinIndex)
+    {
+        fromPortKey = string.Empty;
+        fromPinIndex = 0;
+        toPortKey = string.Empty;
+        toPinIndex = 0;
+
+        if (IsSamePhysicalPin(doc, project, pendingStart, clickedPortKey, clickedPinIndex, clickedRelayIndex))
+        {
+            return false;
+        }
+
+        List<(string Key, int Pin, LaneFlowDirections Dir)> fromCandidates = new()
+        {
+            (pendingStart.PortKey, pendingStart.PinIndex, pendingStart.Directions),
+        };
+        if (0 <= pendingStart.RelayIndex
+            && pendingStart.RelayIndex < doc.Relays.Count
+            && TryNormalizeRelayInputPinIndex(doc, project, pendingStart.PortKey, pendingStart.PinIndex, pendingStart.RelayIndex, out int startInputPin))
+        {
+            bool startIsOutput = string.Equals(pendingStart.PortKey, doc.Relays[pendingStart.RelayIndex].OutputKey, StringComparison.Ordinal);
+            if (TryGetRelayCandidate(doc, project, pendingStart.RelayIndex, startInputPin, !startIsOutput, out string altFromKey, out int altFromPin, out LaneFlowDirections altFromDir))
+            {
+                fromCandidates.Add((altFromKey, altFromPin, altFromDir));
+            }
+        }
+
+        List<(string Key, int Pin, LaneFlowDirections Dir)> toCandidates = new();
+        if (0 <= clickedRelayIndex
+            && clickedRelayIndex < doc.Relays.Count
+            && TryNormalizeRelayInputPinIndex(doc, project, clickedPortKey, clickedPinIndex, clickedRelayIndex, out int clickedInputPin))
+        {
+            if (TryGetRelayCandidate(doc, project, clickedRelayIndex, clickedInputPin, useOutputSide: false, out string inKey, out int inPin, out LaneFlowDirections inDir))
+            {
+                toCandidates.Add((inKey, inPin, inDir));
+            }
+
+            if (TryGetRelayCandidate(doc, project, clickedRelayIndex, clickedInputPin, useOutputSide: true, out string outKey, out int outPin, out LaneFlowDirections outDir))
+            {
+                toCandidates.Add((outKey, outPin, outDir));
+            }
+        }
+        else if (TryGetPinDirection(doc, project, clickedPortKey, clickedPinIndex, out LaneFlowDirections clickedDir))
+        {
+            toCandidates.Add((clickedPortKey, clickedPinIndex, clickedDir));
+        }
+
+        foreach ((string fKey, int fPin, LaneFlowDirections fDir) in fromCandidates)
+        {
+            LaneFlowDirections expectedToDir = LaneDefinition.ReverseDirection(fDir);
+            foreach ((string tKey, int tPin, LaneFlowDirections tDir) in toCandidates)
+            {
+                if (expectedToDir == tDir)
+                {
+                    fromPortKey = fKey;
+                    fromPinIndex = fPin;
+                    toPortKey = tKey;
+                    toPinIndex = tPin;
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static bool TryGetPinDirection(
+        JunctionTemplateDocument doc,
+        WorldProject project,
+        string portKey,
+        int pinIndex,
+        out LaneFlowDirections direction)
+    {
+        if (JunctionAnchorUtilities.TryGetPortDefinition(doc, project.LaneLayouts, portKey, out LaneLayoutDocument? layout, out _)
+            && layout is not null
+            && 0 <= pinIndex
+            && pinIndex < layout.Lanes.Count)
+        {
+            direction = layout.Lanes[pinIndex].Directions;
+            return true;
+        }
+
+        direction = default;
+        return false;
+    }
+
+    private static bool TryNormalizeRelayInputPinIndex(
+        JunctionTemplateDocument doc,
+        WorldProject project,
+        string portKey,
+        int pinIndex,
+        int relayIndex,
+        out int inputSidePinIndex)
+    {
+        inputSidePinIndex = -1;
+        if (relayIndex < 0 || doc.Relays.Count <= relayIndex)
+        {
+            return false;
+        }
+
+        JunctionRelayDefinition relay = doc.Relays[relayIndex];
+        if (!project.LaneLayouts.TryGetValue(relay.LayoutKey, out LaneLayoutDocument? baseLayout))
+        {
+            return false;
+        }
+
+        if (string.Equals(portKey, relay.InputKey, StringComparison.Ordinal))
+        {
+            if (0 <= pinIndex && pinIndex < baseLayout.Lanes.Count)
+            {
+                inputSidePinIndex = pinIndex;
+                return true;
+            }
+
+            return false;
+        }
+
+        if (string.Equals(portKey, relay.OutputKey, StringComparison.Ordinal))
+        {
+            int flipped = baseLayout.Lanes.Count - 1 - pinIndex;
+            if (0 <= flipped && flipped < baseLayout.Lanes.Count)
+            {
+                inputSidePinIndex = flipped;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool TryGetRelayCandidate(
+        JunctionTemplateDocument doc,
+        WorldProject project,
+        int relayIndex,
+        int inputSidePinIndex,
+        bool useOutputSide,
+        out string key,
+        out int pinIndex,
+        out LaneFlowDirections direction)
+    {
+        key = string.Empty;
+        pinIndex = 0;
+        direction = default;
+
+        if (relayIndex < 0 || doc.Relays.Count <= relayIndex)
+        {
+            return false;
+        }
+
+        JunctionRelayDefinition relay = doc.Relays[relayIndex];
+        if (!project.LaneLayouts.TryGetValue(relay.LayoutKey, out LaneLayoutDocument? baseLayout)
+            || inputSidePinIndex < 0
+            || baseLayout.Lanes.Count <= inputSidePinIndex)
+        {
+            return false;
+        }
+
+        if (!useOutputSide)
+        {
+            key = relay.InputKey;
+            pinIndex = inputSidePinIndex;
+            direction = baseLayout.Lanes[inputSidePinIndex].Directions;
+            return true;
+        }
+
+        key = relay.OutputKey;
+        pinIndex = baseLayout.Lanes.Count - 1 - inputSidePinIndex;
+        direction = LaneDefinition.ReverseDirection(baseLayout.Lanes[inputSidePinIndex].Directions);
+        return true;
     }
 
     private void RemoveSelectedPath()

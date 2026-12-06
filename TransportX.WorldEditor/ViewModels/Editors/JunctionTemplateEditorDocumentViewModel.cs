@@ -42,10 +42,16 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel : EditorDocu
     public BindableReactiveProperty<int> SelectedEditorTabIndex { get; }
     public BindableReactiveProperty<bool> Is3DPreviewMode { get; }
     public BindableReactiveProperty<bool> Show3DNetworkOverlay { get; }
+    public BindableReactiveProperty<bool> IsPathWiringMode { get; }
+    public BindableReactiveProperty<bool> ShowNormal2DHint { get; }
+    public BindableReactiveProperty<bool> ShowWiring2DHint { get; }
+    public BindableReactiveProperty<string> PathWiringStatusText { get; }
+    public BindableReactiveProperty<JunctionWirePinSelection?> PendingWireFromPin { get; }
 
     public ReactiveCommand<Unit> SwitchTo2DPreviewCommand { get; }
     public ReactiveCommand<Unit> SwitchTo3DPreviewCommand { get; }
     public ReactiveCommand<Unit> Reset3DPreviewCameraCommand { get; }
+    public ReactiveCommand<Unit> CancelPathWiringCommand { get; }
     public event Action? Reset3DCameraRequested;
 
     public ObservableCollection<string> AvailableLaneLayoutKeys { get; } = new();
@@ -334,10 +340,55 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel : EditorDocu
         SelectedEditorTabIndex = new BindableReactiveProperty<int>(0).AddTo(Disposables);
         Is3DPreviewMode = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
         Show3DNetworkOverlay = new BindableReactiveProperty<bool>(true).AddTo(Disposables);
+        IsPathWiringMode = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
+        ShowNormal2DHint = new BindableReactiveProperty<bool>(true).AddTo(Disposables);
+        ShowWiring2DHint = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
+        PathWiringStatusText = new BindableReactiveProperty<string>("結線モード: 始点ピンをクリックしてください").AddTo(Disposables);
+        PendingWireFromPin = new BindableReactiveProperty<JunctionWirePinSelection?>(null).AddTo(Disposables);
 
         SwitchTo2DPreviewCommand = new ReactiveCommand<Unit>(_ => Is3DPreviewMode.Value = false).AddTo(Disposables);
         SwitchTo3DPreviewCommand = new ReactiveCommand<Unit>(_ => Is3DPreviewMode.Value = true).AddTo(Disposables);
         Reset3DPreviewCameraCommand = new ReactiveCommand<Unit>(_ => Reset3DCameraRequested?.Invoke()).AddTo(Disposables);
+        CancelPathWiringCommand = new ReactiveCommand<Unit>(_ =>
+        {
+            PendingWireFromPin.Value = null;
+            IsPathWiringMode.Value = false;
+        }).AddTo(Disposables);
+
+        IsPathWiringMode.Skip(1).Subscribe(enabled =>
+        {
+            if (enabled)
+            {
+                Is3DPreviewMode.Value = false;
+                SelectedEditorTabIndex.Value = PathEditorTabIndex;
+                PendingWireFromPin.Value = null;
+                PathWiringStatusText.Value = "結線モード: 始点ピンをクリックしてください";
+            }
+            else
+            {
+                PendingWireFromPin.Value = null;
+            }
+
+            Update2DHintFlags();
+        }).AddTo(Disposables);
+
+        Is3DPreviewMode.Skip(1).Subscribe(is3D =>
+        {
+            if (is3D && IsPathWiringMode.Value)
+            {
+                IsPathWiringMode.Value = false;
+            }
+
+            Update2DHintFlags();
+        }).AddTo(Disposables);
+
+        SelectedEditorTabIndex.Skip(1).Subscribe(tabIndex =>
+        {
+            if (tabIndex != PathEditorTabIndex && IsPathWiringMode.Value)
+            {
+                IsPathWiringMode.Value = false;
+            }
+        }).AddTo(Disposables);
 
         SelectedPort = new BindableReactiveProperty<JunctionPortRow?>(null).AddTo(Disposables);
         HasSelectedPort = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
@@ -685,6 +736,13 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel : EditorDocu
         {
             SelectedCurve.Value = Curves[index];
         }
+    }
+
+    private void Update2DHintFlags()
+    {
+        bool is2D = !Is3DPreviewMode.Value;
+        ShowNormal2DHint.Value = is2D && !IsPathWiringMode.Value;
+        ShowWiring2DHint.Value = is2D && IsPathWiringMode.Value;
     }
 
     public void SelectPathSegment(int pathIndex, int segmentIndex)
