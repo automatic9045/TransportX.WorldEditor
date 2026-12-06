@@ -484,10 +484,10 @@ public sealed partial class TimelineToolViewModel : Tool, IDisposable
                 : $"{spline.Key} [{spline.Id}] (Tpl:{spline.TemplateKey ?? "なし"}, L={totalLength:0.##}m)";
 
             List<string> nextCsKeys = project.CollectCrossSectionKeys();
-            ObservableCollectionSync.SyncStrings(AvailableCrossSectionKeys, nextCsKeys);
+            ObservableCollectionSync.SyncStrings(AvailableCrossSectionKeys, nextCsKeys, deferOnUiThread: IsCommitting);
 
             List<string> nextModelKeys = project.CollectModelKeys();
-            ObservableCollectionSync.SyncStrings(AvailableModelKeys, nextModelKeys);
+            ObservableCollectionSync.SyncStrings(AvailableModelKeys, nextModelKeys, deferOnUiThread: IsCommitting);
 
             IReadOnlyList<ResolvedAnchorInfo> resolvedAnchors = SplineAnchorUtilities.CollectSplineAnchors(spline);
             AvailableAnchors.Clear();
@@ -504,7 +504,7 @@ public sealed partial class TimelineToolViewModel : Tool, IDisposable
                 anchorMap[info.AnchorId] = info.ResolvedS;
             }
 
-            ObservableCollectionSync.SyncStrings(AvailableAnchorNames, nextAnchorNames);
+            ObservableCollectionSync.SyncStrings(AvailableAnchorNames, nextAnchorNames, deferOnUiThread: IsCommitting);
             List<SplineTimelineBlockItem> nextBlocks = new();
 
             // Track 1: Curves
@@ -829,7 +829,7 @@ public sealed partial class TimelineToolViewModel : Tool, IDisposable
             nextChoices.Add(dist.AnchorId);
         }
 
-        ObservableCollectionSync.SyncStrings(anchorChoices, nextChoices);
+        ObservableCollectionSync.SyncStrings(anchorChoices, nextChoices, deferOnUiThread: IsCommitting);
 
         if (isFrom)
         {
@@ -878,7 +878,7 @@ public sealed partial class TimelineToolViewModel : Tool, IDisposable
         double offset = (double)(FromOffset.Value ?? 0m);
         if (FromModeIndex.Value == 1 && !string.IsNullOrWhiteSpace(FromAnchorId.Value))
         {
-            return AnchoredDistance.RelativeTo(FromAnchorId.Value.Trim(), offset);
+            return AnchoredDistance.RelativeTo((FromAnchorId.Value ?? string.Empty).Trim(), offset);
         }
 
         return AnchoredDistance.Absolute(offset);
@@ -889,7 +889,7 @@ public sealed partial class TimelineToolViewModel : Tool, IDisposable
         double offset = (double)(ToOffset.Value ?? 0m);
         if (ToModeIndex.Value == 1 && !string.IsNullOrWhiteSpace(ToAnchorId.Value))
         {
-            return AnchoredDistance.RelativeTo(ToAnchorId.Value.Trim(), offset);
+            return AnchoredDistance.RelativeTo((ToAnchorId.Value ?? string.Empty).Trim(), offset);
         }
 
         return AnchoredDistance.Absolute(offset);

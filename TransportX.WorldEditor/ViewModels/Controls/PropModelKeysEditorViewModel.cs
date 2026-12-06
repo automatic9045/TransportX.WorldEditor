@@ -187,9 +187,15 @@ public sealed class PropModelKeysEditorViewModel : IDisposable
             return;
         }
 
-        List<string> next = [.. CurrentKeys];
-        next[index] = newModelKey;
-        ApplyNextKeys(next);
+        CurrentKeys[index] = newModelKey;
+        OnCommitKeys(CurrentKeys);
+        ObservableCollectionSync.RunDeferredOnUiThreadIfActive(() =>
+        {
+            if (!IsDisposed)
+            {
+                RebuildSlotRows();
+            }
+        });
     }
 
     private void MoveSlot(int index, int delta)

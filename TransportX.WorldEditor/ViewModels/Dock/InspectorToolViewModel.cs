@@ -43,6 +43,7 @@ public sealed partial class InspectorToolViewModel : Tool, IDisposable
     private bool IsSyncingBackground;
     private bool IsSyncingJunction;
     private bool IsCommittingProp;
+    private bool IsCommittingBackground;
     private bool IsCommittingSpline;
     private bool IsCommittingJunction;
 
@@ -527,10 +528,18 @@ public sealed partial class InspectorToolViewModel : Tool, IDisposable
         }
 
         string? propId = Workspace.SelectedPropId.Value;
-        string modelKey = SelectedPropModelKey.Value;
+        string? modelKey = SelectedPropModelKey.Value;
         if (!string.IsNullOrEmpty(propId) && !string.IsNullOrWhiteSpace(modelKey))
         {
-            Workspace.SetPropModelKey(propId, modelKey);
+            IsCommittingProp = true;
+            try
+            {
+                Workspace.SetPropModelKey(propId, modelKey.Trim());
+            }
+            finally
+            {
+                IsCommittingProp = false;
+            }
         }
     }
 
@@ -581,10 +590,18 @@ public sealed partial class InspectorToolViewModel : Tool, IDisposable
         }
 
         int bgIdx = Workspace.SelectedBackgroundModelIndex.Value;
-        string modelKey = SelectedBackgroundModelKey.Value;
+        string? modelKey = SelectedBackgroundModelKey.Value;
         if (0 <= bgIdx && !string.IsNullOrWhiteSpace(modelKey))
         {
-            Workspace.SetBackgroundModelKey(bgIdx, modelKey);
+            IsCommittingBackground = true;
+            try
+            {
+                Workspace.SetBackgroundModelKey(bgIdx, modelKey.Trim());
+            }
+            finally
+            {
+                IsCommittingBackground = false;
+            }
         }
     }
 
@@ -654,10 +671,10 @@ public sealed partial class InspectorToolViewModel : Tool, IDisposable
 
             List<string> nextCrossSections = project.CollectCrossSectionKeys();
 
-            ObservableCollectionSync.SyncStrings(AvailableModelKeys, nextModelKeys);
-            ObservableCollectionSync.SyncStrings(AvailableSplineTemplateKeys, nextTemplateKeys);
-            ObservableCollectionSync.SyncStrings(AvailableJunctionTemplateKeys, nextJunctionTemplateKeys);
-            ObservableCollectionSync.SyncStrings(AvailableCrossSectionKeys, nextCrossSections);
+            ObservableCollectionSync.SyncStrings(AvailableModelKeys, nextModelKeys, deferOnUiThread: IsCommittingProp || IsCommittingBackground);
+            ObservableCollectionSync.SyncStrings(AvailableSplineTemplateKeys, nextTemplateKeys, deferOnUiThread: IsCommittingSpline);
+            ObservableCollectionSync.SyncStrings(AvailableJunctionTemplateKeys, nextJunctionTemplateKeys, deferOnUiThread: IsCommittingJunction);
+            ObservableCollectionSync.SyncStrings(AvailableCrossSectionKeys, nextCrossSections, deferOnUiThread: IsCommittingSpline || IsCommittingJunction);
 
             if (string.IsNullOrWhiteSpace(NewCurveExtrusionSectionKey.Value) && 0 < AvailableCrossSectionKeys.Count)
             {
@@ -743,8 +760,11 @@ public sealed partial class InspectorToolViewModel : Tool, IDisposable
             HasSelectedBackground.Value = true;
             UpdateHasAnySelection();
             SelectedBackgroundIndexText.Value = $"#{bgIdx}";
-            SelectedBackgroundModelKey.Value = string.Empty;
-            SelectedBackgroundModelKey.Value = key;
+            if (!IsCommittingBackground)
+            {
+                SelectedBackgroundModelKey.Value = string.Empty;
+                SelectedBackgroundModelKey.Value = key;
+            }
         }
         finally
         {
@@ -786,8 +806,11 @@ public sealed partial class InspectorToolViewModel : Tool, IDisposable
             }
 
             SelectedPropIdText.Value = prop.Id;
-            SelectedPropModelKey.Value = string.Empty;
-            SelectedPropModelKey.Value = prop.ModelKey;
+            if (!IsCommittingProp)
+            {
+                SelectedPropModelKey.Value = string.Empty;
+                SelectedPropModelKey.Value = prop.ModelKey;
+            }
             PropChunkX.Value = prop.Chunk.X;
             PropChunkZ.Value = prop.Chunk.Z;
             PropLocalX.Value = (decimal)double.Round(prop.Pose.X, 3);

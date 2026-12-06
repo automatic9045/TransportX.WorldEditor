@@ -370,9 +370,9 @@ public sealed class SplineTemplateEditorDocumentViewModel : EditorDocumentBase
 
             List<string> nextModelKeys = project.CollectModelKeys();
 
-            ObservableCollectionSync.SyncStrings(AvailableLaneLayoutKeys, nextLaneKeys);
-            ObservableCollectionSync.SyncStrings(AvailableCrossSectionKeys, nextCsKeys);
-            ObservableCollectionSync.SyncStrings(AvailableModelKeys, nextModelKeys);
+            ObservableCollectionSync.SyncStrings(AvailableLaneLayoutKeys, nextLaneKeys, deferOnUiThread: IsCommitting);
+            ObservableCollectionSync.SyncStrings(AvailableCrossSectionKeys, nextCsKeys, deferOnUiThread: IsCommitting);
+            ObservableCollectionSync.SyncStrings(AvailableModelKeys, nextModelKeys, deferOnUiThread: IsCommitting);
 
             bool isProtected = project.IsProtected(doc.RelativePath);
             RelativePath.Value = doc.RelativePath;
@@ -541,6 +541,11 @@ public sealed class SplineTemplateEditorDocumentViewModel : EditorDocumentBase
 
     private void CommitOutletLayoutKey()
     {
+        if (OutletLayoutKey.Value is null)
+        {
+            return;
+        }
+
         string layoutKey = OutletLayoutKey.Value.Trim();
         IsCommitting = true;
         try
@@ -663,7 +668,7 @@ public sealed class SplineTemplateEditorDocumentViewModel : EditorDocumentBase
     private void CommitSelectedExtrusion()
     {
         SplineTemplateExtrusionRow? row = SelectedExtrusion.Value;
-        if (row is null)
+        if (row is null || ExtCrossSectionKey.Value is null)
         {
             return;
         }

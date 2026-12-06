@@ -243,6 +243,11 @@ public sealed class LaneLayoutEditorDocumentViewModel : EditorDocumentBase
             return;
         }
 
+        if (AllowedTrafficKey.Value is null)
+        {
+            return;
+        }
+
         int idx = selected.Index;
         LaneDefinition removed = doc.Lanes[idx];
         WorldFileTarget target = new(WorldFileKind.LaneLayoutXml, WorldProject.NormalizeRelativePath(doc.RelativePath));
@@ -296,6 +301,11 @@ public sealed class LaneLayoutEditorDocumentViewModel : EditorDocumentBase
         LaneLayoutDocument? doc = GetDocument();
         LaneRowViewModel? selected = SelectedLane.Value;
         if (doc is null || doc.IsOppositionDerived || selected is null || selected.Index < 0 || doc.Lanes.Count <= selected.Index)
+        {
+            return;
+        }
+
+        if (AllowedTrafficKey.Value is null)
         {
             return;
         }
@@ -383,14 +393,7 @@ public sealed class LaneLayoutEditorDocumentViewModel : EditorDocumentBase
         IsSyncing = true;
         try
         {
-            if (!AvailableTrafficKeys.SequenceEqual(newTrafficKeys, StringComparer.Ordinal))
-            {
-                AvailableTrafficKeys.Clear();
-                foreach (string key in newTrafficKeys)
-                {
-                    AvailableTrafficKeys.Add(key);
-                }
-            }
+            ObservableCollectionSync.SyncStrings(AvailableTrafficKeys, newTrafficKeys, deferOnUiThread: IsCommitting);
 
             if (doc is not null)
             {

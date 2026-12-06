@@ -34,7 +34,7 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel
                 HasSelectedCurve.Value = false;
                 CurveSegments.Clear();
                 CurveRules.Clear();
-                ObservableCollectionSync.SyncStrings(AvailableCurveAnchorOptions, new List<string> { AbsoluteAnchorOption });
+                ObservableCollectionSync.SyncStrings(AvailableCurveAnchorOptions, new List<string> { AbsoluteAnchorOption }, deferOnUiThread: IsCommitting);
                 SyncCurveSegmentInspector();
                 return;
             }
@@ -64,7 +64,7 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel
                 }
             }
 
-            ObservableCollectionSync.SyncStrings(AvailableCurveAnchorOptions, anchorOpts);
+            ObservableCollectionSync.SyncStrings(AvailableCurveAnchorOptions, anchorOpts, deferOnUiThread: IsCommitting);
 
             CurveSegments.Clear();
             for (int i = 0; i < curve.Segments.Count; i++)
@@ -174,7 +174,7 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel
             return;
         }
 
-        string key = CurveKey.Value.Trim();
+        string key = (CurveKey.Value ?? string.Empty).Trim();
         if (string.IsNullOrEmpty(key))
         {
             return;

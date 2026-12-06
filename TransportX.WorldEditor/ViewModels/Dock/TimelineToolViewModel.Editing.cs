@@ -295,6 +295,11 @@ public sealed partial class TimelineToolViewModel
 
             case SplineTimelineTrackKind.Extrusions:
             {
+                if (ExtCrossSectionKey.Value is null)
+                {
+                    return;
+                }
+
                 CurveExtrusionPlacementRule updated = new()
                 {
                     Key = string.IsNullOrWhiteSpace(ExtRuleKey.Value) ? null : ExtRuleKey.Value.Trim(),
@@ -652,7 +657,7 @@ public sealed partial class TimelineToolViewModel
             nextKeys.Add(currentKey);
         }
 
-        ObservableCollectionSync.SyncStrings(AvailableSkipKeys, nextKeys);
+        ObservableCollectionSync.SyncStrings(AvailableSkipKeys, nextKeys, deferOnUiThread: IsCommitting);
     }
 
     private List<string> CollectCandidateSkipKeys(SplinePlacementNode spline, bool isProp)

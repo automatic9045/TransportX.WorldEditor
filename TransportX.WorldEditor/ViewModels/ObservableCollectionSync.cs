@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Runtime.CompilerServices;
+using Avalonia;
+using Avalonia.Threading;
 
 namespace TransportX.WorldEditor.ViewModels;
 
@@ -11,11 +14,59 @@ namespace TransportX.WorldEditor.ViewModels;
 /// </summary>
 internal static class ObservableCollectionSync
 {
-    public static void SyncStrings(ObservableCollection<string> target, IReadOnlyList<string> next)
+    private sealed class SyncVersionBox
+    {
+        public int Version;
+    }
+
+    private static readonly ConditionalWeakTable<ObservableCollection<string>, SyncVersionBox> Versions = new();
+
+    public static void SyncStrings(ObservableCollection<string> target, IReadOnlyList<string> next, bool deferOnUiThread = false)
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(next);
 
+        SyncVersionBox box = Versions.GetOrCreateValue(target);
+        int myVersion = ++box.Version;
+
+        if (target.SequenceEqual(next, StringComparer.Ordinal))
+        {
+            return;
+        }
+
+        if (deferOnUiThread && Application.Current is not null && Dispatcher.UIThread.CheckAccess())
+        {
+            List<string> snapshot = [.. next];
+            Dispatcher.UIThread.Post(
+                () =>
+                {
+                    if (Versions.TryGetValue(target, out SyncVersionBox? currentBox) && currentBox.Version == myVersion)
+                    {
+                        SyncStringsImmediate(target, snapshot);
+                    }
+                },
+                DispatcherPriority.Background);
+            return;
+        }
+
+        SyncStringsImmediate(target, next);
+    }
+
+    public static void RunDeferredOnUiThreadIfActive(Action action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+
+        if (Application.Current is not null && Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(action, DispatcherPriority.Background);
+            return;
+        }
+
+        action();
+    }
+
+    private static void SyncStringsImmediate(ObservableCollection<string> target, IReadOnlyList<string> next)
+    {
         if (target.SequenceEqual(next, StringComparer.Ordinal))
         {
             return;

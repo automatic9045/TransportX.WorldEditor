@@ -555,9 +555,9 @@ public sealed partial class CrossSectionEditorDocumentViewModel : EditorDocument
         IsSyncing = true;
         try
         {
-            ObservableCollectionSync.SyncStrings(AvailableVertexKeys, nextVertexKeys);
-            ObservableCollectionSync.SyncStrings(AvailableMaterialNames, nextMaterialNames);
-            ObservableCollectionSync.SyncStrings(AvailableColliderMaterialOptions, nextColliderOptions);
+            ObservableCollectionSync.SyncStrings(AvailableVertexKeys, nextVertexKeys, deferOnUiThread: IsCommitting);
+            ObservableCollectionSync.SyncStrings(AvailableMaterialNames, nextMaterialNames, deferOnUiThread: IsCommitting);
+            ObservableCollectionSync.SyncStrings(AvailableColliderMaterialOptions, nextColliderOptions, deferOnUiThread: IsCommitting);
 
             if (doc is null)
             {

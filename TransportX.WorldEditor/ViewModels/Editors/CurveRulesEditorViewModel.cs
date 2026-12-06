@@ -488,7 +488,7 @@ public sealed class CurveRulesEditorViewModel : IDisposable
     {
         OwnerContext? owner = GetSelectedOwner();
         JunctionRuleExtrusionRow? eRow = SelectedExtrusion.Value;
-        if (!owner.HasValue || eRow is null)
+        if (!owner.HasValue || eRow is null || ExtCrossSectionKey.Value is null)
         {
             return;
         }
@@ -586,7 +586,7 @@ public sealed class CurveRulesEditorViewModel : IDisposable
         return new CurveExtrusionPlacementRule
         {
             Key = string.IsNullOrWhiteSpace(key) ? null : key.Trim(),
-            CrossSectionKey = crossSectionKey.Trim(),
+            CrossSectionKey = (crossSectionKey ?? string.Empty).Trim(),
             OffsetX = (double)(dx ?? 0m),
             OffsetY = (double)(dy ?? 0m),
             From = BuildAnchoredDistance(fromAnchor, fromOffset),

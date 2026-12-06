@@ -37,7 +37,7 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel
                 PathSegments.Clear();
                 PathWidths.Clear();
                 PathRules.Clear();
-                ObservableCollectionSync.SyncStrings(AvailablePathAnchorOptions, new List<string> { AbsoluteAnchorOption });
+                ObservableCollectionSync.SyncStrings(AvailablePathAnchorOptions, new List<string> { AbsoluteAnchorOption }, deferOnUiThread: IsCommitting);
                 SyncPathSegmentInspector();
                 SyncPathWidthInspector();
                 return;
@@ -63,7 +63,7 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel
                 }
             }
 
-            ObservableCollectionSync.SyncStrings(AvailablePathAnchorOptions, anchorOpts);
+            ObservableCollectionSync.SyncStrings(AvailablePathAnchorOptions, anchorOpts, deferOnUiThread: IsCommitting);
 
             PathSegments.Clear();
             for (int i = 0; i < path.Segments.Count; i++)
@@ -553,12 +553,12 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel
     private void CommitSelectedPathMeta()
     {
         JunctionPathRow? row = SelectedPath.Value;
-        if (row is null)
+        if (row is null || PathFromPortKey.Value is null || PathToPortKey.Value is null)
         {
             return;
         }
 
-        string key = PathKey.Value.Trim();
+        string key = (PathKey.Value ?? string.Empty).Trim();
         if (string.IsNullOrEmpty(key))
         {
             return;
@@ -568,6 +568,8 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel
         string? allowedTraffic = string.IsNullOrWhiteSpace(PathAllowedTrafficGroupKey.Value)
             ? null
             : PathAllowedTrafficGroupKey.Value.Trim();
+        string fromPortKey = PathFromPortKey.Value.Trim();
+        string toPortKey = PathToPortKey.Value.Trim();
         Workspace.MutateJunctionTemplate(
             TemplateKey,
             $"パス '{key}' を編集",
@@ -577,9 +579,9 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel
                 {
                     JunctionPathTemplateModel p = draft.Paths[row.Index];
                     p.Key = key;
-                    p.FromPortKey = PathFromPortKey.Value.Trim();
+                    p.FromPortKey = fromPortKey;
                     p.FromPinIndex = int.Max(0, (int)(PathFromPinIndex.Value ?? 0m));
-                    p.ToPortKey = PathToPortKey.Value.Trim();
+                    p.ToPortKey = toPortKey;
                     p.ToPinIndex = int.Max(0, (int)(PathToPinIndex.Value ?? 0m));
                     p.TrafficDensityFactor = td;
                     p.AllowedTrafficGroupKey = allowedTraffic;

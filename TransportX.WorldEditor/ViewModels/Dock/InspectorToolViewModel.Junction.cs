@@ -111,7 +111,7 @@ public sealed partial class InspectorToolViewModel
             List<string> portKeys = templateDoc is not null
                 ? templateDoc.Ports.Select(p => p.Key).ToList()
                 : new List<string>();
-            ObservableCollectionSync.SyncStrings(AvailableJunctionPortKeys, portKeys);
+            ObservableCollectionSync.SyncStrings(AvailableJunctionPortKeys, portKeys, deferOnUiThread: IsCommittingJunction);
             if (!AvailableJunctionPortKeys.Contains(SelectedJunctionPortKey.Value))
             {
                 SelectedJunctionPortKey.Value = 0 < AvailableJunctionPortKeys.Count ? AvailableJunctionPortKeys[0] : string.Empty;
@@ -130,7 +130,7 @@ public sealed partial class InspectorToolViewModel
             List<string> pathKeys = templateDoc is not null
                 ? templateDoc.Paths.Select(p => p.Key).ToList()
                 : new List<string>();
-            ObservableCollectionSync.SyncStrings(JunctionPathKeys, pathKeys);
+            ObservableCollectionSync.SyncStrings(JunctionPathKeys, pathKeys, deferOnUiThread: IsCommittingJunction);
             if (!JunctionPathKeys.Contains(SelectedJunctionPathKey.Value))
             {
                 SelectedJunctionPathKey.Value = 0 < JunctionPathKeys.Count ? JunctionPathKeys[0] : string.Empty;
@@ -141,7 +141,7 @@ public sealed partial class InspectorToolViewModel
             List<string> curveKeys = templateDoc is not null
                 ? templateDoc.Curves.Select(c => c.Key).ToList()
                 : new List<string>();
-            ObservableCollectionSync.SyncStrings(JunctionCurveKeys, curveKeys);
+            ObservableCollectionSync.SyncStrings(JunctionCurveKeys, curveKeys, deferOnUiThread: IsCommittingJunction);
             if (!JunctionCurveKeys.Contains(SelectedJunctionCurveKey.Value))
             {
                 SelectedJunctionCurveKey.Value = 0 < JunctionCurveKeys.Count ? JunctionCurveKeys[0] : string.Empty;

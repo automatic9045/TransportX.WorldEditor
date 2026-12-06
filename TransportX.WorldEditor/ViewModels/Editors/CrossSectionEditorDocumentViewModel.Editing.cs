@@ -322,6 +322,11 @@ public sealed partial class CrossSectionEditorDocumentViewModel
         string oldMat = surface.MaterialName;
         string? oldCol = surface.ColliderMaterialName;
 
+        if (SurfaceMaterialName.Value is null)
+        {
+            return;
+        }
+
         float newVi = (float)(SurfaceVInterval.Value ?? 1m);
         float newVo = (float)(SurfaceVOffset.Value ?? 0m);
         string newMat = SurfaceMaterialName.Value;

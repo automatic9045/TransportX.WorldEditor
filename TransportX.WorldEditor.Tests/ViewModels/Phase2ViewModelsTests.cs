@@ -1531,6 +1531,153 @@ public sealed class Phase2ViewModelsTests
         }
     }
 
+    [Fact]
+    public void SplineTemplateEditor_SwitchOutletLayoutFromMissingKey_UpdatesCleanlyAndIgnoresNull()
+    {
+        string tempDir = CreateTempDirectory();
+        try
+        {
+            using MainWindowViewModel shell = new();
+            WorldProject project = shell.CreateAndActivateWorld(tempDir, "Author", "SplineComboTest", "Spline Combo Test", "");
+            WorldWorkspaceService ws = shell.Workspace;
+
+            ws.MutateSplineTemplate("Spline1", "セット未定義レイアウト", draft =>
+            {
+                draft.OutletLayoutKey = "MissingLayout";
+                draft.Extrusions.Add(new SplineTemplateExtrusionRule
+                {
+                    CrossSectionKey = "MissingCs",
+                    From = 0.0,
+                });
+            });
+
+            using SplineTemplateEditorDocumentViewModel vm = new(ws, "Spline1");
+            Assert.True(vm.HasWarningBanner.Value);
+            Assert.Contains("MissingLayout", vm.AvailableLaneLayoutKeys);
+            Assert.Contains("MissingCs", vm.AvailableCrossSectionKeys);
+            Assert.Equal("MissingLayout", vm.OutletLayoutKey.Value);
+
+            // Simulate transient null pushed by Avalonia ComboBox when selection resets
+            vm.OutletLayoutKey.Value = null!;
+            Assert.Equal("MissingLayout", project.SplineTemplates["Spline1"].OutletLayoutKey);
+
+            // Switch from missing layout key to valid existing layout key
+            vm.OutletLayoutKey.Value = "Layout1";
+            Assert.Equal("Layout1", project.SplineTemplates["Spline1"].OutletLayoutKey);
+            Assert.DoesNotContain("MissingLayout", vm.AvailableLaneLayoutKeys);
+            Assert.False(vm.HasWarningBanner.Value);
+
+            // Same resilience check for extrusion CrossSectionKey
+            SplineTemplateExtrusionRow? missingExtRow = vm.Extrusions.FirstOrDefault(r => r.Model.CrossSectionKey == "MissingCs");
+            Assert.NotNull(missingExtRow);
+            vm.SelectedExtrusion.Value = missingExtRow;
+            vm.ExtCrossSectionKey.Value = null!;
+            Assert.Equal("MissingCs", project.SplineTemplates["Spline1"].Extrusions[missingExtRow!.Index].CrossSectionKey);
+
+            vm.ExtCrossSectionKey.Value = "Road1L";
+            Assert.Equal("Road1L", project.SplineTemplates["Spline1"].Extrusions[missingExtRow.Index].CrossSectionKey);
+            Assert.DoesNotContain("MissingCs", vm.AvailableCrossSectionKeys);
+        }
+        finally
+        {
+            DeleteTempDirectory(tempDir);
+        }
+    }
+
+    [Fact]
+    public void LaneLayoutAndInspectorAndJunction_ComboBoxMissingKeyAndNull_DoNotThrow()
+    {
+        string tempDir = CreateTempDirectory();
+        try
+        {
+            using MainWindowViewModel shell = new();
+            WorldProject project = shell.CreateAndActivateWorld(tempDir, "Author", "AllComboTest", "All Combo Test", "");
+            WorldWorkspaceService ws = shell.Workspace;
+
+            // 1. LaneLayoutEditorDocumentViewModel
+            LaneLayoutDocument layoutDoc = project.LaneLayouts["Layout1"];
+            LaneDefinition originalLane = layoutDoc.Lanes[0];
+            layoutDoc.Lanes[0] = originalLane with { AllowedTrafficKey = "MissingTraffic" };
+            using LaneLayoutEditorDocumentViewModel laneVm = new(ws, "Layout1");
+            Assert.Contains("MissingTraffic", laneVm.AvailableTrafficKeys);
+            laneVm.AllowedTrafficKey.Value = null!;
+            Assert.Equal("MissingTraffic", project.LaneLayouts["Layout1"].Lanes[0].AllowedTrafficKey);
+            string validTrafficKey = laneVm.AvailableTrafficKeys.First(k => k != "MissingTraffic");
+            laneVm.AllowedTrafficKey.Value = validTrafficKey;
+            Assert.Equal(validTrafficKey, project.LaneLayouts["Layout1"].Lanes[0].AllowedTrafficKey);
+            Assert.DoesNotContain("MissingTraffic", laneVm.AvailableTrafficKeys);
+
+            // 2. InspectorToolViewModel (Spline, Junction, Prop, Background)
+            Assert.True(ws.CreateNewJunctionTemplate("J1", out _, out _));
+            ChunkPropPlacement prop = new("p_1", "MissingModel", ChunkIndexModel.Zero, PoseDegreesModel.Identity);
+            project.Placement.Props.Add(prop);
+            project.Placement.BackgroundModels.Add("MissingBgModel");
+            SplinePlacementNode spline = project.Placement.Splines[0];
+            spline.TemplateKey = "MissingSplineTpl";
+            JunctionPlacementNode junction = new()
+            {
+                Id = "j_1",
+                Key = "j_1",
+                TemplateKey = "MissingJunctionTpl",
+                Origin = JunctionOriginModel.FromChunk(ChunkIndexModel.Zero, PoseDegreesModel.Identity),
+            };
+            project.Placement.Junctions.Add(junction);
+            ws.ProjectRevision.Value++;
+
+            using InspectorToolViewModel inspector = new(ws);
+
+            ws.SelectedSplineId.Value = spline.Id;
+            inspector.SplineTemplateKey.Value = null!;
+            Assert.Equal("MissingSplineTpl", ws.FindSpline(spline.Id)!.TemplateKey);
+            inspector.SplineTemplateKey.Value = "Spline1";
+            Assert.Equal("Spline1", ws.FindSpline(spline.Id)!.TemplateKey);
+
+            ws.SelectedJunctionId.Value = junction.Id;
+            inspector.JunctionTemplateKey.Value = null!;
+            Assert.Equal("MissingJunctionTpl", ws.FindJunction(junction.Id)!.TemplateKey);
+            inspector.JunctionTemplateKey.Value = "J1";
+            Assert.Equal("J1", ws.FindJunction(junction.Id)!.TemplateKey);
+
+            ws.SelectedPropId.Value = prop.Id;
+            inspector.SelectedPropModelKey.Value = null!;
+            Assert.Equal("MissingModel", ws.FindProp(prop.Id)!.ModelKey);
+
+            ws.SelectedBackgroundModelIndex.Value = 0;
+            inspector.SelectedBackgroundModelKey.Value = null!;
+            Assert.Equal("MissingBgModel", project.Placement.BackgroundModels[0]);
+
+            // 3. JunctionTemplateEditorDocumentViewModel transient null checks
+            using JunctionTemplateEditorDocumentViewModel jtVm = new(ws, "J1");
+            jtVm.PortLayoutKey.Value = null!;
+            jtVm.PathFromPortKey.Value = null!;
+            jtVm.PathToPortKey.Value = null!;
+            jtVm.PathAllowedTrafficGroupKey.Value = null!;
+            jtVm.RelayLayoutKey.Value = null!;
+            jtVm.StaticPropModelKey.Value = null!;
+
+            // 4. PropModelKeysEditorViewModel switching slot from missing model key
+            List<string> committed = new();
+            System.Collections.ObjectModel.ObservableCollection<string> models = ["ModelA", "ModelB"];
+            using TransportX.WorldEditor.ViewModels.Controls.PropModelKeysEditorViewModel propModelsVm = new(models, keys =>
+            {
+                committed.Clear();
+                committed.AddRange(keys);
+            });
+            propModelsVm.SetKeys(["MissingModel"]);
+            Assert.Single(propModelsVm.Slots);
+            TransportX.WorldEditor.ViewModels.Controls.PropModelKeyChoice validChoice = propModelsVm.Slots[0].Options.First(o => o.ModelKey == "ModelA");
+            propModelsVm.Slots[0].SelectedChoice.Value = null;
+            Assert.Equal(["MissingModel"], propModelsVm.ModelKeys);
+            propModelsVm.Slots[0].SelectedChoice.Value = validChoice;
+            Assert.Equal(["ModelA"], propModelsVm.ModelKeys);
+            Assert.Equal(["ModelA"], committed);
+        }
+        finally
+        {
+            DeleteTempDirectory(tempDir);
+        }
+    }
+
     private static string? FindRepoRoot()
     {
         DirectoryInfo? dir = new DirectoryInfo(AppContext.BaseDirectory);

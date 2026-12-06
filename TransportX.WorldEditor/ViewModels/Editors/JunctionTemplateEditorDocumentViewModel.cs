@@ -29,6 +29,7 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel : EditorDocu
     private readonly WorldWorkspaceService Workspace;
     private bool IsSyncing;
     private bool IsUpdatingLists;
+    private bool IsCommitting;
 
     public string TemplateKey { get; }
 
@@ -913,7 +914,16 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel : EditorDocu
         {
             if (!IsSyncing)
             {
-                commit();
+                bool prev = IsCommitting;
+                IsCommitting = true;
+                try
+                {
+                    commit();
+                }
+                finally
+                {
+                    IsCommitting = prev;
+                }
             }
         }).AddTo(Disposables);
     }
@@ -973,11 +983,11 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel : EditorDocu
                 }
             }
 
-            ObservableCollectionSync.SyncStrings(AvailableLaneLayoutKeys, layoutKeys);
-            ObservableCollectionSync.SyncStrings(AvailableCrossSectionKeys, csKeys);
-            ObservableCollectionSync.SyncStrings(AvailableModelKeys, modelKeys);
-            ObservableCollectionSync.SyncStrings(AvailablePortKeys, portKeys);
-            ObservableCollectionSync.SyncStrings(AvailableTrafficGroupKeys, trafficGroupKeys);
+            ObservableCollectionSync.SyncStrings(AvailableLaneLayoutKeys, layoutKeys, deferOnUiThread: IsCommitting);
+            ObservableCollectionSync.SyncStrings(AvailableCrossSectionKeys, csKeys, deferOnUiThread: IsCommitting);
+            ObservableCollectionSync.SyncStrings(AvailableModelKeys, modelKeys, deferOnUiThread: IsCommitting);
+            ObservableCollectionSync.SyncStrings(AvailablePortKeys, portKeys, deferOnUiThread: IsCommitting);
+            ObservableCollectionSync.SyncStrings(AvailableTrafficGroupKeys, trafficGroupKeys, deferOnUiThread: IsCommitting);
 
             Ports.Clear();
             for (int i = 0; i < doc.Ports.Count; i++)
@@ -1202,12 +1212,12 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel : EditorDocu
     private void CommitSelectedPort()
     {
         JunctionPortRow? row = SelectedPort.Value;
-        if (row is null)
+        if (row is null || PortLayoutKey.Value is null)
         {
             return;
         }
 
-        string key = PortKey.Value.Trim();
+        string key = (PortKey.Value ?? string.Empty).Trim();
         if (string.IsNullOrEmpty(key))
         {
             return;
@@ -1277,13 +1287,13 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel : EditorDocu
     private void CommitSelectedRelay()
     {
         JunctionRelayRow? row = SelectedRelay.Value;
-        if (row is null)
+        if (row is null || RelayLayoutKey.Value is null)
         {
             return;
         }
 
-        string inKey = RelayInputKey.Value.Trim();
-        string outKey = RelayOutputKey.Value.Trim();
+        string inKey = (RelayInputKey.Value ?? string.Empty).Trim();
+        string outKey = (RelayOutputKey.Value ?? string.Empty).Trim();
         if (string.IsNullOrEmpty(inKey) || string.IsNullOrEmpty(outKey))
         {
             return;
@@ -1425,7 +1435,7 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel : EditorDocu
     private void CommitSelectedStaticProp()
     {
         JunctionStaticPropRow? row = SelectedStaticProp.Value;
-        if (row is null)
+        if (row is null || StaticPropModelKey.Value is null)
         {
             return;
         }

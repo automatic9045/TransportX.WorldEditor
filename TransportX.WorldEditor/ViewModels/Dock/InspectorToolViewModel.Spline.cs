@@ -258,6 +258,11 @@ public sealed partial class InspectorToolViewModel
             }
         }
 
+        if (SplineTemplateKey.Value is null)
+        {
+            return;
+        }
+
         string? nextTemplateKey = string.IsNullOrWhiteSpace(SplineTemplateKey.Value)
             ? null
             : SplineTemplateKey.Value.Trim();
