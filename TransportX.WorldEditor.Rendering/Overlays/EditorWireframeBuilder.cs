@@ -190,6 +190,32 @@ public static class EditorWireframeBuilder
         return BuildModel(device, "AnchorMarker", vertices, indices, color);
     }
 
+    public static WireframeDebugModel CreateSplinePointMarker(ID3D11Device device, Vector4 color, float radius = 0.45f)
+    {
+        List<Vertex> vertices = new();
+        List<int> indices = new();
+        float cy = 0.18f;
+        Vector3 top = new(0f, cy + radius, 0f);
+        Vector3 bottom = new(0f, float.Max(0.02f, cy - radius * 0.35f), 0f);
+        Vector3 px = new(radius, cy, 0f);
+        Vector3 nx = new(-radius, cy, 0f);
+        Vector3 pz = new(0f, cy, radius);
+        Vector3 nz = new(0f, cy, -radius);
+
+        AddLine(vertices, indices, top, px, Vector4.One);
+        AddLine(vertices, indices, top, nx, Vector4.One);
+        AddLine(vertices, indices, top, pz, Vector4.One);
+        AddLine(vertices, indices, top, nz, Vector4.One);
+        AddLine(vertices, indices, bottom, px, Vector4.One);
+        AddLine(vertices, indices, bottom, nx, Vector4.One);
+        AddLine(vertices, indices, bottom, pz, Vector4.One);
+        AddLine(vertices, indices, bottom, nz, Vector4.One);
+        AddLine(vertices, indices, px, nx, Vector4.One);
+        AddLine(vertices, indices, pz, nz, Vector4.One);
+
+        return BuildModel(device, "SplineCursorPoint", vertices, indices, color);
+    }
+
     public static WireframeDebugModel CreatePolyline(
         ID3D11Device device,
         IReadOnlyList<Vector3> points,

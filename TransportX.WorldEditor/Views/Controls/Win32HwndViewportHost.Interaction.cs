@@ -619,18 +619,21 @@ public sealed partial class Win32HwndViewportHost
         SizeI clientSize = new(Renderer.PixelWidth, Renderer.PixelHeight);
         if (IsRightDown)
         {
+            ActiveSplineCursorProbe = null;
             Renderer.CameraController.RotateRightDrag(new Vector2(deltaX, deltaY), clientSize);
             return;
         }
 
         if (IsMiddleDown)
         {
+            ActiveSplineCursorProbe = null;
             Renderer.CameraController.PanMiddleDrag(new Vector2(deltaX, deltaY), clientSize);
             return;
         }
 
         if (Renderer.ActiveMode == EditorRenderMode.ScriptVerification)
         {
+            ActiveSplineCursorProbe = null;
             return;
         }
 
@@ -649,6 +652,7 @@ public sealed partial class Win32HwndViewportHost
 
         if (IsLeftDown && IsDraggingGizmo && (DraggingPropId is not null || DraggingSplineId is not null || DraggingJunctionId is not null))
         {
+            ActiveSplineCursorProbe = null;
             UpdateActiveGizmoDrag(ray);
             return;
         }
@@ -656,6 +660,7 @@ public sealed partial class Win32HwndViewportHost
         EditorToolMode tool = Workspace.ActiveToolMode.Value;
         if (tool == EditorToolMode.PlaceProp || tool == EditorToolMode.PlaceSpline || tool == EditorToolMode.PlaceJunction)
         {
+            ActiveSplineCursorProbe = null;
             WorldPoseDegreesModel groundPose = ViewportPickingAndGizmoService.SnapGroundPlacement(
                 ray,
                 Workspace.GridSnapMeters.Value,
@@ -669,6 +674,18 @@ public sealed partial class Win32HwndViewportHost
         }
 
         PlacementCursorRelCamera = null;
+
+        string? selectedSplineIdForProbe = Workspace.SelectedSplineId.Value;
+        if (!string.IsNullOrEmpty(selectedSplineIdForProbe)
+            && Renderer.World.TryGetSplineEntry(selectedSplineIdForProbe, out SplineRenderEntry? hoveredSplineEntry)
+            && hoveredSplineEntry is not null)
+        {
+            ActiveSplineCursorProbe = ViewportPickingAndGizmoService.TryProjectRayToSpline(ray, hoveredSplineEntry);
+        }
+        else
+        {
+            ActiveSplineCursorProbe = null;
+        }
 
         ChunkPropPlacement? selectedProp = Workspace.FindProp(Workspace.SelectedPropId.Value);
         if (selectedProp is not null && (tool == EditorToolMode.Translate || tool == EditorToolMode.Rotate))

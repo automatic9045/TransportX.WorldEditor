@@ -48,6 +48,16 @@ public readonly record struct SplineAnchorWorldLocation(
     Vector3 LocalPosition);
 
 /// <summary>
+/// Projected cursor probe along a selected spline together with corresponding points on every lane path.
+/// </summary>
+public readonly record struct SplineCursorProbeResult(
+    string SplineId,
+    float S,
+    float TotalLength,
+    WorldPose CenterWorldPose,
+    IReadOnlyList<WorldPose> LanePathWorldPoses);
+
+/// <summary>
 /// Runtime metadata pairing a placed <see cref="SplinePlacementNode"/> with its built <see cref="SplineBase"/> segments.
 /// </summary>
 public sealed class SplineRenderEntry

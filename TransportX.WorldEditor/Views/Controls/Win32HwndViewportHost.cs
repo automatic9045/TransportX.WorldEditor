@@ -95,6 +95,8 @@ public sealed partial class Win32HwndViewportHost : NativeControlHost, IViewport
     private CancellationTokenSource? VerificationStartCts;
     private Task? InFlightVerificationStartTask;
     private string LastPublishedStatusText = string.Empty;
+    private string LastPublishedSplineCursorText = string.Empty;
+    private SplineCursorProbeResult? ActiveSplineCursorProbe;
     private int LastPublishedVerificationErrorCount;
     private TopLevel? HookedTopLevel;
     private Win32Properties.CustomWndProcHookCallback? TopLevelWndProcHook;
@@ -654,6 +656,13 @@ public sealed partial class Win32HwndViewportHost : NativeControlHost, IViewport
                 ViewportOverlayFlags flags = ws?.OverlayFlags.Value ?? ViewportOverlayFlags.Default;
                 ChunkIndex camChunk = Renderer.CameraController.WorldPose.Chunk;
 
+                if (string.IsNullOrEmpty(selectedSplineId)
+                    || (ActiveSplineCursorProbe.HasValue
+                        && !string.Equals(ActiveSplineCursorProbe.Value.SplineId, selectedSplineId, StringComparison.Ordinal)))
+                {
+                    ActiveSplineCursorProbe = null;
+                }
+
                 Renderer.World.UpdateOverlays(
                     selectedPropId,
                     selectedSplineId,
@@ -663,10 +672,12 @@ public sealed partial class Win32HwndViewportHost : NativeControlHost, IViewport
                     flags,
                     PlacementCursorRelCamera,
                     camChunk,
-                    selectedJunctionId);
+                    selectedJunctionId,
+                    ActiveSplineCursorProbe);
             }
             else
             {
+                ActiveSplineCursorProbe = null;
                 Renderer.ApplyVerificationOverlayFlags(ws?.OverlayFlags.Value ?? ViewportOverlayFlags.Default);
             }
 
@@ -712,6 +723,16 @@ public sealed partial class Win32HwndViewportHost : NativeControlHost, IViewport
                 {
                     LastPublishedStatusText = status;
                     ws.CameraStatusText.Value = status;
+                }
+
+                string cursorText = !isVerification && ActiveSplineCursorProbe.HasValue
+                    ? $"選択スプライン: s = {ActiveSplineCursorProbe.Value.S:0.##} m / {ActiveSplineCursorProbe.Value.TotalLength:0.##} m (進路点: {ActiveSplineCursorProbe.Value.LanePathWorldPoses.Count})"
+                    : string.Empty;
+                if (!string.Equals(cursorText, LastPublishedSplineCursorText, StringComparison.Ordinal))
+                {
+                    LastPublishedSplineCursorText = cursorText;
+                    ws.SplineCursorStatusText.Value = cursorText;
+                    ws.HasSplineCursorProbe.Value = !string.IsNullOrEmpty(cursorText);
                 }
             }
         }

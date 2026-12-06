@@ -243,15 +243,31 @@
             BorderBrush="#3F3F46"
             BorderThickness="0,1,0,0"
             Padding="8,3">
-      <Grid ColumnDefinitions="*,Auto">
+      <Grid ColumnDefinitions="*,Auto,Auto">
         <TextBlock Grid.Column="0"
                    Text="{Binding Workspace.CameraStatusText.Value}"
                    TextTrimming="CharacterEllipsis"
                    FontSize="11"
+                   VerticalAlignment="Center"
                    Foreground="#D4DCE8" />
-        <TextBlock Grid.Column="1"
+        <Border Grid.Column="1"
+                Background="#1E3A5F"
+                BorderBrush="#38BDF8"
+                BorderThickness="1"
+                CornerRadius="3"
+                Padding="7,1"
+                Margin="8,0,0,0"
+                VerticalAlignment="Center"
+                IsVisible="{Binding Workspace.HasSplineCursorProbe.Value}">
+          <TextBlock Text="{Binding Workspace.SplineCursorStatusText.Value}"
+                     FontSize="11"
+                     FontWeight="SemiBold"
+                     Foreground="#E0F2FE" />
+        </Border>
+        <TextBlock Grid.Column="2"
                    Text="{Binding ActiveToolHint.Value}"
                    FontSize="11"
+                   VerticalAlignment="Center"
                    Opacity="0.78"
                    Margin="12,0,0,0" />
       </Grid>

@@ -67,6 +67,7 @@ public sealed partial class EditorWorld : WorldBase
     private readonly Dictionary<string, PropRenderEntry> PropEntries = new(StringComparer.Ordinal);
     private readonly List<OverlayTransformedModel> PersistentOverlayHandles = new();
     private readonly List<(Chunk Chunk, OverlayTransformedModel Handle)> DynamicNetworkOverlays = new();
+    private readonly List<(Chunk Chunk, OverlayTransformedModel Handle)> SplineCursorOverlays = new();
     private readonly List<IModel> OwnedDynamicNetworkHighlightModels = new();
     private readonly List<Chunk> GridChunks = new();
 
@@ -76,6 +77,8 @@ public sealed partial class EditorWorld : WorldBase
     private WireframeDebugModel? ConnectedPortMarkerModel;
     private WireframeDebugModel? SelectedPortMarkerModel;
     private WireframeDebugModel? AnchorFlagModel;
+    private WireframeDebugModel? SplineCursorCenterMarkerModel;
+    private WireframeDebugModel? SplineCursorLanePointMarkerModel;
     private OverlayTransformedModel? SelectionBoxOverlay;
     private OverlayTransformedModel? TranslateXOverlay;
     private OverlayTransformedModel? TranslateYOverlay;
@@ -107,6 +110,20 @@ public sealed partial class EditorWorld : WorldBase
     public IReadOnlyCollection<JunctionRenderEntry> Junctions =>
         ActiveSplineNetwork is null ? Array.Empty<JunctionRenderEntry>() : ActiveSplineNetwork.JunctionEntries.Values;
 
+    public bool TryGetSplineEntry(string splineId, out SplineRenderEntry? entry)
+    {
+        if (ActiveSplineNetwork is not null
+            && !string.IsNullOrEmpty(splineId)
+            && ActiveSplineNetwork.Entries.TryGetValue(splineId, out SplineRenderEntry? found))
+        {
+            entry = found;
+            return true;
+        }
+
+        entry = null;
+        return false;
+    }
+
     public EditorWorld(WorldBuilder builder)
         : base(new PluginLoadContext(typeof(EditorWorld).Assembly.Location), builder)
     {
@@ -118,6 +135,7 @@ public sealed partial class EditorWorld : WorldBase
     {
         DetachAllPersistentOverlays();
         ClearDynamicNetworkOverlays();
+        ClearSplineCursorOverlays();
 
         foreach (Chunk chunk in Chunks)
         {
@@ -473,6 +491,10 @@ public sealed partial class EditorWorld : WorldBase
         SelectedPortMarkerModel = null;
         AnchorFlagModel?.Dispose();
         AnchorFlagModel = null;
+        SplineCursorCenterMarkerModel?.Dispose();
+        SplineCursorCenterMarkerModel = null;
+        SplineCursorLanePointMarkerModel?.Dispose();
+        SplineCursorLanePointMarkerModel = null;
 
         base.Dispose();
     }

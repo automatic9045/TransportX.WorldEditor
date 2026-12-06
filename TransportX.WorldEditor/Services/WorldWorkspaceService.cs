@@ -108,6 +108,8 @@ public sealed partial class WorldWorkspaceService : IDisposable
     public BindableReactiveProperty<double> AngleSnapDegrees { get; }
     public BindableReactiveProperty<ViewportOverlayFlags> OverlayFlags { get; }
     public BindableReactiveProperty<string> CameraStatusText { get; }
+    public BindableReactiveProperty<bool> HasSplineCursorProbe { get; }
+    public BindableReactiveProperty<string> SplineCursorStatusText { get; }
     public BindableReactiveProperty<bool> IsStandaloneMode { get; }
 
     internal WorldProject? SavedCameraProject { get; private set; }
@@ -159,6 +161,8 @@ public sealed partial class WorldWorkspaceService : IDisposable
         AngleSnapDegrees = new BindableReactiveProperty<double>(15.0).AddTo(Disposables);
         OverlayFlags = new BindableReactiveProperty<ViewportOverlayFlags>(ViewportOverlayFlags.Default).AddTo(Disposables);
         CameraStatusText = new BindableReactiveProperty<string>("Camera Chunk(0,0) (125.0, 10.0, 125.0)").AddTo(Disposables);
+        HasSplineCursorProbe = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
+        SplineCursorStatusText = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
         IsStandaloneMode = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
 
         CurrentProject.Subscribe(proj => IsStandaloneMode.Value = proj is not null && proj.IsStandalone).AddTo(Disposables);

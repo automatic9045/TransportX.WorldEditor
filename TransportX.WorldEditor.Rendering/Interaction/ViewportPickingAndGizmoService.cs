@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using TransportX.Cameras;
+using TransportX.Extensions.Network.Elements;
+using TransportX.Network;
 using TransportX.Spatial;
 using TransportX.WorldEditor.Core.Models.Placement;
 using TransportX.WorldEditor.Core.Models.Primitives;
@@ -631,6 +633,191 @@ public static class ViewportPickingAndGizmoService
 
         Vector3 dP = w + (sc * u) - (tc * v);
         return dP.Length();
+    }
+
+    public static SplineCursorProbeResult? TryProjectRayToSpline(ViewportRay ray, SplineRenderEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+
+        if (entry.BuiltSegments.Count == 0 || entry.TotalLength <= 0f)
+        {
+            return null;
+        }
+
+        SplineBase? bestSeg = null;
+        float bestSegAccS = 0f;
+        float bestLocalS = 0f;
+        float bestStepLen = 1f;
+        float bestDistSq = float.MaxValue;
+
+        float accS = 0f;
+        foreach (SplineBase seg in entry.BuiltSegments)
+        {
+            float segLen = seg.Length;
+            if (segLen <= 1e-4f)
+            {
+                continue;
+            }
+
+            int steps = int.Max(4, (int)float.Ceiling(segLen / 1.0f));
+            float stepLen = segLen / steps;
+
+            Vector3 prevPoint = ToRayRelativePosition(ray.OriginChunk, seg.GetPose(0f) * seg.WorldPose);
+            for (int i = 1; i <= steps; i++)
+            {
+                float sB = float.Min(segLen, i * stepLen);
+                float sA = (i - 1) * stepLen;
+                Vector3 nextPoint = ToRayRelativePosition(ray.OriginChunk, seg.GetPose(sB) * seg.WorldPose);
+
+                float tc = ComputeClosestSegmentParamToRay(ray.LocalOrigin, ray.Direction, prevPoint, nextPoint, out float distSq, out float forwardT);
+                if (0f <= forwardT && distSq < bestDistSq)
+                {
+                    bestDistSq = distSq;
+                    bestSeg = seg;
+                    bestSegAccS = accS;
+                    bestLocalS = sA + tc * (sB - sA);
+                    bestStepLen = stepLen;
+                }
+
+                prevPoint = nextPoint;
+            }
+
+            accS += segLen;
+        }
+
+        if (bestSeg is null)
+        {
+            return null;
+        }
+
+        // Refine along the curved segment using ternary search around the coarse closest sample.
+        float lo = float.Max(0f, bestLocalS - bestStepLen);
+        float hi = float.Min(bestSeg.Length, bestLocalS + bestStepLen);
+        for (int iter = 0; iter < 8; iter++)
+        {
+            float m1 = lo + (hi - lo) * (1f / 3f);
+            float m2 = hi - (hi - lo) * (1f / 3f);
+            float d1 = ComputePointToRayDistanceSq(ray.LocalOrigin, ray.Direction, ToRayRelativePosition(ray.OriginChunk, bestSeg.GetPose(m1) * bestSeg.WorldPose));
+            float d2 = ComputePointToRayDistanceSq(ray.LocalOrigin, ray.Direction, ToRayRelativePosition(ray.OriginChunk, bestSeg.GetPose(m2) * bestSeg.WorldPose));
+            if (d1 < d2)
+            {
+                hi = m2;
+            }
+            else
+            {
+                lo = m1;
+            }
+        }
+
+        float refinedLocalS = float.Clamp((lo + hi) * 0.5f, 0f, bestSeg.Length);
+        WorldPose centerWp = bestSeg.GetPose(refinedLocalS) * bestSeg.WorldPose;
+
+        List<WorldPose> lanePoses = new(bestSeg.Paths.Count);
+        foreach (ILanePath path in bestSeg.Paths)
+        {
+            lanePoses.Add(path.GetWorldPose(refinedLocalS));
+        }
+
+        return new SplineCursorProbeResult(
+            entry.Node.Id,
+            bestSegAccS + refinedLocalS,
+            entry.TotalLength,
+            centerWp,
+            lanePoses);
+    }
+
+    private static Vector3 ToRayRelativePosition(ChunkIndex rayOriginChunk, WorldPose worldPose)
+    {
+        return (worldPose.Chunk - rayOriginChunk).Position + worldPose.Pose.Position;
+    }
+
+    private static float ComputePointToRayDistanceSq(Vector3 rayOrigin, Vector3 rayDir, Vector3 point)
+    {
+        Vector3 toPoint = point - rayOrigin;
+        float t = float.Max(0f, Vector3.Dot(toPoint, rayDir));
+        Vector3 proj = rayOrigin + rayDir * t;
+        return (point - proj).LengthSquared();
+    }
+
+    private static float ComputeClosestSegmentParamToRay(
+        Vector3 rayOrigin,
+        Vector3 rayDir,
+        Vector3 segA,
+        Vector3 segB,
+        out float distanceSq,
+        out float forwardT)
+    {
+        Vector3 u = rayDir;
+        Vector3 v = segB - segA;
+        Vector3 w = rayOrigin - segA;
+
+        float a = Vector3.Dot(u, u);
+        float b = Vector3.Dot(u, v);
+        float c = Vector3.Dot(v, v);
+        float d = Vector3.Dot(u, w);
+        float e = Vector3.Dot(v, w);
+        float denom = a * c - b * b;
+
+        float sN;
+        float sD = denom;
+        float tN;
+        float tD = denom;
+
+        if (denom < 1e-6f)
+        {
+            sN = 0f;
+            sD = 1f;
+            tN = e;
+            tD = c;
+        }
+        else
+        {
+            sN = b * e - c * d;
+            tN = a * e - b * d;
+            if (sN < 0f)
+            {
+                sN = 0f;
+                tN = e;
+                tD = c;
+            }
+        }
+
+        if (tN < 0f)
+        {
+            tN = 0f;
+            if (-d < 0f)
+            {
+                sN = 0f;
+            }
+            else
+            {
+                sN = -d;
+                sD = a;
+            }
+        }
+        else if (tD < tN)
+        {
+            tN = tD;
+            if ((-d + b) < 0f)
+            {
+                sN = 0f;
+            }
+            else
+            {
+                sN = -d + b;
+                sD = a;
+            }
+        }
+
+        float sc = float.Abs(sN) < 1e-6f ? 0f : sN / sD;
+        float tc = float.Abs(tN) < 1e-6f ? 0f : tN / tD;
+        tc = float.Clamp(tc, 0f, 1f);
+
+        Vector3 closestSeg = segA + tc * v;
+        forwardT = Vector3.Dot(closestSeg - rayOrigin, rayDir);
+        Vector3 dP = w + (sc * u) - (tc * v);
+        distanceSq = dP.LengthSquared();
+        return tc;
     }
 
     private static double NormalizeAngleDegrees(double deg)

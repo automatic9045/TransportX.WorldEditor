@@ -193,7 +193,7 @@
             </Grid>
 
             <!-- 4. Instance Prop Editor -->
-            <Grid ColumnDefinitions="115,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="5" ColumnSpacing="6"
+            <Grid ColumnDefinitions="115,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="5" ColumnSpacing="6"
                   IsVisible="{Binding IsPropSelected.Value}">
               <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="キー" />
               <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding PropRuleKey.Value, Mode=TwoWay}" />
@@ -208,10 +208,13 @@
               <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding PropInterval.Value, Mode=TwoWay}" Minimum="0" Increment="1" FormatString="0.###" />
 
               <TextBlock Grid.Row="4" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="最大個数" />
-              <NumericUpDown Grid.Row="4" Grid.Column="1" Value="{Binding PropCount.Value, Mode=TwoWay}" Minimum="1" Increment="1" FormatString="0" Watermark="無制限" />
+              <NumericUpDown Grid.Row="4" Grid.Column="1" Value="{Binding PropCount.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Minimum="1" Increment="1" FormatString="0" Watermark="無制限" />
 
-              <TextBlock Grid.Row="5" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="オフセット (X, Y, Z)" />
-              <ctrl:Vector3Editor Grid.Row="5" Grid.Column="1"
+              <TextBlock Grid.Row="5" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="最大長さ (m)" />
+              <NumericUpDown Grid.Row="5" Grid.Column="1" Value="{Binding PropMaxLength.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Minimum="0" Increment="5" FormatString="0.###" Watermark="無制限" />
+
+              <TextBlock Grid.Row="6" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="オフセット (X, Y, Z)" />
+              <ctrl:Vector3Editor Grid.Row="6" Grid.Column="1"
                                   ColumnSpacing="4"
                                   Increment="0.25"
                                   YIncrement="0.25"
@@ -220,8 +223,8 @@
                                   Y="{Binding PropPosY.Value, Mode=TwoWay}"
                                   Z="{Binding PropPosZ.Value, Mode=TwoWay}" />
 
-              <TextBlock Grid.Row="6" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="回転 (° X, Y, Z)" />
-              <ctrl:Vector3Editor Grid.Row="6" Grid.Column="1"
+              <TextBlock Grid.Row="7" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="回転 (° X, Y, Z)" />
+              <ctrl:Vector3Editor Grid.Row="7" Grid.Column="1"
                                   ColumnSpacing="4"
                                   Increment="5"
                                   YIncrement="15"

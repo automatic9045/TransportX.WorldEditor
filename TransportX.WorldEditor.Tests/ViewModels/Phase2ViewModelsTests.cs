@@ -1678,6 +1678,130 @@ public sealed class Phase2ViewModelsTests
         }
     }
 
+    [Fact]
+    public void SplineTimeline_PropCountAndMaxLength_SyncMutuallyWithCountAsMaster()
+    {
+        string tempDir = CreateTempDirectory();
+        try
+        {
+            using MainWindowViewModel shell = new();
+            WorldProject project = shell.CreateAndActivateWorld(tempDir, "Author", "PropMaxLenTest", "Prop MaxLength Test", "");
+            WorldWorkspaceService ws = shell.Workspace;
+            SplinePlacementNode spline = project.Placement.Splines[0];
+
+            using TimelineToolViewModel timeline = new(ws);
+            ws.SelectedSplineId.Value = spline.Id;
+            timeline.AddPropCommand.Execute(Unit.Default);
+
+            Assert.True(timeline.IsPropSelected.Value);
+            Assert.Null(timeline.PropCount.Value);
+            Assert.Null(timeline.PropMaxLength.Value);
+
+            timeline.PropInterval.Value = 15m;
+            Assert.Null(timeline.PropCount.Value);
+            Assert.Null(timeline.PropMaxLength.Value);
+
+            // Setting Count updates MaxLength (= Interval * Count)
+            timeline.PropCount.Value = 4m;
+            Assert.Equal(60m, timeline.PropMaxLength.Value);
+            Assert.Equal(4, ws.FindSpline(spline.Id)!.Props[0].Count);
+
+            // Setting MaxLength computes Count = floor(MaxLength / Interval) and snaps MaxLength to Interval * Count
+            timeline.PropMaxLength.Value = 50m;
+            Assert.Equal(3m, timeline.PropCount.Value);
+            Assert.Equal(45m, timeline.PropMaxLength.Value);
+            Assert.Equal(3, ws.FindSpline(spline.Id)!.Props[0].Count);
+
+            // Changing Interval uses Count (master) to recompute MaxLength
+            timeline.PropInterval.Value = 20m;
+            Assert.Equal(3m, timeline.PropCount.Value);
+            Assert.Equal(60m, timeline.PropMaxLength.Value);
+            Assert.Equal(3, ws.FindSpline(spline.Id)!.Props[0].Count);
+            Assert.Equal(20.0, ws.FindSpline(spline.Id)!.Props[0].Interval, 4);
+
+            // MaxLength smaller than Interval clamps Count to 1 and snaps MaxLength to Interval * 1
+            timeline.PropMaxLength.Value = 5m;
+            Assert.Equal(1m, timeline.PropCount.Value);
+            Assert.Equal(20m, timeline.PropMaxLength.Value);
+
+            // Clearing MaxLength clears Count (unlimited)
+            timeline.PropMaxLength.Value = null;
+            Assert.Null(timeline.PropCount.Value);
+            Assert.Equal(int.MaxValue, ws.FindSpline(spline.Id)!.Props[0].Count);
+        }
+        finally
+        {
+            DeleteTempDirectory(tempDir);
+        }
+    }
+
+    [Fact]
+    public void ViewportPicking_TryProjectRayToSpline_ReturnsAccurateSAndLanePoints()
+    {
+        TransportX.Network.LaneTrafficType carType = new("Car");
+        TransportX.Network.LaneTrafficGroup group = new(carType);
+        TransportX.Network.LaneWidth width = new(1.75f, 1.75f);
+        TransportX.Network.Lane leftLane = new(group, TransportX.Network.FlowDirections.InOut, new System.Numerics.Vector2(-2.0f, 0f), width);
+        TransportX.Network.Lane rightLane = new(group, TransportX.Network.FlowDirections.InOut, new System.Numerics.Vector2(2.0f, 0f), width);
+        TransportX.Network.LaneLayout layout = new([leftLane, rightLane]);
+
+        TransportX.Extensions.Network.Elements.SplineSegment segment = new()
+        {
+            FromS = 0f,
+            ToS = 100f,
+            Length = 100f,
+            Pose = TransportX.Pose.Identity,
+            Curvature = 0f,
+            Gradient = 0f,
+            GradientDelta = 0f,
+            Cant = 0f,
+            CantDelta = 0f,
+        };
+        TransportX.Extensions.Network.Elements.Spline runtimeSpline = new(
+            TransportX.Spatial.WorldPose.Zero,
+            layout,
+            [segment]);
+
+        SplinePlacementNode node = new()
+        {
+            Id = "sp_probe",
+            Key = "sp_probe",
+            TemplateKey = "Spline1",
+            Origin = SplineOriginModel.FromChunk(ChunkIndexModel.Zero, PoseDegreesModel.Identity),
+        };
+        TransportX.WorldEditor.Rendering.Worlds.SplineRenderEntry entry = new(
+            node,
+            [runtimeSpline],
+            100f,
+            new Dictionary<string, double>(),
+            [],
+            [],
+            TransportX.Spatial.ChunkIndex.Zero,
+            []);
+
+        TransportX.WorldEditor.Rendering.Interaction.ViewportRay ray = new(
+            TransportX.Spatial.ChunkIndex.Zero,
+            new System.Numerics.Vector3(0.5f, 50f, 37.5f),
+            new System.Numerics.Vector3(0f, -1f, 0f));
+
+        TransportX.WorldEditor.Rendering.Worlds.SplineCursorProbeResult? probe =
+            TransportX.WorldEditor.Rendering.Interaction.ViewportPickingAndGizmoService.TryProjectRayToSpline(ray, entry);
+        Assert.NotNull(probe);
+        Assert.Equal("sp_probe", probe!.Value.SplineId);
+        Assert.Equal(37.5f, probe.Value.S, 2);
+        Assert.Equal(100f, probe.Value.TotalLength, 2);
+        Assert.Equal(37.5f, probe.Value.CenterWorldPose.Pose.Position.Z, 2);
+        Assert.Equal(2, probe.Value.LanePathWorldPoses.Count);
+
+        float[] sortedLaneX = probe.Value.LanePathWorldPoses.Select(wp => wp.Pose.Position.X).OrderBy(x => x).ToArray();
+        Assert.Equal(-2.0f, sortedLaneX[0], 2);
+        Assert.Equal(2.0f, sortedLaneX[1], 2);
+        foreach (TransportX.Spatial.WorldPose laneWp in probe.Value.LanePathWorldPoses)
+        {
+            Assert.Equal(37.5f, laneWp.Pose.Position.Z, 2);
+        }
+    }
+
     private static string? FindRepoRoot()
     {
         DirectoryInfo? dir = new DirectoryInfo(AppContext.BaseDirectory);

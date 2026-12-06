@@ -65,6 +65,8 @@ public sealed partial class EditorWorld
         SelectedPortMarkerModel = EditorWireframeBuilder.CreatePortMarker(device, new Vector4(1.0f, 0.92f, 0.2f, 1f), 1.05f);
         SelectedPortMarkerModel.DebugName = "SelectedPortMarker";
         AnchorFlagModel = EditorWireframeBuilder.CreateAnchorMarker(device, new Vector4(1.0f, 0.78f, 0.18f, 1f));
+        SplineCursorCenterMarkerModel = EditorWireframeBuilder.CreateSplinePointMarker(device, new Vector4(0.15f, 0.95f, 1.0f, 1f), 0.55f);
+        SplineCursorLanePointMarkerModel = EditorWireframeBuilder.CreateSplinePointMarker(device, new Vector4(1.0f, 0.35f, 0.85f, 1f), 0.38f);
 
         PersistentOverlayHandles.Add(SelectionBoxOverlay);
         PersistentOverlayHandles.Add(TranslateXOverlay);
@@ -102,7 +104,8 @@ public sealed partial class EditorWorld
         ViewportOverlayFlags overlayFlags,
         Vector3? placementCursorWorldPos,
         ChunkIndex cameraChunk,
-        string? selectedJunctionId = null)
+        string? selectedJunctionId = null,
+        SplineCursorProbeResult? splineCursorProbe = null)
     {
         bool showNormal = overlayFlags.HasFlag(ViewportOverlayFlags.Normal);
         bool showNetwork = overlayFlags.HasFlag(ViewportOverlayFlags.Network);
@@ -133,6 +136,7 @@ public sealed partial class EditorWorld
             || showGizmos
             || showAnchors
             || showNetwork
+            || splineCursorProbe.HasValue
             || toolMode == EditorToolMode.ConnectPort)
         {
             layers |= ICamera.VisualLayers.Traffic;
@@ -143,6 +147,7 @@ public sealed partial class EditorWorld
         RefreshNormalVisibility(showNormal);
         RefreshGridChunks(cameraChunk, showGrid);
         RefreshDynamicNetworkOverlays(selectedSplineId, selectedJunctionId, pendingConnectPort, overlayFlags, toolMode);
+        RefreshSplineCursorOverlays(splineCursorProbe);
         DetachAllPersistentOverlays();
 
         if (!overlayFlags.HasFlag(ViewportOverlayFlags.Gizmos))
@@ -463,6 +468,50 @@ public sealed partial class EditorWorld
         }
 
         OwnedDynamicNetworkHighlightModels.Clear();
+    }
+
+    private void RefreshSplineCursorOverlays(SplineCursorProbeResult? probe)
+    {
+        ClearSplineCursorOverlays();
+        if (!probe.HasValue)
+        {
+            return;
+        }
+
+        if (SplineCursorCenterMarkerModel is not null)
+        {
+            Chunk centerChunk = Chunks.GetOrAdd(probe.Value.CenterWorldPose.Chunk);
+            OverlayTransformedModel centerHandle = new(SplineCursorCenterMarkerModel, new Pose(probe.Value.CenterWorldPose.Pose.Position))
+            {
+                IsVisible = true,
+            };
+            centerChunk.Models.Add(centerHandle);
+            SplineCursorOverlays.Add((centerChunk, centerHandle));
+        }
+
+        if (SplineCursorLanePointMarkerModel is not null)
+        {
+            foreach (WorldPose laneWp in probe.Value.LanePathWorldPoses)
+            {
+                Chunk laneChunk = Chunks.GetOrAdd(laneWp.Chunk);
+                OverlayTransformedModel laneHandle = new(SplineCursorLanePointMarkerModel, new Pose(laneWp.Pose.Position))
+                {
+                    IsVisible = true,
+                };
+                laneChunk.Models.Add(laneHandle);
+                SplineCursorOverlays.Add((laneChunk, laneHandle));
+            }
+        }
+    }
+
+    private void ClearSplineCursorOverlays()
+    {
+        foreach ((Chunk chunk, OverlayTransformedModel handle) in SplineCursorOverlays)
+        {
+            chunk.Models.Remove(handle);
+        }
+
+        SplineCursorOverlays.Clear();
     }
 
     private void UpdateGizmoAxisOverlay(Chunk chunk, OverlayTransformedModel? overlay, Pose pose, Vector4 color)

@@ -129,6 +129,7 @@ public sealed partial class TimelineToolViewModel : Tool, IDisposable
     public BindableReactiveProperty<decimal?> PropSpan { get; }
     public BindableReactiveProperty<decimal?> PropInterval { get; }
     public BindableReactiveProperty<decimal?> PropCount { get; }
+    public BindableReactiveProperty<decimal?> PropMaxLength { get; }
 
     // Instance Extrusion properties
     public BindableReactiveProperty<string> ExtRuleKey { get; }
@@ -247,6 +248,7 @@ public sealed partial class TimelineToolViewModel : Tool, IDisposable
         PropSpan = new BindableReactiveProperty<decimal?>(0m).AddTo(Disposables);
         PropInterval = new BindableReactiveProperty<decimal?>(20m).AddTo(Disposables);
         PropCount = new BindableReactiveProperty<decimal?>(null).AddTo(Disposables);
+        PropMaxLength = new BindableReactiveProperty<decimal?>(null).AddTo(Disposables);
 
         ExtRuleKey = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
         ExtCrossSectionKey = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
@@ -323,8 +325,88 @@ public sealed partial class TimelineToolViewModel : Tool, IDisposable
         HookCommit(PropRotY, CommitSelectedAnchoredRule);
         HookCommit(PropRotZ, CommitSelectedAnchoredRule);
         HookCommit(PropSpan, CommitSelectedAnchoredRule);
-        HookCommit(PropInterval, CommitSelectedAnchoredRule);
-        HookCommit(PropCount, CommitSelectedAnchoredRule);
+
+        PropInterval.Skip(1).Subscribe(_ =>
+        {
+            if (IsSyncing)
+            {
+                return;
+            }
+
+            if (PropCount.Value.HasValue)
+            {
+                bool prevSync = IsSyncing;
+                IsSyncing = true;
+                try
+                {
+                    PropMaxLength.Value = ComputeMaxLengthFromCount(
+                        int.Max(1, (int)PropCount.Value.Value),
+                        GetEffectivePropInterval(PropInterval.Value));
+                }
+                finally
+                {
+                    IsSyncing = prevSync;
+                }
+            }
+
+            CommitSelectedAnchoredRule();
+        }).AddTo(Disposables);
+
+        PropCount.Skip(1).Subscribe(_ =>
+        {
+            if (IsSyncing)
+            {
+                return;
+            }
+
+            bool prevSync = IsSyncing;
+            IsSyncing = true;
+            try
+            {
+                PropMaxLength.Value = PropCount.Value.HasValue
+                    ? ComputeMaxLengthFromCount(
+                        int.Max(1, (int)PropCount.Value.Value),
+                        GetEffectivePropInterval(PropInterval.Value))
+                    : null;
+            }
+            finally
+            {
+                IsSyncing = prevSync;
+            }
+
+            CommitSelectedAnchoredRule();
+        }).AddTo(Disposables);
+
+        PropMaxLength.Skip(1).Subscribe(_ =>
+        {
+            if (IsSyncing)
+            {
+                return;
+            }
+
+            bool prevSync = IsSyncing;
+            IsSyncing = true;
+            try
+            {
+                if (!PropMaxLength.Value.HasValue)
+                {
+                    PropCount.Value = null;
+                }
+                else
+                {
+                    decimal effectiveInterval = GetEffectivePropInterval(PropInterval.Value);
+                    int count = ComputeCountFromMaxLength(PropMaxLength.Value.Value, effectiveInterval);
+                    PropCount.Value = count;
+                    PropMaxLength.Value = ComputeMaxLengthFromCount(count, effectiveInterval);
+                }
+            }
+            finally
+            {
+                IsSyncing = prevSync;
+            }
+
+            CommitSelectedAnchoredRule();
+        }).AddTo(Disposables);
 
         HookCommit(ExtRuleKey, CommitSelectedAnchoredRule);
         HookCommit(ExtCrossSectionKey, CommitSelectedAnchoredRule);
@@ -774,6 +856,9 @@ public sealed partial class TimelineToolViewModel : Tool, IDisposable
                     PropSpan.Value = (decimal)prop.Span;
                     PropInterval.Value = (decimal)prop.Interval;
                     PropCount.Value = prop.Count == int.MaxValue ? null : prop.Count;
+                    PropMaxLength.Value = prop.Count == int.MaxValue
+                        ? null
+                        : ComputeMaxLengthFromCount(prop.Count, GetEffectivePropInterval((decimal)prop.Interval));
                     PopulateDistancePicker(true, prop.From, anchorMap, isFrom: true);
                     break;
                 }
@@ -913,6 +998,32 @@ public sealed partial class TimelineToolViewModel : Tool, IDisposable
             SplineTimelineTrackKind.ExtrusionSkips => index < spline.ExtrusionSkips.Count,
             _ => false,
         };
+    }
+
+    private static decimal GetEffectivePropInterval(decimal? interval)
+    {
+        return interval.HasValue && 0.1m < interval.Value ? interval.Value : 0.1m;
+    }
+
+    private static decimal ComputeMaxLengthFromCount(int count, decimal effectiveInterval)
+    {
+        return decimal.Round(effectiveInterval * int.Max(1, count), 4);
+    }
+
+    private static int ComputeCountFromMaxLength(decimal maxLength, decimal effectiveInterval)
+    {
+        decimal raw = decimal.Floor(decimal.Max(0m, maxLength) / effectiveInterval);
+        if (raw < 1m)
+        {
+            return 1;
+        }
+
+        if (int.MaxValue - 1 < raw)
+        {
+            return int.MaxValue - 1;
+        }
+
+        return (int)raw;
     }
 
     public void Dispose()
