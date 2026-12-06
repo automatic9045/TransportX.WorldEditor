@@ -33,6 +33,7 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel : EditorDocu
     public string TemplateKey { get; }
 
     public BindableReactiveProperty<string> RelativePath { get; }
+    public BindableReactiveProperty<string> EditableTemplateKey { get; }
     public BindableReactiveProperty<bool> IsProtected { get; }
     public BindableReactiveProperty<bool> IsEditable { get; }
     public BindableReactiveProperty<bool> HasWarningBanner { get; }
@@ -52,6 +53,7 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel : EditorDocu
     public ReactiveCommand<Unit> SwitchTo3DPreviewCommand { get; }
     public ReactiveCommand<Unit> Reset3DPreviewCameraCommand { get; }
     public ReactiveCommand<Unit> CancelPathWiringCommand { get; }
+    public ReactiveCommand<Unit> RenameTemplateCommand { get; }
     public event Action? Reset3DCameraRequested;
 
     public ObservableCollection<string> AvailableLaneLayoutKeys { get; } = new();
@@ -331,6 +333,7 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel : EditorDocu
         Title = $"JunctionTpl: {templateKey}";
 
         RelativePath = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
+        EditableTemplateKey = new BindableReactiveProperty<string>(templateKey).AddTo(Disposables);
         IsProtected = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
         IsEditable = new BindableReactiveProperty<bool>(true).AddTo(Disposables);
         HasWarningBanner = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
@@ -354,6 +357,7 @@ public sealed partial class JunctionTemplateEditorDocumentViewModel : EditorDocu
             PendingWireFromPin.Value = null;
             IsPathWiringMode.Value = false;
         }).AddTo(Disposables);
+        RenameTemplateCommand = new ReactiveCommand<Unit>(_ => Workspace.RenameJunctionTemplate(TemplateKey, EditableTemplateKey.Value)).AddTo(Disposables);
 
         IsPathWiringMode.Skip(1).Subscribe(enabled =>
         {

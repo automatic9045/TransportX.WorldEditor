@@ -23,6 +23,12 @@
                Text="{Binding NewResourceKey.Value, Mode=TwoWay}" />
       <WrapPanel Orientation="Horizontal">
         <Button Content="選択を開く" FontSize="11" Padding="8,3" Margin="0,0,4,2" Command="{Binding OpenSelectedCommand}" />
+        <Button Content="名前変更"
+                FontSize="11"
+                Padding="8,3"
+                Margin="0,0,4,2"
+                IsEnabled="{Binding CanRenameSelected.Value}"
+                Command="{Binding BeginRenameSelectedCommand}" />
         <Button Content="{Binding CreateButtonLabel.Value}"
                 FontSize="11"
                 Padding="8,3"
@@ -36,6 +42,15 @@
                 IsVisible="{Binding CanImportForActiveTab.Value}"
                 Command="{Binding ImportExistingResourceCommand}" />
       </WrapPanel>
+      <Grid ColumnDefinitions="*,Auto,Auto"
+            ColumnSpacing="4"
+            IsVisible="{Binding IsRenamingSelected.Value}">
+        <TextBox Grid.Column="0"
+                 FontSize="12"
+                 Text="{Binding RenameInputText.Value, Mode=TwoWay}" />
+        <Button Grid.Column="1" Content="変更" FontSize="11" Padding="8,3" Command="{Binding CommitRenameSelectedCommand}" />
+        <Button Grid.Column="2" Content="×" FontSize="11" Padding="6,3" Command="{Binding CancelRenameCommand}" />
+      </Grid>
       <TabStrip Classes="compact-tabs"
                 SelectedIndex="{Binding SelectedTabIndex.Value, Mode=TwoWay}">
         <TabStrip.ItemsPanel>
@@ -61,6 +76,9 @@
       <ListBox.ContextMenu>
         <ContextMenu>
           <MenuItem Header="開く" Command="{Binding OpenSelectedCommand}" />
+          <MenuItem Header="名前変更"
+                    Command="{Binding BeginRenameSelectedCommand}"
+                    IsEnabled="{Binding CanRenameSelected.Value}" />
           <Separator />
           <MenuItem Header="削除"
                     Command="{Binding DeleteSelectedCommand}"

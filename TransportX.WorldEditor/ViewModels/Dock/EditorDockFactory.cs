@@ -678,6 +678,38 @@ public sealed class EditorDockFactory : Factory
         LayoutChanged?.Invoke();
     }
 
+    public bool TryGetDocumentState(string documentId, out bool isActive)
+    {
+        isActive = false;
+        if (DocumentDock?.VisibleDockables is null || string.IsNullOrEmpty(documentId))
+        {
+            return false;
+        }
+
+        EditorDocumentBase? doc = DocumentDock.VisibleDockables
+            .OfType<EditorDocumentBase>()
+            .FirstOrDefault(d => string.Equals(d.Id, documentId, StringComparison.Ordinal));
+        if (doc is null)
+        {
+            return false;
+        }
+
+        isActive = ReferenceEquals(DocumentDock.ActiveDockable, doc);
+        return true;
+    }
+
+    public void ActivateDocument(EditorDocumentBase doc)
+    {
+        ArgumentNullException.ThrowIfNull(doc);
+        if (DocumentDock is null)
+        {
+            return;
+        }
+
+        SetActiveDockable(doc);
+        SetFocusedDockable(DocumentDock, doc);
+    }
+
     public void CloseDocumentById(string documentId)
     {
         if (DocumentDock?.VisibleDockables is null || string.IsNullOrEmpty(documentId))

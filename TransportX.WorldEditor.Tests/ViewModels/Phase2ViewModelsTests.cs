@@ -19,6 +19,7 @@ using TransportX.WorldEditor.Core.Models.Templates;
 using TransportX.WorldEditor.Core.Validation;
 using TransportX.WorldEditor.Serialization.Csx;
 using TransportX.WorldEditor.Serialization.Storage;
+using TransportX.WorldEditor.Services;
 using TransportX.WorldEditor.ViewModels;
 using TransportX.WorldEditor.ViewModels.Dock;
 using TransportX.WorldEditor.ViewModels.Editors;
@@ -1381,6 +1382,148 @@ public sealed class Phase2ViewModelsTests
             shell.UndoCommand.Execute(Unit.Default);
             Assert.NotNull(project.Placement.Avatar);
             Assert.Equal("Avatars/Bus.xml", project.Placement.Avatar!.XmlPath);
+        }
+        finally
+        {
+            DeleteTempDirectory(tempDir);
+        }
+    }
+
+    [Fact]
+    public void LaneLayoutEditor_IncrementsCanvasVersionOnInPlaceLaneEditsAndDrag()
+    {
+        string tempDir = CreateTempDirectory();
+        try
+        {
+            using MainWindowViewModel shell = new();
+            WorldProject project = shell.CreateAndActivateWorld(tempDir, "Author", "CanvasRedraw", "Canvas Redraw", "");
+            using LaneLayoutEditorDocumentViewModel vm = new(shell.Workspace, "Layout1");
+
+            int v0 = vm.CanvasVersion.Value;
+            vm.SelectLaneIndex(0);
+            vm.LaneX.Value = -5.25m;
+            int v1 = vm.CanvasVersion.Value;
+            Assert.True(v0 < v1);
+            Assert.Equal(-5.25f, project.LaneLayouts["Layout1"].Lanes[0].X, 3);
+
+            vm.LeftWidth.Value = 2.75m;
+            int v2 = vm.CanvasVersion.Value;
+            Assert.True(v1 < v2);
+            Assert.Equal(2.75f, project.LaneLayouts["Layout1"].Lanes[0].LeftWidth, 3);
+
+            vm.MoveLaneFromCanvas(0, -4.5f, 0.25f);
+            int v3 = vm.CanvasVersion.Value;
+            Assert.True(v2 < v3);
+            Assert.Equal(-4.5f, project.LaneLayouts["Layout1"].Lanes[0].X, 3);
+        }
+        finally
+        {
+            DeleteTempDirectory(tempDir);
+        }
+    }
+
+    [Fact]
+    public void Workspace_RenamesLaneLayoutTemplatesCrossSectionAndAssetFiles_UpdatingReferencesOpenTabsAndUndoRedo()
+    {
+        string tempDir = CreateTempDirectory();
+        try
+        {
+            using MainWindowViewModel shell = new();
+            WorldProject project = shell.CreateAndActivateWorld(tempDir, "Author", "RenameTest", "Rename Test", "");
+            WorldWorkspaceService ws = shell.Workspace;
+
+            Assert.True(ws.CreateNewJunctionTemplate("J1", out _, out _));
+            project.Placement.Junctions.Add(new JunctionPlacementNode
+            {
+                Id = "j_001",
+                Key = "j_001",
+                TemplateKey = "J1",
+                Origin = JunctionOriginModel.FromChunk(ChunkIndexModel.Zero, PoseDegreesModel.Identity),
+            });
+
+            // Open editors before renaming to verify live tab replacement
+            shell.OpenAsset(new AssetBrowserEntry(AssetBrowserItemKind.LaneLayout, "Layout1", "LaneLayouts/Layout1.xml", false));
+            shell.OpenAsset(new AssetBrowserEntry(AssetBrowserItemKind.SplineTemplate, "Spline1", "Templates/Splines/Spline1.csx", false));
+            shell.OpenAsset(new AssetBrowserEntry(AssetBrowserItemKind.JunctionTemplate, "J1", "Templates/Junctions/J1.csx", false));
+            shell.OpenCrossSectionEditor("Road1L");
+
+            // 1. Rename LaneLayout
+            Assert.True(ws.RenameLaneLayout("Layout1", "MainRoadLayout"));
+            Assert.False(project.LaneLayouts.ContainsKey("Layout1"));
+            Assert.True(project.LaneLayouts.ContainsKey("MainRoadLayout"));
+            Assert.Contains(project.Init.LaneLayouts, l => l.Key == "MainRoadLayout");
+            Assert.Equal("MainRoadLayout", project.SplineTemplates["Spline1"].OutletLayoutKey);
+            Assert.Equal("MainRoadLayout", project.JunctionTemplates["J1"].Ports[0].LayoutKey);
+            Assert.Contains(shell.DockFactory.DocumentDock!.VisibleDockables!.OfType<LaneLayoutEditorDocumentViewModel>(), d => d.LayoutKey == "MainRoadLayout");
+            Assert.DoesNotContain(shell.DockFactory.DocumentDock!.VisibleDockables!.OfType<LaneLayoutEditorDocumentViewModel>(), d => d.LayoutKey == "Layout1");
+
+            Assert.True(ws.Undo());
+            Assert.True(project.LaneLayouts.ContainsKey("Layout1"));
+            Assert.Equal("Layout1", project.SplineTemplates["Spline1"].OutletLayoutKey);
+            Assert.True(ws.Redo());
+            Assert.True(project.LaneLayouts.ContainsKey("MainRoadLayout"));
+
+            // 2. Rename SplineTemplate
+            Assert.True(ws.RenameSplineTemplate("Spline1", "ArterialSpline"));
+            Assert.False(project.SplineTemplates.ContainsKey("Spline1"));
+            Assert.True(project.SplineTemplates.ContainsKey("ArterialSpline"));
+            Assert.Equal("ArterialSpline", project.Placement.Splines[0].TemplateKey);
+            Assert.Contains(shell.DockFactory.DocumentDock!.VisibleDockables!.OfType<SplineTemplateEditorDocumentViewModel>(), d => d.TemplateKey == "ArterialSpline");
+
+            Assert.True(ws.Undo());
+            Assert.True(project.SplineTemplates.ContainsKey("Spline1"));
+            Assert.Equal("Spline1", project.Placement.Splines[0].TemplateKey);
+            Assert.True(ws.Redo());
+            Assert.True(project.SplineTemplates.ContainsKey("ArterialSpline"));
+
+            // 3. Rename JunctionTemplate
+            Assert.True(ws.RenameJunctionTemplate("J1", "MainCross"));
+            Assert.False(project.JunctionTemplates.ContainsKey("J1"));
+            Assert.True(project.JunctionTemplates.ContainsKey("MainCross"));
+            Assert.Equal("MainCross", project.Placement.Junctions[0].TemplateKey);
+            Assert.Contains(shell.DockFactory.DocumentDock!.VisibleDockables!.OfType<JunctionTemplateEditorDocumentViewModel>(), d => d.TemplateKey == "MainCross");
+
+            Assert.True(ws.Undo());
+            Assert.True(project.JunctionTemplates.ContainsKey("J1"));
+            Assert.Equal("J1", project.Placement.Junctions[0].TemplateKey);
+            Assert.True(ws.Redo());
+            Assert.True(project.JunctionTemplates.ContainsKey("MainCross"));
+
+            // 4. Rename CrossSection
+            Assert.True(ws.RenameCrossSection("Road1L", "AsphaltRoad"));
+            Assert.False(project.CrossSections.ContainsKey("Road1L"));
+            Assert.True(project.CrossSections.ContainsKey("AsphaltRoad"));
+            Assert.Contains(project.CrossSectionLists["CrossSections.txt"].Entries, e => e.Key == "AsphaltRoad");
+            Assert.Equal("AsphaltRoad", project.SplineTemplates["ArterialSpline"].Extrusions[0].CrossSectionKey);
+            Assert.Contains(shell.DockFactory.DocumentDock!.VisibleDockables!.OfType<CrossSectionEditorDocumentViewModel>(), d => d.CrossSectionKey == "AsphaltRoad");
+
+            Assert.True(ws.Undo());
+            Assert.True(project.CrossSections.ContainsKey("Road1L"));
+            Assert.Equal("Road1L", project.SplineTemplates["ArterialSpline"].Extrusions[0].CrossSectionKey);
+            Assert.True(ws.Redo());
+            Assert.True(project.CrossSections.ContainsKey("AsphaltRoad"));
+
+            // 5. Rename Environment & ModelList asset files
+            Assert.True(ws.RenameAssetFile(AssetRenameKind.Environment, "Environment1.xml", "Daylight.xml"));
+            Assert.False(project.Environments.ContainsKey("Environment1.xml"));
+            Assert.True(project.Environments.ContainsKey("Daylight.xml"));
+            Assert.Equal("Daylight.xml", project.Placement.EnvironmentPath);
+
+            Assert.True(ws.Undo());
+            Assert.True(project.Environments.ContainsKey("Environment1.xml"));
+            Assert.Equal("Environment1.xml", project.Placement.EnvironmentPath);
+            Assert.True(ws.Redo());
+            Assert.True(project.Environments.ContainsKey("Daylight.xml"));
+
+            Assert.True(ws.RenameAssetFile(AssetRenameKind.ModelList, "Models.txt", "PropsList.txt"));
+            Assert.False(project.ModelLists.ContainsKey("Models.txt"));
+            Assert.True(project.ModelLists.ContainsKey("PropsList.txt"));
+            Assert.Contains(project.Init.ModelLists, m => m.RelativePath == "PropsList.txt");
+
+            Assert.True(ws.Undo());
+            Assert.True(project.ModelLists.ContainsKey("Models.txt"));
+            Assert.True(ws.Redo());
+            Assert.True(project.ModelLists.ContainsKey("PropsList.txt"));
         }
         finally
         {

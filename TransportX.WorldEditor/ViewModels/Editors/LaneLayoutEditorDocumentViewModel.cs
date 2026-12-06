@@ -80,6 +80,8 @@ public sealed class LaneLayoutEditorDocumentViewModel : EditorDocumentBase
     public BindableReactiveProperty<bool> HasSelection { get; }
     public BindableReactiveProperty<bool> ShowOppositionMirror { get; }
     public BindableReactiveProperty<bool> IsSelfConnectable { get; }
+    public BindableReactiveProperty<int> CanvasVersion { get; }
+    public BindableReactiveProperty<string> EditableLayoutKey { get; }
 
     public BindableReactiveProperty<string> AllowedTrafficKey { get; }
     public BindableReactiveProperty<LaneFlowDirections> Directions { get; }
@@ -92,6 +94,7 @@ public sealed class LaneLayoutEditorDocumentViewModel : EditorDocumentBase
     public ReactiveCommand<Unit> RemoveLaneCommand { get; }
     public ReactiveCommand<Unit> MoveUpCommand { get; }
     public ReactiveCommand<Unit> MoveDownCommand { get; }
+    public ReactiveCommand<Unit> RenameLayoutCommand { get; }
 
     public LaneLayoutEditorDocumentViewModel(WorldWorkspaceService workspace, string layoutKey)
     {
@@ -107,6 +110,8 @@ public sealed class LaneLayoutEditorDocumentViewModel : EditorDocumentBase
         HasSelection = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
         ShowOppositionMirror = new BindableReactiveProperty<bool>(true).AddTo(Disposables);
         IsSelfConnectable = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
+        CanvasVersion = new BindableReactiveProperty<int>(0).AddTo(Disposables);
+        EditableLayoutKey = new BindableReactiveProperty<string>(layoutKey).AddTo(Disposables);
 
         AllowedTrafficKey = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
         Directions = new BindableReactiveProperty<LaneFlowDirections>(LaneFlowDirections.InOut).AddTo(Disposables);
@@ -133,6 +138,7 @@ public sealed class LaneLayoutEditorDocumentViewModel : EditorDocumentBase
         RemoveLaneCommand = new ReactiveCommand<Unit>(_ => RemoveSelectedLane()).AddTo(Disposables);
         MoveUpCommand = new ReactiveCommand<Unit>(_ => MoveSelectedLane(-1)).AddTo(Disposables);
         MoveDownCommand = new ReactiveCommand<Unit>(_ => MoveSelectedLane(1)).AddTo(Disposables);
+        RenameLayoutCommand = new ReactiveCommand<Unit>(_ => Workspace.RenameLaneLayout(LayoutKey, EditableLayoutKey.Value)).AddTo(Disposables);
 
         Workspace.ProjectRevision.Subscribe(_ => SyncFromModel()).AddTo(Disposables);
         SyncFromModel();
@@ -452,6 +458,8 @@ public sealed class LaneLayoutEditorDocumentViewModel : EditorDocumentBase
         {
             SyncInspectorFromSelection();
         }
+
+        CanvasVersion.Value++;
     }
 
     private void SyncInspectorFromSelection()

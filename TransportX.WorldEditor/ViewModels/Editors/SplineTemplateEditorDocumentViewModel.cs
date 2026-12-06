@@ -94,6 +94,7 @@ public sealed class SplineTemplateEditorDocumentViewModel : EditorDocumentBase
     public string TemplateKey { get; }
 
     public BindableReactiveProperty<string> RelativePath { get; }
+    public BindableReactiveProperty<string> EditableTemplateKey { get; }
     public BindableReactiveProperty<bool> IsProtected { get; }
     public BindableReactiveProperty<bool> IsEditable { get; }
     public BindableReactiveProperty<bool> HasWarningBanner { get; }
@@ -152,6 +153,7 @@ public sealed class SplineTemplateEditorDocumentViewModel : EditorDocumentBase
     public ReactiveCommand<Unit> Reset3DPreviewCameraCommand { get; }
     public ReactiveCommand<Unit> SetStraightPreviewCommand { get; }
     public ReactiveCommand<Unit> SetCurvedPreviewCommand { get; }
+    public ReactiveCommand<Unit> RenameTemplateCommand { get; }
 
     public WorldProject? GetProject() => Workspace.CurrentProject.Value;
     public WorldWorkspaceService GetWorkspace() => Workspace;
@@ -167,6 +169,7 @@ public sealed class SplineTemplateEditorDocumentViewModel : EditorDocumentBase
         Title = $"SplineTpl: {templateKey}";
 
         RelativePath = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
+        EditableTemplateKey = new BindableReactiveProperty<string>(templateKey).AddTo(Disposables);
         IsProtected = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
         IsEditable = new BindableReactiveProperty<bool>(true).AddTo(Disposables);
         HasWarningBanner = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
@@ -224,6 +227,7 @@ public sealed class SplineTemplateEditorDocumentViewModel : EditorDocumentBase
         Reset3DPreviewCameraCommand = new ReactiveCommand<Unit>(_ => Reset3DCameraRequested?.Invoke()).AddTo(Disposables);
         SetStraightPreviewCommand = new ReactiveCommand<Unit>(_ => UseCurvedPreview.Value = false).AddTo(Disposables);
         SetCurvedPreviewCommand = new ReactiveCommand<Unit>(_ => UseCurvedPreview.Value = true).AddTo(Disposables);
+        RenameTemplateCommand = new ReactiveCommand<Unit>(_ => Workspace.RenameSplineTemplate(TemplateKey, EditableTemplateKey.Value)).AddTo(Disposables);
 
         OutletLayoutKey.Skip(1).Subscribe(_ =>
         {

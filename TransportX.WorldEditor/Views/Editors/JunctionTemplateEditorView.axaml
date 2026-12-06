@@ -15,7 +15,12 @@
             Padding="10,6">
       <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
         <TextBlock Text="ジャンクションテンプレート:" FontSize="12" Opacity="0.8" VerticalAlignment="Center" />
-        <TextBlock Text="{Binding TemplateKey}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
+        <TextBox Text="{Binding EditableTemplateKey.Value, Mode=TwoWay}"
+                 IsEnabled="{Binding IsEditable.Value}"
+                 MinWidth="150" />
+        <Button Content="名前変更"
+                IsEnabled="{Binding IsEditable.Value}"
+                Command="{Binding RenameTemplateCommand}" />
         <TextBlock Text="{Binding RelativePath.Value}" Opacity="0.65" FontSize="12" VerticalAlignment="Center" />
       </StackPanel>
     </Border>

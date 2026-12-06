@@ -15,7 +15,12 @@
             <Grid ColumnDefinitions="Auto,*,Auto,240" ColumnSpacing="10">
                 <TextBlock Grid.Column="0" Text="テンプレート:" VerticalAlignment="Center" Opacity="0.8" />
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding TemplateKey}" FontWeight="SemiBold" FontSize="14" />
+                    <TextBox Text="{Binding EditableTemplateKey.Value, Mode=TwoWay}"
+                             IsEnabled="{Binding IsEditable.Value}"
+                             MinWidth="150" />
+                    <Button Content="名前変更"
+                            IsEnabled="{Binding IsEditable.Value}"
+                            Command="{Binding RenameTemplateCommand}" />
                     <TextBlock Text="{Binding RelativePath.Value}" Opacity="0.65" VerticalAlignment="Center" FontSize="12" />
                 </StackPanel>
 

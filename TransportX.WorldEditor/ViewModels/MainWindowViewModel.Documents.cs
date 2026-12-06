@@ -279,4 +279,53 @@ public sealed partial class MainWindowViewModel
             }
         }
     }
+
+    private void OnAssetRenamed(AssetRenameNotification info)
+    {
+        string oldNorm = WorldProject.NormalizeRelativePath(info.OldRelativePath);
+        string newNorm = WorldProject.NormalizeRelativePath(info.NewRelativePath);
+
+        string oldDocId = info.Kind switch
+        {
+            AssetRenameKind.ModelList => $"Doc_Models_{oldNorm}",
+            AssetRenameKind.SoundList => $"Doc_Sounds_{oldNorm}",
+            AssetRenameKind.CrossSectionList => $"Doc_CrossSections_{oldNorm}",
+            AssetRenameKind.Environment => $"Doc_Env_{oldNorm}",
+            AssetRenameKind.LaneLayout => $"Doc_LaneLayout_{info.OldKey}",
+            AssetRenameKind.SplineTemplate => $"Doc_SplineTemplate_{info.OldKey}",
+            AssetRenameKind.JunctionTemplate => $"Doc_JunctionTemplate_{info.OldKey}",
+            AssetRenameKind.CrossSection => $"Doc_CrossSection_{info.OldKey}",
+            _ => string.Empty,
+        };
+
+        if (string.IsNullOrEmpty(oldDocId) || !DockFactory.TryGetDocumentState(oldDocId, out bool wasActive))
+        {
+            return;
+        }
+
+        EditorDocumentBase? previousActive = DockFactory.DocumentDock?.ActiveDockable as EditorDocumentBase;
+        DockFactory.CloseDocumentById(oldDocId);
+
+        EditorDocumentBase? reopened = info.Kind switch
+        {
+            AssetRenameKind.ModelList => OpenAsset(new AssetBrowserEntry(AssetBrowserItemKind.ModelList, info.NewKey, newNorm, false)),
+            AssetRenameKind.SoundList => OpenAsset(new AssetBrowserEntry(AssetBrowserItemKind.SoundList, info.NewKey, newNorm, false)),
+            AssetRenameKind.CrossSectionList => OpenAsset(new AssetBrowserEntry(AssetBrowserItemKind.CrossSectionList, info.NewKey, newNorm, false)),
+            AssetRenameKind.Environment => OpenAsset(new AssetBrowserEntry(AssetBrowserItemKind.Environment, info.NewKey, newNorm, false)),
+            AssetRenameKind.LaneLayout => OpenAsset(new AssetBrowserEntry(AssetBrowserItemKind.LaneLayout, info.NewKey, newNorm, false)),
+            AssetRenameKind.SplineTemplate => OpenAsset(new AssetBrowserEntry(AssetBrowserItemKind.SplineTemplate, info.NewKey, newNorm, false)),
+            AssetRenameKind.JunctionTemplate => OpenAsset(new AssetBrowserEntry(AssetBrowserItemKind.JunctionTemplate, info.NewKey, newNorm, false)),
+            AssetRenameKind.CrossSection => OpenCrossSectionEditor(info.NewKey),
+            _ => null,
+        };
+
+        if (wasActive && reopened is not null)
+        {
+            DockFactory.ActivateDocument(reopened);
+        }
+        else if (!wasActive && previousActive is not null && !string.Equals(previousActive.Id, oldDocId, StringComparison.Ordinal))
+        {
+            DockFactory.ActivateDocument(previousActive);
+        }
+    }
 }

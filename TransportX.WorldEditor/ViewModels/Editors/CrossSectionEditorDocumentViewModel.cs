@@ -28,6 +28,7 @@ public sealed partial class CrossSectionEditorDocumentViewModel : EditorDocument
     private bool IsCommitting;
 
     public string CrossSectionKey { get; }
+    public BindableReactiveProperty<string> EditableCrossSectionKey { get; }
     public IReadOnlyList<TextureSampleModeModel> SampleModes { get; } = Enum.GetValues<TextureSampleModeModel>();
 
     public BindableReactiveProperty<bool> HasColliderConflictError { get; }
@@ -42,6 +43,7 @@ public sealed partial class CrossSectionEditorDocumentViewModel : EditorDocument
     public ReactiveCommand<Unit> SwitchTo2DPreviewCommand { get; }
     public ReactiveCommand<Unit> SwitchTo3DPreviewCommand { get; }
     public ReactiveCommand<Unit> Reset3DPreviewCameraCommand { get; }
+    public ReactiveCommand<Unit> RenameCrossSectionCommand { get; }
     public event Action? Reset3DCameraRequested;
 
     public ObservableCollection<CrossSectionVertexRow> Vertices { get; } = new();
@@ -138,6 +140,7 @@ public sealed partial class CrossSectionEditorDocumentViewModel : EditorDocument
         Workspace = workspace;
         DialogService = dialogService;
         CrossSectionKey = crossSectionKey;
+        EditableCrossSectionKey = new BindableReactiveProperty<string>(crossSectionKey).AddTo(Disposables);
         Id = $"Doc_CrossSection_{crossSectionKey}";
         Title = $"断面: {crossSectionKey}";
 
@@ -152,6 +155,7 @@ public sealed partial class CrossSectionEditorDocumentViewModel : EditorDocument
         SwitchTo2DPreviewCommand = new ReactiveCommand<Unit>(_ => Is3DPreviewMode.Value = false).AddTo(Disposables);
         SwitchTo3DPreviewCommand = new ReactiveCommand<Unit>(_ => Is3DPreviewMode.Value = true).AddTo(Disposables);
         Reset3DPreviewCameraCommand = new ReactiveCommand<Unit>(_ => Reset3DCameraRequested?.Invoke()).AddTo(Disposables);
+        RenameCrossSectionCommand = new ReactiveCommand<Unit>(_ => Workspace.RenameCrossSection(CrossSectionKey, EditableCrossSectionKey.Value)).AddTo(Disposables);
 
         SelectedVertex = new BindableReactiveProperty<CrossSectionVertexRow?>(null).AddTo(Disposables);
         HasSelectedVertex = new BindableReactiveProperty<bool>(false).AddTo(Disposables);

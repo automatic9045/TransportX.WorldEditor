@@ -6,15 +6,21 @@
              x:Class="TransportX.WorldEditor.Views.Editors.LaneLayoutEditorView"
              x:DataType="vm:LaneLayoutEditorDocumentViewModel">
     <Grid ColumnDefinitions="1.4*,1*" Margin="10" ColumnSpacing="12">
-        <Grid Grid.Column="0" RowDefinitions="Auto,*" RowSpacing="8">
-            <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10">
+        <Grid Grid.Column="0" RowDefinitions="Auto,Auto,*" RowSpacing="8">
+            <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="レイアウト名:" FontSize="12" Opacity="0.85" />
+                <TextBox Grid.Column="1" Text="{Binding EditableLayoutKey.Value, Mode=TwoWay}" />
+                <Button Grid.Column="2" Content="名前変更" Command="{Binding RenameLayoutCommand}" />
+            </Grid>
+
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="10">
                 <CheckBox Content="対向側（鏡像）同時プレビュー" IsChecked="{Binding ShowOppositionMirror.Value, Mode=TwoWay}" />
                 <TextBlock VerticalAlignment="Center"
                            Text="{Binding IsSelfConnectable.Value, StringFormat='対称自己接続可能: {0}'}"
                            Foreground="#9FB3D1" />
             </StackPanel>
 
-            <Border Grid.Row="1" BorderBrush="#313744" BorderThickness="1" CornerRadius="4">
+            <Border Grid.Row="2" BorderBrush="#313744" BorderThickness="1" CornerRadius="4">
                 <ctrl:LaneLayoutCanvas />
             </Border>
         </Grid>

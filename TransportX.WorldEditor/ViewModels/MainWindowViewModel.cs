@@ -263,6 +263,7 @@ public sealed partial class MainWindowViewModel : IDisposable
         }).AddTo(Disposables);
         Workspace.CommandHistory.HistoryChanged += OnCommandHistoryChanged;
         Workspace.ActivateViewportRequested += DockFactory.ActivateViewport;
+        Workspace.AssetRenamed += OnAssetRenamed;
         Workspace.GlobalShortcutRequested += ExecuteGlobalShortcut;
         DiagnosticsTool.NavigationRequested += OnDiagnosticNavigationRequested;
         DockFactory.LayoutChanged += RefreshToolVisibilityStates;
@@ -802,6 +803,7 @@ public sealed partial class MainWindowViewModel : IDisposable
         DockFactory.LayoutChanged -= RefreshToolVisibilityStates;
         DiagnosticsTool.NavigationRequested -= OnDiagnosticNavigationRequested;
         Workspace.GlobalShortcutRequested -= ExecuteGlobalShortcut;
+        Workspace.AssetRenamed -= OnAssetRenamed;
         Workspace.ActivateViewportRequested -= DockFactory.ActivateViewport;
         Workspace.CommandHistory.HistoryChanged -= OnCommandHistoryChanged;
         DockFactory.CloseDynamicDocuments();

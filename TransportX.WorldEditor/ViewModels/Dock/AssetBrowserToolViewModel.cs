@@ -76,9 +76,15 @@ public sealed class AssetBrowserToolViewModel : Tool, IDisposable
     public BindableReactiveProperty<string> CreateButtonLabel { get; }
     public BindableReactiveProperty<string> NewKeyWatermark { get; }
     public BindableReactiveProperty<bool> CanDeleteSelected { get; }
+    public BindableReactiveProperty<bool> CanRenameSelected { get; }
+    public BindableReactiveProperty<bool> IsRenamingSelected { get; }
+    public BindableReactiveProperty<string> RenameInputText { get; }
 
     public ReactiveCommand<Unit> OpenSelectedCommand { get; }
     public ReactiveCommand<Unit> DeleteSelectedCommand { get; }
+    public ReactiveCommand<Unit> BeginRenameSelectedCommand { get; }
+    public ReactiveCommand<Unit> CommitRenameSelectedCommand { get; }
+    public ReactiveCommand<Unit> CancelRenameCommand { get; }
     public ReactiveCommand<Unit> CreateActiveResourceCommand { get; }
     public ReactiveCommand<Unit> ImportExistingResourceCommand { get; }
     public ReactiveCommand<Unit> CreateModelListCommand { get; }
@@ -108,6 +114,9 @@ public sealed class AssetBrowserToolViewModel : Tool, IDisposable
         CreateButtonLabel = new BindableReactiveProperty<string>("+ 追加").AddTo(Disposables);
         NewKeyWatermark = new BindableReactiveProperty<string>("新規キー / ファイル名...").AddTo(Disposables);
         CanDeleteSelected = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
+        CanRenameSelected = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
+        IsRenamingSelected = new BindableReactiveProperty<bool>(false).AddTo(Disposables);
+        RenameInputText = new BindableReactiveProperty<string>(string.Empty).AddTo(Disposables);
 
         OpenSelectedCommand = new ReactiveCommand<Unit>(_ =>
         {
@@ -125,6 +134,10 @@ public sealed class AssetBrowserToolViewModel : Tool, IDisposable
             }
         }).AddTo(Disposables);
 
+        BeginRenameSelectedCommand = new ReactiveCommand<Unit>(_ => BeginRenameSelected()).AddTo(Disposables);
+        CommitRenameSelectedCommand = new ReactiveCommand<Unit>(_ => CommitRenameSelected()).AddTo(Disposables);
+        CancelRenameCommand = new ReactiveCommand<Unit>(_ => IsRenamingSelected.Value = false).AddTo(Disposables);
+
         CreateActiveResourceCommand = new ReactiveCommand<Unit>(_ => CreateForActiveTab()).AddTo(Disposables);
         ImportExistingResourceCommand = new ReactiveCommand<Unit>(u => { _ = ImportForActiveTabAsync(); }).AddTo(Disposables);
         CreateModelListCommand = new ReactiveCommand<Unit>(_ => CreateNewModelList()).AddTo(Disposables);
@@ -132,10 +145,19 @@ public sealed class AssetBrowserToolViewModel : Tool, IDisposable
         CreateCrossSectionListCommand = new ReactiveCommand<Unit>(_ => CreateNewCrossSectionList()).AddTo(Disposables);
         CreateLaneLayoutCommand = new ReactiveCommand<Unit>(_ => CreateNewLaneLayout()).AddTo(Disposables);
 
-        SelectedItem.Subscribe(entry => CanDeleteSelected.Value = entry is not null && CanDeleteEntry(entry)).AddTo(Disposables);
+        SelectedItem.Subscribe(entry =>
+        {
+            CanDeleteSelected.Value = entry is not null && CanDeleteEntry(entry);
+            CanRenameSelected.Value = entry is not null && CanRenameEntry(entry);
+            if (entry is null || !CanRenameSelected.Value)
+            {
+                IsRenamingSelected.Value = false;
+            }
+        }).AddTo(Disposables);
         SelectedTabIndex.Subscribe(_ =>
         {
             SelectedItem.Value = null;
+            IsRenamingSelected.Value = false;
             UpdateActiveTabCreateUi();
             SyncActiveTabItems();
         }).AddTo(Disposables);
@@ -163,6 +185,65 @@ public sealed class AssetBrowserToolViewModel : Tool, IDisposable
             AssetBrowserItemKind.JunctionTemplate => true,
             _ => false,
         };
+    }
+
+    public bool CanRenameEntry(AssetBrowserEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        return entry.Kind switch
+        {
+            AssetBrowserItemKind.LaneLayout => true,
+            AssetBrowserItemKind.SplineTemplate => !entry.IsProtected,
+            AssetBrowserItemKind.JunctionTemplate => !entry.IsProtected,
+            AssetBrowserItemKind.ModelList => !entry.IsProtected,
+            AssetBrowserItemKind.SoundList => !entry.IsProtected,
+            AssetBrowserItemKind.CrossSectionList => !entry.IsProtected,
+            AssetBrowserItemKind.Environment => !entry.IsProtected,
+            _ => false,
+        };
+    }
+
+    public void BeginRenameSelected()
+    {
+        AssetBrowserEntry? entry = SelectedItem.Value;
+        if (entry is null || !CanRenameEntry(entry))
+        {
+            return;
+        }
+
+        RenameInputText.Value = entry.Kind is AssetBrowserItemKind.LaneLayout or AssetBrowserItemKind.SplineTemplate or AssetBrowserItemKind.JunctionTemplate
+            ? entry.Key
+            : Path.GetFileName(entry.RelativePath);
+        IsRenamingSelected.Value = true;
+    }
+
+    public bool CommitRenameSelected()
+    {
+        AssetBrowserEntry? entry = SelectedItem.Value;
+        if (entry is null || !CanRenameEntry(entry))
+        {
+            return false;
+        }
+
+        string nextName = RenameInputText.Value;
+        bool ok = entry.Kind switch
+        {
+            AssetBrowserItemKind.LaneLayout => Workspace.RenameLaneLayout(entry.Key, nextName),
+            AssetBrowserItemKind.SplineTemplate => Workspace.RenameSplineTemplate(entry.Key, nextName),
+            AssetBrowserItemKind.JunctionTemplate => Workspace.RenameJunctionTemplate(entry.Key, nextName),
+            AssetBrowserItemKind.ModelList => Workspace.RenameAssetFile(AssetRenameKind.ModelList, entry.RelativePath, nextName),
+            AssetBrowserItemKind.SoundList => Workspace.RenameAssetFile(AssetRenameKind.SoundList, entry.RelativePath, nextName),
+            AssetBrowserItemKind.CrossSectionList => Workspace.RenameAssetFile(AssetRenameKind.CrossSectionList, entry.RelativePath, nextName),
+            AssetBrowserItemKind.Environment => Workspace.RenameAssetFile(AssetRenameKind.Environment, entry.RelativePath, nextName),
+            _ => false,
+        };
+
+        if (ok)
+        {
+            IsRenamingSelected.Value = false;
+        }
+
+        return ok;
     }
 
     public bool DeleteEntry(AssetBrowserEntry entry)
@@ -607,6 +688,12 @@ public sealed class AssetBrowserToolViewModel : Tool, IDisposable
         if (SelectedItem.Value is not null)
         {
             CanDeleteSelected.Value = CanDeleteEntry(SelectedItem.Value);
+            CanRenameSelected.Value = CanRenameEntry(SelectedItem.Value);
+        }
+        else
+        {
+            CanDeleteSelected.Value = false;
+            CanRenameSelected.Value = false;
         }
 
         SyncActiveTabItems();

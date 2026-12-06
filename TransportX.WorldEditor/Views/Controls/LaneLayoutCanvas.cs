@@ -60,7 +60,8 @@ public sealed class LaneLayoutCanvas : Control
 
         IDisposable selSub = vm.SelectedLane.Subscribe(_ => InvalidateVisual());
         IDisposable mirrorSub = vm.ShowOppositionMirror.Subscribe(_ => InvalidateVisual());
-        ModelSubscriptions = Disposable.Combine(selSub, mirrorSub);
+        IDisposable verSub = vm.CanvasVersion.Subscribe(_ => InvalidateVisual());
+        ModelSubscriptions = Disposable.Combine(selSub, mirrorSub, verSub);
         InvalidateVisual();
     }
 
