@@ -638,9 +638,7 @@ public sealed partial class TimelineToolViewModel : Tool, IDisposable
                     fromS = 0.0;
                 }
 
-                double endS = 0.0 < rule.Span
-                    ? fromS + rule.Span
-                    : (rule.Interval <= 0.0 ? fromS : double.Max(fromS, totalLength));
+                double endS = ComputePropBlockEndS(fromS, totalLength, rule.Interval, rule.Count);
                 string keyLabel = string.IsNullOrEmpty(rule.Key) ? $"Prop#{i}" : rule.Key;
                 nextBlocks.Add(new SplineTimelineBlockItem(
                     SplineTimelineTrackKind.Props,
@@ -998,6 +996,18 @@ public sealed partial class TimelineToolViewModel : Tool, IDisposable
             SplineTimelineTrackKind.ExtrusionSkips => index < spline.ExtrusionSkips.Count,
             _ => false,
         };
+    }
+
+    internal static double ComputePropBlockEndS(double fromS, double totalLength, double interval, int count)
+    {
+        if (count == int.MaxValue)
+        {
+            return double.Max(fromS, totalLength);
+        }
+
+        double effectiveInterval = double.Max(0.1, interval);
+        double targetEnd = fromS + (effectiveInterval * int.Max(1, count));
+        return fromS <= totalLength ? double.Min(totalLength, targetEnd) : fromS;
     }
 
     private static decimal GetEffectivePropInterval(decimal? interval)

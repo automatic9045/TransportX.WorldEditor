@@ -136,28 +136,28 @@
                                               SelectedItem="{Binding ExtCrossSectionKey.Value, Mode=TwoWay}" />
 
                                     <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Text="オフセット X (m)" />
-                                    <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding ExtOffsetX.Value, Mode=TwoWay}" Increment="0.25" FormatString="0.###" ShowButtonSpinner="False" />
+                                    <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding ExtOffsetX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Increment="0.25" FormatString="0.###" ShowButtonSpinner="False" />
 
                                     <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" Text="オフセット Y (m)" />
-                                    <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding ExtOffsetY.Value, Mode=TwoWay}" Increment="0.1" FormatString="0.###" ShowButtonSpinner="False" />
+                                    <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding ExtOffsetY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Increment="0.1" FormatString="0.###" ShowButtonSpinner="False" />
 
                                     <TextBlock Grid.Row="4" Grid.Column="0" VerticalAlignment="Center" Text="開始位置 (m)" />
-                                    <NumericUpDown Grid.Row="4" Grid.Column="1" Value="{Binding ExtFrom.Value, Mode=TwoWay}" Minimum="0" Increment="1" FormatString="0.###" ShowButtonSpinner="False" />
+                                    <NumericUpDown Grid.Row="4" Grid.Column="1" Value="{Binding ExtFrom.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Minimum="0" Increment="1" FormatString="0.###" ShowButtonSpinner="False" />
 
                                     <TextBlock Grid.Row="5" Grid.Column="0" VerticalAlignment="Center" Text="基本分割間隔 (m)" />
-                                    <NumericUpDown Grid.Row="5" Grid.Column="1" Value="{Binding ExtBaseInterval.Value, Mode=TwoWay}" Minimum="0.1" Increment="0.5" FormatString="0.###" ShowButtonSpinner="False" />
+                                    <NumericUpDown Grid.Row="5" Grid.Column="1" Value="{Binding ExtBaseInterval.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Minimum="0.1" Increment="0.5" FormatString="0.###" ShowButtonSpinner="False" />
 
                                     <TextBlock Grid.Row="6" Grid.Column="0" VerticalAlignment="Center" Text="許容誤差 (m)" />
-                                    <NumericUpDown Grid.Row="6" Grid.Column="1" Value="{Binding ExtMaxDeviation.Value, Mode=TwoWay}" Minimum="0.001" Increment="0.005" FormatString="0.####" ShowButtonSpinner="False" />
+                                    <NumericUpDown Grid.Row="6" Grid.Column="1" Value="{Binding ExtMaxDeviation.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Minimum="0.001" Increment="0.005" FormatString="0.####" ShowButtonSpinner="False" />
 
                                     <TextBlock Grid.Row="7" Grid.Column="0" VerticalAlignment="Center" Text="許容角度差 (°)" />
-                                    <NumericUpDown Grid.Row="7" Grid.Column="1" Value="{Binding ExtMaxAngleDeltaDeg.Value, Mode=TwoWay}" Minimum="0.1" Increment="0.5" FormatString="0.##" ShowButtonSpinner="False" />
+                                    <NumericUpDown Grid.Row="7" Grid.Column="1" Value="{Binding ExtMaxAngleDeltaDeg.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Minimum="0.1" Increment="0.5" FormatString="0.##" ShowButtonSpinner="False" />
 
                                     <TextBlock Grid.Row="8" Grid.Column="0" VerticalAlignment="Center" Text="テクスチャ V 間隔" />
-                                    <NumericUpDown Grid.Row="8" Grid.Column="1" Value="{Binding ExtVIntervalScale.Value, Mode=TwoWay}" Minimum="0.01" Increment="0.1" FormatString="0.###" ShowButtonSpinner="False" />
+                                    <NumericUpDown Grid.Row="8" Grid.Column="1" Value="{Binding ExtVIntervalScale.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Minimum="0.01" Increment="0.1" FormatString="0.###" ShowButtonSpinner="False" />
 
                                     <TextBlock Grid.Row="9" Grid.Column="0" VerticalAlignment="Center" Text="テクスチャ V オフセット" />
-                                    <NumericUpDown Grid.Row="9" Grid.Column="1" Value="{Binding ExtVOffset.Value, Mode=TwoWay}" Increment="0.1" FormatString="0.###" ShowButtonSpinner="False" />
+                                    <NumericUpDown Grid.Row="9" Grid.Column="1" Value="{Binding ExtVOffset.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Increment="0.1" FormatString="0.###" ShowButtonSpinner="False" />
                                 </Grid>
                             </StackPanel>
                         </ScrollViewer>
@@ -204,13 +204,13 @@
                                     <controls:PropModelKeysEditor Grid.Row="1" Grid.Column="1" DataContext="{Binding PropModelsEditor}" />
 
                                     <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Text="開始位置 (m)" />
-                                    <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding PropFrom.Value, Mode=TwoWay}" Minimum="0" Increment="1" FormatString="0.###" ShowButtonSpinner="False" />
+                                    <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding PropFrom.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Minimum="0" Increment="1" FormatString="0.###" ShowButtonSpinner="False" />
 
                                     <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" Text="配置区間長 (m, 0=終端まで)" />
-                                    <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding PropSpan.Value, Mode=TwoWay}" Minimum="0" Increment="5" FormatString="0.###" ShowButtonSpinner="False" />
+                                    <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding PropSpan.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Minimum="0" Increment="5" FormatString="0.###" ShowButtonSpinner="False" />
 
                                     <TextBlock Grid.Row="4" Grid.Column="0" VerticalAlignment="Center" Text="配置間隔 (m, 0=単発)" />
-                                    <NumericUpDown Grid.Row="4" Grid.Column="1" Value="{Binding PropInterval.Value, Mode=TwoWay}" Minimum="0" Increment="1" FormatString="0.###" ShowButtonSpinner="False" />
+                                    <NumericUpDown Grid.Row="4" Grid.Column="1" Value="{Binding PropInterval.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Minimum="0" Increment="1" FormatString="0.###" ShowButtonSpinner="False" />
 
                                     <TextBlock Grid.Row="5" Grid.Column="0" VerticalAlignment="Center" Text="オフセット (X, Y, Z)" />
                                     <controls:Vector3Editor Grid.Row="5" Grid.Column="1"

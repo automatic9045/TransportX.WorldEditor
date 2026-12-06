@@ -112,12 +112,12 @@
                          IsVisible="{Binding CurveHasValueParameter.Value}" />
               <NumericUpDown Grid.Row="1" Grid.Column="1"
                              IsVisible="{Binding CurveHasValueParameter.Value}"
-                             Value="{Binding CurveValue.Value, Mode=TwoWay}"
+                             Value="{Binding CurveValue.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                              Increment="10" FormatString="0.####" />
 
               <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="区間長 L (m)" />
               <NumericUpDown Grid.Row="2" Grid.Column="1"
-                             Value="{Binding CurveLength.Value, Mode=TwoWay}"
+                             Value="{Binding CurveLength.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                              Minimum="0.1" Increment="5" FormatString="0.###" />
 
               <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="終端アンカーID" />
@@ -145,11 +145,11 @@
                          IsVisible="{Binding GradientHasDeltaParameter.Value}" />
               <NumericUpDown Grid.Row="1" Grid.Column="1"
                              IsVisible="{Binding GradientHasDeltaParameter.Value}"
-                             Value="{Binding GradientDelta.Value, Mode=TwoWay}"
+                             Value="{Binding GradientDelta.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                              Increment="1" FormatString="0.####" />
 
               <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="区間長 L (m)" />
-              <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding GradientLength.Value, Mode=TwoWay}" Minimum="0.1" Increment="5" FormatString="0.###" />
+              <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding GradientLength.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Minimum="0.1" Increment="5" FormatString="0.###" />
 
               <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="終端アンカーID" />
               <TextBox Grid.Row="3" Grid.Column="1" Watermark="例: grad1 (省略可)" Text="{Binding GradientAnchorId.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
@@ -174,7 +174,7 @@
                          IsVisible="{Binding CantHasTargetParameter.Value}" />
               <NumericUpDown Grid.Row="1" Grid.Column="1"
                              IsVisible="{Binding CantHasTargetParameter.Value}"
-                             Value="{Binding CantTarget.Value, Mode=TwoWay}"
+                             Value="{Binding CantTarget.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                              Increment="0.5" FormatString="0.####" />
 
               <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" FontSize="12"
@@ -182,11 +182,11 @@
                          IsVisible="{Binding CantHasGaugeParameter.Value}" />
               <NumericUpDown Grid.Row="2" Grid.Column="1"
                              IsVisible="{Binding CantHasGaugeParameter.Value}"
-                             Value="{Binding CantGauge.Value, Mode=TwoWay}"
+                             Value="{Binding CantGauge.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                              Minimum="0.1" Increment="0.1" FormatString="0.###" />
 
               <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="区間長 L (m)" />
-              <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding CantLength.Value, Mode=TwoWay}" Minimum="0.1" Increment="5" FormatString="0.###" />
+              <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding CantLength.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Minimum="0.1" Increment="5" FormatString="0.###" />
 
               <TextBlock Grid.Row="4" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="終端アンカーID" />
               <TextBox Grid.Row="4" Grid.Column="1" Watermark="例: cant1 (省略可)" Text="{Binding CantAnchorId.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
@@ -202,10 +202,10 @@
               <ctrl:PropModelKeysEditor Grid.Row="1" Grid.Column="1" DataContext="{Binding PropModelsEditor}" />
 
               <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="配置区間長 (m, 0=終端)" />
-              <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding PropSpan.Value, Mode=TwoWay}" Minimum="0" Increment="5" FormatString="0.###" />
+              <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding PropSpan.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Minimum="0" Increment="5" FormatString="0.###" />
 
               <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="配置間隔 (m)" />
-              <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding PropInterval.Value, Mode=TwoWay}" Minimum="0" Increment="1" FormatString="0.###" />
+              <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding PropInterval.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Minimum="0" Increment="1" FormatString="0.###" />
 
               <TextBlock Grid.Row="4" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="最大個数" />
               <NumericUpDown Grid.Row="4" Grid.Column="1" Value="{Binding PropCount.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Minimum="1" Increment="1" FormatString="0" Watermark="無制限" />
@@ -247,23 +247,23 @@
 
               <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="オフセット X / Y (m)" />
               <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="*,6,*">
-                <NumericUpDown Grid.Column="0" Value="{Binding ExtOffsetX.Value, Mode=TwoWay}" Increment="0.25" FormatString="0.###" />
-                <NumericUpDown Grid.Column="2" Value="{Binding ExtOffsetY.Value, Mode=TwoWay}" Increment="0.1" FormatString="0.###" />
+                <NumericUpDown Grid.Column="0" Value="{Binding ExtOffsetX.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Increment="0.25" FormatString="0.###" />
+                <NumericUpDown Grid.Column="2" Value="{Binding ExtOffsetY.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Increment="0.1" FormatString="0.###" />
               </Grid>
 
               <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="基本分割間隔 (m)" />
-              <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding ExtBaseInterval.Value, Mode=TwoWay}" Minimum="0.1" Increment="0.5" FormatString="0.###" />
+              <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding ExtBaseInterval.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Minimum="0.1" Increment="0.5" FormatString="0.###" />
 
               <TextBlock Grid.Row="4" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="許容誤差 (m)" />
-              <NumericUpDown Grid.Row="4" Grid.Column="1" Value="{Binding ExtMaxDeviation.Value, Mode=TwoWay}" Minimum="0.001" Increment="0.005" FormatString="0.####" />
+              <NumericUpDown Grid.Row="4" Grid.Column="1" Value="{Binding ExtMaxDeviation.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Minimum="0.001" Increment="0.005" FormatString="0.####" />
 
               <TextBlock Grid.Row="5" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="許容角度差 (°)" />
-              <NumericUpDown Grid.Row="5" Grid.Column="1" Value="{Binding ExtMaxAngleDeltaDeg.Value, Mode=TwoWay}" Minimum="0.1" Increment="0.5" FormatString="0.##" />
+              <NumericUpDown Grid.Row="5" Grid.Column="1" Value="{Binding ExtMaxAngleDeltaDeg.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Minimum="0.1" Increment="0.5" FormatString="0.##" />
 
               <TextBlock Grid.Row="6" Grid.Column="0" VerticalAlignment="Center" FontSize="12" Text="V 間隔 / V オフセット" />
               <Grid Grid.Row="6" Grid.Column="1" ColumnDefinitions="*,6,*">
-                <NumericUpDown Grid.Column="0" Value="{Binding ExtVIntervalScale.Value, Mode=TwoWay}" Minimum="0.01" Increment="0.1" FormatString="0.###" />
-                <NumericUpDown Grid.Column="2" Value="{Binding ExtVOffset.Value, Mode=TwoWay}" Increment="0.1" FormatString="0.###" />
+                <NumericUpDown Grid.Column="0" Value="{Binding ExtVIntervalScale.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Minimum="0.01" Increment="0.1" FormatString="0.###" />
+                <NumericUpDown Grid.Column="2" Value="{Binding ExtVOffset.Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Increment="0.1" FormatString="0.###" />
               </Grid>
             </Grid>
 

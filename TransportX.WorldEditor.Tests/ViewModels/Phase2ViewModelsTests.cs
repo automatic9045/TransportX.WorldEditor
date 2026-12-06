@@ -1802,6 +1802,104 @@ public sealed class Phase2ViewModelsTests
         }
     }
 
+    [Fact]
+    public void SplineTimeline_PropBlockLength_ReflectsCountAndInterval()
+    {
+        Assert.Equal(20.0, TimelineToolViewModel.ComputePropBlockEndS(0.0, 100.0, 20.0, 1), 4);
+        Assert.Equal(60.0, TimelineToolViewModel.ComputePropBlockEndS(0.0, 100.0, 20.0, 3), 4);
+        Assert.Equal(100.0, TimelineToolViewModel.ComputePropBlockEndS(0.0, 100.0, 20.0, 10), 4);
+        Assert.Equal(100.0, TimelineToolViewModel.ComputePropBlockEndS(0.0, 100.0, 20.0, int.MaxValue), 4);
+        Assert.Equal(45.0, TimelineToolViewModel.ComputePropBlockEndS(15.0, 100.0, 10.0, 3), 4);
+
+        string tempDir = CreateTempDirectory();
+        try
+        {
+            using MainWindowViewModel shell = new();
+            WorldProject project = shell.CreateAndActivateWorld(tempDir, "Author", "PropLenTest", "Prop Len Test", "");
+            WorldWorkspaceService ws = shell.Workspace;
+            SplinePlacementNode spline = project.Placement.Splines[0];
+
+            using TimelineToolViewModel timeline = new(ws);
+            ws.SelectedSplineId.Value = spline.Id;
+            timeline.AddPropCommand.Execute(Unit.Default);
+
+            timeline.PropInterval.Value = 10m;
+            timeline.PropCount.Value = 3m;
+            SplineTimelineBlockItem? propBlock = timeline.TimelineBlocks.FirstOrDefault(b => b.Track == SplineTimelineTrackKind.Props);
+            Assert.NotNull(propBlock);
+            Assert.Equal(0.0, propBlock!.StartS, 3);
+            Assert.Equal(30.0, propBlock.EndS, 3);
+        }
+        finally
+        {
+            DeleteTempDirectory(tempDir);
+        }
+    }
+
+    [Fact]
+    public void SplineTimelineCanvas_OverlappingPropsAndExtrusions_PackIntoSeparateSubLanes()
+    {
+        List<SplineTimelineBlockItem> blocks =
+        [
+            new(SplineTimelineTrackKind.Props, 0, 0.0, 50.0, "P1", null),
+            new(SplineTimelineTrackKind.Props, 1, 10.0, 60.0, "P2", null),
+            new(SplineTimelineTrackKind.Props, 2, 70.0, 90.0, "P3", null),
+            new(SplineTimelineTrackKind.Extrusions, 0, 0.0, 100.0, "E1", null),
+            new(SplineTimelineTrackKind.Extrusions, 1, 0.0, 100.0, "E2", null),
+        ];
+
+        SplineTimelineCanvas.TimelineCanvasLayout layout = SplineTimelineCanvas.ComputeLayout(blocks, 4.0);
+
+        SplineTimelineCanvas.TimelineTrackLayout propsTrack = layout.Tracks.First(t => t.TrackRow == 3);
+        SplineTimelineCanvas.TimelineTrackLayout extTrack = layout.Tracks.First(t => t.TrackRow == 5);
+        Assert.Equal(2, propsTrack.SubLaneCount);
+        Assert.Equal(2, extTrack.SubLaneCount);
+
+        SplineTimelineCanvas.TimelinePlacedBlock p1 = layout.PlacedBlocks.First(b => b.Block.Track == SplineTimelineTrackKind.Props && b.Block.Index == 0);
+        SplineTimelineCanvas.TimelinePlacedBlock p2 = layout.PlacedBlocks.First(b => b.Block.Track == SplineTimelineTrackKind.Props && b.Block.Index == 1);
+        SplineTimelineCanvas.TimelinePlacedBlock p3 = layout.PlacedBlocks.First(b => b.Block.Track == SplineTimelineTrackKind.Props && b.Block.Index == 2);
+        Assert.Equal(0, p1.SubLane);
+        Assert.Equal(1, p2.SubLane);
+        Assert.Equal(0, p3.SubLane);
+        Assert.False(p1.Bounds.Intersects(p2.Bounds));
+
+        SplineTimelineCanvas.TimelinePlacedBlock e1 = layout.PlacedBlocks.First(b => b.Block.Track == SplineTimelineTrackKind.Extrusions && b.Block.Index == 0);
+        SplineTimelineCanvas.TimelinePlacedBlock e2 = layout.PlacedBlocks.First(b => b.Block.Track == SplineTimelineTrackKind.Extrusions && b.Block.Index == 1);
+        Assert.NotEqual(e1.SubLane, e2.SubLane);
+        Assert.False(e1.Bounds.Intersects(e2.Bounds));
+    }
+
+    [Fact]
+    public void EditorSplineNetworkBuilder_ClampPreviewPropCount_CapsExcessiveInstancesWithWarning()
+    {
+        TransportX.WorldEditor.Rendering.Diagnostics.EditorErrorCollector collector = new();
+        int clamped = TransportX.WorldEditor.Rendering.Worlds.EditorSplineNetworkBuilder.ClampPreviewPropCount(
+            0.0,
+            200.0,
+            0.1,
+            int.MaxValue,
+            "sp_1",
+            "P1",
+            collector);
+
+        Assert.Equal(TransportX.WorldEditor.Rendering.Worlds.EditorSplineNetworkBuilder.MaxPreviewPropInstancesPerRule, clamped);
+        Assert.Single(collector.Errors);
+        Assert.Equal(TransportX.Diagnostics.ErrorLevel.Warning, collector.Errors[0].Level);
+
+        TransportX.WorldEditor.Rendering.Diagnostics.EditorErrorCollector cleanCollector = new();
+        int unclamped = TransportX.WorldEditor.Rendering.Worlds.EditorSplineNetworkBuilder.ClampPreviewPropCount(
+            0.0,
+            200.0,
+            20.0,
+            int.MaxValue,
+            "sp_1",
+            "P2",
+            cleanCollector);
+
+        Assert.Equal(int.MaxValue, unclamped);
+        Assert.Empty(cleanCollector.Errors);
+    }
+
     private static string? FindRepoRoot()
     {
         DirectoryInfo? dir = new DirectoryInfo(AppContext.BaseDirectory);

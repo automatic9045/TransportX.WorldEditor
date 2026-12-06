@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Globalization;
 using Avalonia;
@@ -102,14 +103,111 @@ public sealed class SplineTimelineCanvas : Control
         InvalidateVisual();
     }
 
+    internal readonly record struct TimelinePlacedBlock(
+        SplineTimelineBlockItem Block,
+        int TrackRow,
+        int SubLane,
+        Rect Bounds);
+
+    internal readonly record struct TimelineTrackLayout(
+        int TrackRow,
+        double TopY,
+        double Height,
+        int SubLaneCount);
+
+    internal readonly record struct TimelineCanvasLayout(
+        IReadOnlyList<TimelineTrackLayout> Tracks,
+        IReadOnlyList<TimelinePlacedBlock> PlacedBlocks,
+        double TotalTracksHeight);
+
     protected override Size MeasureOverride(Size availableSize)
     {
         TimelineToolViewModel? vm = DataContext as TimelineToolViewModel;
         double totalMeters = vm?.TotalCurveLength.Value ?? 50.0;
         double ppm = vm?.ZoomPixelsPerMeter.Value ?? 6.0;
+        TimelineCanvasLayout layout = ComputeLayout(
+            vm?.TimelineBlocks ?? (IReadOnlyList<SplineTimelineBlockItem>)Array.Empty<SplineTimelineBlockItem>(),
+            ppm);
         double width = double.Max(420.0, HeaderLabelWidth + (double.Max(20.0, totalMeters) * ppm) + 60.0);
-        double height = RulerHeight + (TrackCount * TrackRowHeight) + 12.0;
+        double height = RulerHeight + layout.TotalTracksHeight + 12.0;
         return new Size(width, height);
+    }
+
+    internal static TimelineCanvasLayout ComputeLayout(
+        IReadOnlyList<SplineTimelineBlockItem> blocks,
+        double pixelsPerMeter)
+    {
+        double ppm = double.Max(0.5, pixelsPerMeter);
+        List<SplineTimelineBlockItem>[] perTrack = new List<SplineTimelineBlockItem>[TrackCount];
+        for (int row = 0; row < TrackCount; row++)
+        {
+            perTrack[row] = new List<SplineTimelineBlockItem>();
+        }
+
+        for (int i = 0; i < blocks.Count; i++)
+        {
+            SplineTimelineBlockItem block = blocks[i];
+            int row = GetTrackRowIndex(block.Track);
+            perTrack[row].Add(block);
+        }
+
+        List<TimelineTrackLayout> tracks = new(TrackCount);
+        List<TimelinePlacedBlock> placedBlocks = new(blocks.Count);
+        double currentY = RulerHeight;
+
+        for (int row = 0; row < TrackCount; row++)
+        {
+            List<SplineTimelineBlockItem> trackBlocks = perTrack[row];
+            trackBlocks.Sort(static (a, b) =>
+            {
+                int cmp = a.StartS.CompareTo(b.StartS);
+                return cmp != 0 ? cmp : a.Index.CompareTo(b.Index);
+            });
+
+            List<double> subLaneRightEdges = new();
+            List<(SplineTimelineBlockItem Block, int SubLane, double X0, double Width)> staged = new(trackBlocks.Count);
+
+            foreach (SplineTimelineBlockItem block in trackBlocks)
+            {
+                double x0 = HeaderLabelWidth + (block.StartS * ppm);
+                double x1 = HeaderLabelWidth + (block.EndS * ppm);
+                double w = double.Max(12.0, x1 - x0);
+
+                int chosenLane = -1;
+                for (int laneIdx = 0; laneIdx < subLaneRightEdges.Count; laneIdx++)
+                {
+                    if (subLaneRightEdges[laneIdx] <= x0 + 0.5)
+                    {
+                        chosenLane = laneIdx;
+                        subLaneRightEdges[laneIdx] = x0 + w;
+                        break;
+                    }
+                }
+
+                if (chosenLane < 0)
+                {
+                    chosenLane = subLaneRightEdges.Count;
+                    subLaneRightEdges.Add(x0 + w);
+                }
+
+                staged.Add((block, chosenLane, x0, w));
+            }
+
+            int subLaneCount = int.Max(1, subLaneRightEdges.Count);
+            double trackHeight = subLaneCount * TrackRowHeight;
+            tracks.Add(new TimelineTrackLayout(row, currentY, trackHeight, subLaneCount));
+
+            foreach ((SplineTimelineBlockItem block, int subLane, double x0, double w) in staged)
+            {
+                double y = currentY + (subLane * TrackRowHeight) + 3.0;
+                double h = TrackRowHeight - 6.0;
+                placedBlocks.Add(new TimelinePlacedBlock(block, row, subLane, new Rect(x0, y, w, h)));
+            }
+
+            currentY += trackHeight;
+        }
+
+        return new TimelineCanvasLayout(tracks, placedBlocks, currentY - RulerHeight);
     }
 
     public override void Render(DrawingContext context)
@@ -125,6 +223,8 @@ public sealed class SplineTimelineCanvas : Control
 
         double ppm = double.Max(0.5, vm.ZoomPixelsPerMeter.Value);
         double totalLen = double.Max(1.0, vm.TotalCurveLength.Value);
+        TimelineCanvasLayout layout = ComputeLayout(vm.TimelineBlocks, ppm);
+        double tracksBottomY = RulerHeight + layout.TotalTracksHeight;
 
         // Header column background
         context.FillRectangle(new SolidColorBrush(Color.Parse("#1B202B")), new Rect(0, 0, HeaderLabelWidth, bounds.Height));
@@ -145,7 +245,7 @@ public sealed class SplineTimelineCanvas : Control
             }
 
             context.DrawLine(tickPen, new Point(x, RulerHeight - 7.0), new Point(x, RulerHeight));
-            context.DrawLine(gridPen, new Point(x, RulerHeight), new Point(x, RulerHeight + (TrackCount * TrackRowHeight)));
+            context.DrawLine(gridPen, new Point(x, RulerHeight), new Point(x, tracksBottomY));
             FormattedText txt = CreateText($"{m:0.#}m", 10.5, Color.Parse("#AEB8C8"));
             context.DrawText(txt, new Point(x + 2.0, 4.0));
         }
@@ -154,21 +254,32 @@ public sealed class SplineTimelineCanvas : Control
         double endX = HeaderLabelWidth + (totalLen * ppm);
         context.DrawLine(new Pen(new SolidColorBrush(Color.Parse("#E5A93B")), 1.5),
             new Point(endX, RulerHeight),
-            new Point(endX, RulerHeight + (TrackCount * TrackRowHeight)));
+            new Point(endX, tracksBottomY));
 
         // Track lanes & headers
         SolidColorBrush evenRow = new(Color.Parse("#171B24"));
         SolidColorBrush oddRow = new(Color.Parse("#1A1F29"));
         Pen rowBorder = new(new SolidColorBrush(Color.Parse("#262D3B")), 1.0);
+        Pen subLanePen = new(new SolidColorBrush(Color.Parse("#2B3445")), 1.0, new DashStyle([3.0, 3.0], 0.0));
 
-        for (int row = 0; row < TrackCount; row++)
+        foreach (TimelineTrackLayout track in layout.Tracks)
         {
-            double y = RulerHeight + (row * TrackRowHeight);
-            Rect trackRect = new(HeaderLabelWidth, y, double.Max(0.0, bounds.Width - HeaderLabelWidth), TrackRowHeight);
-            context.FillRectangle(row % 2 == 0 ? evenRow : oddRow, trackRect);
-            context.DrawLine(rowBorder, new Point(0, y + TrackRowHeight), new Point(bounds.Width, y + TrackRowHeight));
+            double y = track.TopY;
+            Rect trackRect = new(HeaderLabelWidth, y, double.Max(0.0, bounds.Width - HeaderLabelWidth), track.Height);
+            context.FillRectangle(track.TrackRow % 2 == 0 ? evenRow : oddRow, trackRect);
 
-            FormattedText headerText = CreateText(GetTrackLabel(row), 11.5, Color.Parse("#CFD7E6"));
+            for (int lane = 1; lane < track.SubLaneCount; lane++)
+            {
+                double subY = y + (lane * TrackRowHeight);
+                context.DrawLine(subLanePen, new Point(HeaderLabelWidth, subY), new Point(bounds.Width, subY));
+            }
+
+            context.DrawLine(rowBorder, new Point(0, y + track.Height), new Point(bounds.Width, y + track.Height));
+
+            string baseLabel = GetTrackLabel(track.TrackRow);
+            string headerLabel = 1 < track.SubLaneCount ? $"{baseLabel} (×{track.SubLaneCount})" : baseLabel;
+            Color labelColor = 1 < track.SubLaneCount ? Color.Parse("#F5C86B") : Color.Parse("#CFD7E6");
+            FormattedText headerText = CreateText(headerLabel, 11.5, labelColor);
             context.DrawText(headerText, new Point(8.0, y + 5.0));
         }
 
@@ -176,21 +287,15 @@ public sealed class SplineTimelineCanvas : Control
             new Point(HeaderLabelWidth, 0),
             new Point(HeaderLabelWidth, bounds.Height));
 
-        // Blocks across all 7 tracks
+        // Blocks across all 7 tracks (separated into sub-lanes when overlapping)
         Pen selectedPen = new(new SolidColorBrush(Color.Parse("#FFD94A")), 2.0);
         Pen unresolvedPen = new(new SolidColorBrush(Color.Parse("#FF5555")), 1.8);
         Pen normalPen = new(new SolidColorBrush(Color.Parse("#8AA0B8")), 1.0);
 
-        foreach (SplineTimelineBlockItem block in vm.TimelineBlocks)
+        foreach (TimelinePlacedBlock placed in layout.PlacedBlocks)
         {
-            int row = GetTrackRowIndex(block.Track);
-            double y = RulerHeight + (row * TrackRowHeight) + 3.0;
-            double h = TrackRowHeight - 6.0;
-            double x0 = HeaderLabelWidth + (block.StartS * ppm);
-            double x1 = HeaderLabelWidth + (block.EndS * ppm);
-            double w = double.Max(12.0, x1 - x0);
-
-            Rect blockRect = new(x0, y, w, h);
+            SplineTimelineBlockItem block = placed.Block;
+            Rect blockRect = placed.Bounds;
             bool isSelected = vm.SelectedTrackKind.Value == block.Track && vm.SelectedItemIndex.Value == block.Index;
             IBrush fill = GetTrackFill(block.Track, isSelected);
             Pen stroke = block.HasUnresolvedAnchor ? unresolvedPen : (isSelected ? selectedPen : normalPen);
@@ -200,7 +305,7 @@ public sealed class SplineTimelineCanvas : Control
             using (context.PushClip(blockRect))
             {
                 FormattedText blockTxt = CreateText(block.Label, 11.0, Colors.White);
-                context.DrawText(blockTxt, new Point(x0 + 4.0, y + 2.0));
+                context.DrawText(blockTxt, new Point(blockRect.X + 4.0, blockRect.Y + 2.0));
             }
         }
 
@@ -209,7 +314,7 @@ public sealed class SplineTimelineCanvas : Control
         foreach (ResolvedAnchorInfo anchor in vm.AvailableAnchors)
         {
             double ax = HeaderLabelWidth + (anchor.ResolvedS * ppm);
-            context.DrawLine(anchorPen, new Point(ax, RulerHeight), new Point(ax, RulerHeight + (TrackCount * TrackRowHeight)));
+            context.DrawLine(anchorPen, new Point(ax, RulerHeight), new Point(ax, tracksBottomY));
 
             FormattedText anchorTag = CreateText($"@{anchor.AnchorId}", 10.0, Color.Parse("#5CE1E6"));
             Rect pillRect = new(ax + 2.0, RulerHeight + 1.0, anchorTag.Width + 6.0, 14.0);
@@ -232,34 +337,17 @@ public sealed class SplineTimelineCanvas : Control
             return;
         }
 
-        int row = (int)double.Floor((pos.Y - RulerHeight) / TrackRowHeight);
-        if (row < 0 || TrackCount <= row)
-        {
-            return;
-        }
-
-        SplineTimelineTrackKind clickedTrack = GetTrackByRowIndex(row);
         double ppm = double.Max(0.5, vm.ZoomPixelsPerMeter.Value);
+        TimelineCanvasLayout layout = ComputeLayout(vm.TimelineBlocks, ppm);
 
         SplineTimelineBlockItem? bestMatch = null;
-        double bestSpan = double.MaxValue;
-        foreach (SplineTimelineBlockItem block in vm.TimelineBlocks)
+        double bestWidth = double.MaxValue;
+        foreach (TimelinePlacedBlock placed in layout.PlacedBlocks)
         {
-            if (block.Track != clickedTrack)
+            if (placed.Bounds.Contains(pos) && placed.Bounds.Width < bestWidth)
             {
-                continue;
-            }
-
-            double x0 = HeaderLabelWidth + (block.StartS * ppm);
-            double x1 = HeaderLabelWidth + (block.EndS * ppm);
-            double w = double.Max(12.0, x1 - x0);
-            if (x0 <= pos.X && pos.X <= x0 + w)
-            {
-                if (w < bestSpan)
-                {
-                    bestSpan = w;
-                    bestMatch = block;
-                }
+                bestWidth = placed.Bounds.Width;
+                bestMatch = placed.Block;
             }
         }
 
@@ -313,21 +401,6 @@ public sealed class SplineTimelineCanvas : Control
             SplineTimelineTrackKind.Extrusions => 5,
             SplineTimelineTrackKind.ExtrusionSkips => 6,
             _ => 0,
-        };
-    }
-
-    private static SplineTimelineTrackKind GetTrackByRowIndex(int row)
-    {
-        return row switch
-        {
-            0 => SplineTimelineTrackKind.Curves,
-            1 => SplineTimelineTrackKind.Gradients,
-            2 => SplineTimelineTrackKind.Cants,
-            3 => SplineTimelineTrackKind.Props,
-            4 => SplineTimelineTrackKind.PropSkips,
-            5 => SplineTimelineTrackKind.Extrusions,
-            6 => SplineTimelineTrackKind.ExtrusionSkips,
-            _ => SplineTimelineTrackKind.Curves,
         };
     }
 

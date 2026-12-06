@@ -684,7 +684,16 @@ public static partial class EditorSplineNetworkBuilder
                 templates[i] = StaticTransformedModelTemplate.CreateStaticOrNonCollision(physicsHost, modelRes, pose);
             }
 
-            propsOut.Add(new SplineProp(templates, (float)resolvedFrom, (float)propRule.Span, (float)propRule.Interval, propRule.Count));
+            int previewCount = propRule.Count <= MaxPreviewPropInstancesPerRule ? propRule.Count : MaxPreviewPropInstancesPerRule;
+            if (propRule.Count != int.MaxValue && MaxPreviewPropInstancesPerRule < propRule.Count)
+            {
+                errorCollector.Report(new Error(
+                    ErrorLevel.Warning,
+                    $"'{nodeId}' のプロップ配置 [{string.Join(",", propRule.ModelKeys)}] はプレビュー上限 {MaxPreviewPropInstancesPerRule} 個までに制限して表示します。",
+                    nodeId));
+            }
+
+            propsOut.Add(new SplineProp(templates, (float)resolvedFrom, (float)propRule.Span, (float)propRule.Interval, previewCount));
         }
 
         foreach (CurveExtrusionPlacementRule extRule in extrusionRules)

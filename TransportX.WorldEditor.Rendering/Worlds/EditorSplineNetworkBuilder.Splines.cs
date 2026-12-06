@@ -218,12 +218,14 @@ public static partial class EditorSplineNetworkBuilder
             }
         }
 
+        double totalSplineLength = factory.Curves.S;
         if (node.ConnectBezier is not null)
         {
             NetworkPort? targetPort = ResolveRuntimePort(node.ConnectBezier.TargetPort, builtSplinesById, builtJunctionsById);
             if (targetPort is not null && outletLayout.CanConnectTo(targetPort.Layout) && !targetPort.IsConnected)
             {
                 factory.InterpolateByBezier(targetPort, (float)node.ConnectBezier.HandleScale, out float bezierEndS);
+                totalSplineLength = double.Max(totalSplineLength, bezierEndS);
                 if (!string.IsNullOrEmpty(node.ConnectBezier.OutputAnchorId))
                 {
                     anchors[node.ConnectBezier.OutputAnchorId] = bezierEndS;
@@ -275,6 +277,9 @@ public static partial class EditorSplineNetworkBuilder
                     propRule.Span,
                     propRule.Interval,
                     int.MaxValue,
+                    totalSplineLength,
+                    node.Id,
+                    errorCollector,
                     models,
                     physicsHost);
             }
@@ -334,6 +339,9 @@ public static partial class EditorSplineNetworkBuilder
                 propRule.Span,
                 propRule.Interval,
                 propRule.Count,
+                totalSplineLength,
+                node.Id,
+                errorCollector,
                 models,
                 physicsHost);
         }
@@ -513,6 +521,35 @@ public static partial class EditorSplineNetworkBuilder
         factory.Extrusions.Add(extrusion);
     }
 
+    public const int MaxPreviewPropInstancesPerRule = 500;
+
+    public static int ClampPreviewPropCount(
+        double fromS,
+        double totalLength,
+        double interval,
+        int requestedCount,
+        string ownerLabel,
+        string? ruleKey,
+        IErrorCollector errorCollector)
+    {
+        ArgumentNullException.ThrowIfNull(errorCollector);
+
+        double effectiveInterval = double.Max(0.1, interval);
+        double remaining = double.Max(0.0, totalLength - fromS);
+        long estimated = (long)double.Floor(remaining / effectiveInterval) + 1;
+        long actual = long.Min(requestedCount, estimated);
+        if (MaxPreviewPropInstancesPerRule < actual)
+        {
+            errorCollector.Report(new Error(
+                ErrorLevel.Warning,
+                $"'{ownerLabel}' のプロップ配置 '{ruleKey ?? "(無名)"}' は推定 {actual} 個となるため、プレビューでは上限 {MaxPreviewPropInstancesPerRule} 個まで表示します（スクリプト出力には元の設定値が反映されます）。",
+                ownerLabel));
+            return MaxPreviewPropInstancesPerRule;
+        }
+
+        return requestedCount;
+    }
+
     private static void AddPropToFactory(
         SplineFactory factory,
         string? key,
@@ -522,6 +559,9 @@ public static partial class EditorSplineNetworkBuilder
         double span,
         double interval,
         int count,
+        double totalLength,
+        string ownerLabel,
+        IErrorCollector errorCollector,
         IModelCollection models,
         IPhysicsHost physicsHost)
     {
@@ -529,6 +569,8 @@ public static partial class EditorSplineNetworkBuilder
         {
             return;
         }
+
+        int previewCount = ClampPreviewPropCount(fromS, totalLength, interval, count, ownerLabel, key, errorCollector);
 
         SixDoF six = SixDoF.FromDegrees(
             (float)localPoseModel.X,
@@ -546,7 +588,7 @@ public static partial class EditorSplineNetworkBuilder
             templates.Add(StaticTransformedModelTemplate.CreateStaticOrNonCollision(physicsHost, modelRes, pose));
         }
 
-        SplineProp prop = new(templates, (float)fromS, (float)span, (float)interval, count)
+        SplineProp prop = new(templates, (float)fromS, (float)span, (float)interval, previewCount)
         {
             Key = key,
         };
